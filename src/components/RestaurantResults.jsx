@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import RestaurantCard from './RestaurantCard'
 import RestaurantMap from './RestaurantMap'
 import RestaurantMapModal from './RestaurantMapModal'
+import AdjustSearchAreaPanel from './AdjustSearchAreaPanel'
 import { milesBetween } from '../lib/distance'
 import { getCurrentPosition } from '../lib/geolocation'
 import { geocodeLocationText } from '../lib/geocode'
@@ -16,8 +17,9 @@ const SORT_OPTIONS = [
 ]
 
 const TRAVEL_MODE_OPTIONS = [
-  { id: 'DRIVING', label: 'Driving' },
   { id: 'WALKING', label: 'Walking' },
+  { id: 'TRANSIT', label: 'Public Transport' },
+  { id: 'DRIVING', label: 'Driving' },
 ]
 
 const RADIUS_OPTIONS_MILES = [1, 3, 5, 10]
@@ -39,13 +41,18 @@ function RestaurantResults({ cuisine }) {
   const [restaurants, setRestaurants] = useState([])
   const [allClosedRightNow, setAllClosedRightNow] = useState(false)
 
-  const [travelMode, setTravelMode] = useState('DRIVING')
+  const [travelMode, setTravelMode] = useState('WALKING')
   const [travelTimeError, setTravelTimeError] = useState('')
 
   const [sortMode, setSortMode] = useState('best')
   const [radiusMiles, setRadiusMiles] = useState(DEFAULT_RADIUS_MILES)
   const [activeId, setActiveId] = useState(null)
   const [mapExpanded, setMapExpanded] = useState(false)
+
+  const [panelOpen, setPanelOpen] = useState(false)
+  const [applying, setApplying] = useState(false)
+  const [applyError, setApplyError] = useState('')
+  const [areaLabel, setAreaLabel] = useState(null)
 
   // Fetch location once when this results view first mounts (see RestaurantResults'
   // history — this deliberately doesn't depend on `cuisine`, so switching to a runner-up
@@ -93,6 +100,30 @@ function RestaurantResults({ cuisine }) {
       setManualLocationError(err.message || 'Could not look up that location. Please try again.')
     } finally {
       setManualLocationChecking(false)
+    }
+  }
+
+  // Solo equivalent of the group version's setGroupSearchMode + recompute — there's no shared
+  // row to write to here, just local state, so overriding `coords` directly is all it takes
+  // to re-trigger the same search effect a fresh GPS fix or the denied-location fallback would.
+  async function handleApplySearchArea(choice) {
+    setApplying(true)
+    setApplyError('')
+    try {
+      setCoords({ lat: choice.lat, lng: choice.lng })
+      setLocationStatus('ready')
+      setAreaLabel(
+        choice.mode === 'visual'
+          ? 'Showing results near a custom point on the map'
+          : choice.label
+            ? `Showing results near ${choice.label}`
+            : null,
+      )
+      setPanelOpen(false)
+    } catch (err) {
+      setApplyError(err.message || 'Could not update the search area. Please try again.')
+    } finally {
+      setApplying(false)
     }
   }
 
@@ -209,8 +240,30 @@ function RestaurantResults({ cuisine }) {
     )
   }
 
+  // VisualTab (shared with group mode) expects a `members` list with lat/lng to show pins
+  // and seed the initial midpoint — a solo session is just "one member": yourself.
+  const soloMembers = coords ? [{ id: 'me', display_name: 'You', lat: coords.lat, lng: coords.lng }] : []
+
   return (
     <>
+      <div className="adjust-search-row">
+        {areaLabel && <p className="lobby-hint">{areaLabel}</p>}
+        <button type="button" className="btn-link" onClick={() => setPanelOpen(true)}>
+          Adjust search area
+        </button>
+      </div>
+
+      {panelOpen && (
+        <AdjustSearchAreaPanel
+          members={soloMembers}
+          applying={applying}
+          applyError={applyError}
+          showAnchorTab={false}
+          onApply={handleApplySearchArea}
+          onClose={() => setPanelOpen(false)}
+        />
+      )}
+
       <div className="radius-control">
         <p className="radius-label">Showing results within {radiusMiles} mi</p>
         <div className="pill-tabs" role="group" aria-label="Search radius">

@@ -10,6 +10,7 @@ import {
   computeGroupRestaurantResults,
   expandGroupRestaurantResults,
   fetchGroupRestaurantResults,
+  previewGroupRestaurantResults,
 } from '../lib/groupRestaurantResults'
 import { sortByBest, sortByCheapest, sortByClosest } from '../lib/ranking'
 import { supabase } from '../lib/supabase'
@@ -21,8 +22,9 @@ const SORT_OPTIONS = [
 ]
 
 const TRAVEL_MODE_OPTIONS = [
-  { id: 'DRIVING', label: 'Driving' },
   { id: 'WALKING', label: 'Walking' },
+  { id: 'TRANSIT', label: 'Public Transport' },
+  { id: 'DRIVING', label: 'Driving' },
 ]
 
 const RESULTS_TABS = [
@@ -50,13 +52,23 @@ function searchAreaLabel(groupRow, members) {
   return null
 }
 
-function GroupRestaurantResults({ group, isHost, cuisine }) {
+function GroupRestaurantResults({ group, isHost, cuisine, sessionWinnerName }) {
   const [groupRow, setGroupRow] = useState(null)
   const [members, setMembers] = useState([])
   const [resultRow, setResultRow] = useState(null)
   const [loading, setLoading] = useState(true)
   const [computeError, setComputeError] = useState('')
   const [myLocation, setMyLocation] = useState(null)
+
+  // "Also in the running" lets anyone browse a runner-up cuisine without it being the
+  // session's actual, locked-in winner — resultRow (above) stays dedicated to that winner
+  // (shared/synced for everyone) while a preview like this is fetched fresh, per-device, and
+  // never written anywhere. See previewGroupRestaurantResults for why that split exists.
+  const isWinnerCuisine = cuisine.name === sessionWinnerName
+  const [previewRow, setPreviewRow] = useState(null)
+  const [previewLoading, setPreviewLoading] = useState(false)
+  const [previewError, setPreviewError] = useState('')
+  const previewRequestRef = useRef(0)
 
   // Purely local/per-device — each participant can look at either tab without it affecting
   // what anyone else sees, unlike everything else on this screen (search area, radius, travel
@@ -183,16 +195,18 @@ function GroupRestaurantResults({ group, isHost, cuisine }) {
     }
   }, [group.id])
 
-  // Only the host computes the shared list — everyone else only ever renders resultRow.
+  // Only the host computes the shared list — everyone else only ever renders resultRow. This
+  // is always keyed on sessionWinnerName, never the currently-*displayed* cuisine — resultRow
+  // represents the group's one actual winner regardless of who's previewing what runner-up.
   useEffect(() => {
     if (!isHost || loading || resultRow || !groupRow || hostComputedRef.current) return
     hostComputedRef.current = true
 
     computeGroupRestaurantResults(group.id, {
-      cuisineName: cuisine.name,
+      cuisineName: sessionWinnerName,
       groupRow,
       members,
-      travelMode: groupRow.travel_mode ?? 'DRIVING',
+      travelMode: groupRow.travel_mode ?? 'WALKING',
       radiusMiles: groupRow.radius_miles ?? DEFAULT_RADIUS_MILES,
     })
       .then(setResultRow)
@@ -200,7 +214,37 @@ function GroupRestaurantResults({ group, isHost, cuisine }) {
         setComputeError(err.message || 'Could not find restaurants for the group. Please try again.')
         hostComputedRef.current = false
       })
-  }, [isHost, loading, resultRow, groupRow, members, group.id, cuisine.name])
+  }, [isHost, loading, resultRow, groupRow, members, group.id, sessionWinnerName])
+
+  // Previewing a runner-up ("also in the running"): fetched fresh per-device, never written to
+  // the shared row. previewRequestRef guards against a stale response landing after the user
+  // has already tapped to a different chip (or back to the winner) before this one resolved.
+  useEffect(() => {
+    if (isWinnerCuisine || !groupRow) return
+    const requestId = ++previewRequestRef.current
+    setPreviewRow(null)
+    setPreviewError('')
+    setPreviewLoading(true)
+
+    previewGroupRestaurantResults(group.id, {
+      cuisineName: cuisine.name,
+      groupRow,
+      members,
+      travelMode: groupRow.travel_mode ?? 'WALKING',
+      radiusMiles: groupRow.radius_miles ?? DEFAULT_RADIUS_MILES,
+    })
+      .then((row) => {
+        if (previewRequestRef.current !== requestId) return
+        setPreviewRow(row)
+      })
+      .catch((err) => {
+        if (previewRequestRef.current !== requestId) return
+        setPreviewError(err.message || `Could not find restaurants for ${cuisine.name}. Please try again.`)
+      })
+      .finally(() => {
+        if (previewRequestRef.current === requestId) setPreviewLoading(false)
+      })
+  }, [isWinnerCuisine, cuisine.name, groupRow, members, group.id])
 
   // Recomputes and writes the shared row directly, using explicitly-passed settings rather
   // than reading them back off `groupRow` state. `groupRow` only updates once this client's
@@ -209,7 +253,7 @@ function GroupRestaurantResults({ group, isHost, cuisine }) {
   // stale (pre-change) setting. Passing the just-written values in directly avoids that race.
   async function replaceResults({ groupRowOverride, travelModeOverride, radiusOverride }) {
     const updated = await computeGroupRestaurantResults(group.id, {
-      cuisineName: cuisine.name,
+      cuisineName: sessionWinnerName,
       groupRow: groupRowOverride ?? groupRow,
       members,
       travelMode: travelModeOverride ?? travelMode,
@@ -241,7 +285,7 @@ function GroupRestaurantResults({ group, isHost, cuisine }) {
     }
   }
 
-  const travelMode = groupRow?.travel_mode ?? 'DRIVING'
+  const travelMode = groupRow?.travel_mode ?? 'WALKING'
   const currentRadius = resultRow?.radius_miles ?? groupRow?.radius_miles ?? DEFAULT_RADIUS_MILES
   const nextRadiusTier = RADIUS_OPTIONS_MILES.find((r) => r > currentRadius)
 
@@ -266,7 +310,7 @@ function GroupRestaurantResults({ group, isHost, cuisine }) {
       await setGroupRadiusMiles(group.id, newRadius)
       if (newRadius > currentRadius && resultRow) {
         const updated = await expandGroupRestaurantResults(group.id, {
-          cuisineName: cuisine.name,
+          cuisineName: sessionWinnerName,
           groupRow,
           members,
           travelMode,
@@ -292,7 +336,7 @@ function GroupRestaurantResults({ group, isHost, cuisine }) {
     try {
       await setGroupRadiusMiles(group.id, nextRadiusTier)
       const updated = await expandGroupRestaurantResults(group.id, {
-        cuisineName: cuisine.name,
+        cuisineName: sessionWinnerName,
         groupRow,
         members,
         travelMode,
@@ -307,7 +351,10 @@ function GroupRestaurantResults({ group, isHost, cuisine }) {
     }
   }
 
-  const restaurants = resultRow?.restaurants ?? []
+  // resultRow when looking at the actual winner (shared/synced), previewRow when browsing a
+  // runner-up (local/per-device) — everything below renders from whichever is relevant.
+  const activeRow = isWinnerCuisine ? resultRow : previewRow
+  const restaurants = activeRow?.restaurants ?? []
   const metricKey = 'avgMinutes'
   const sortedRestaurants = useMemo(() => {
     if (sortMode === 'cheapest') return sortByCheapest(restaurants)
@@ -320,7 +367,7 @@ function GroupRestaurantResults({ group, isHost, cuisine }) {
   const deliveryRestaurants = useMemo(() => restaurants.filter((r) => r.delivery === true), [restaurants])
 
   const areaLabel = searchAreaLabel(groupRow, members)
-  const mapCenter = resultRow?.search_center ?? myLocation
+  const mapCenter = activeRow?.search_center ?? myLocation
 
   if (loading || !groupRow) {
     return <p className="restaurant-status">Loading…</p>
@@ -354,55 +401,72 @@ function GroupRestaurantResults({ group, isHost, cuisine }) {
 
       <h3>Nearby {cuisine.name} spots</h3>
 
-      <div className="adjust-search-row">
-        {areaLabel && <p className="lobby-hint">{areaLabel}</p>}
-        {isHost && (
-          <button type="button" className="btn-link" onClick={() => setPanelOpen(true)}>
-            Adjust search area
-          </button>
-        )}
-      </div>
+      {/* Search area/radius/travel-mode are session-wide settings tied to the group's actual
+          winner — previewing a runner-up shows that same shared search from a fixed snapshot
+          of the current settings, without exposing controls that would otherwise look like
+          they're adjusting the *session's* search when they're really just about to switch
+          back to the winner anyway. */}
+      {isWinnerCuisine && (
+        <>
+          <div className="adjust-search-row">
+            {areaLabel && <p className="lobby-hint">{areaLabel}</p>}
+            {isHost && (
+              <button type="button" className="btn-link" onClick={() => setPanelOpen(true)}>
+                Adjust search area
+              </button>
+            )}
+          </div>
 
-      {panelOpen && (
-        <AdjustSearchAreaPanel
-          members={members}
-          applying={applying}
-          applyError={applyError}
-          onApply={handleApplySearchArea}
-          onClose={() => setPanelOpen(false)}
-        />
+          {panelOpen && (
+            <AdjustSearchAreaPanel
+              members={members}
+              applying={applying}
+              applyError={applyError}
+              onApply={handleApplySearchArea}
+              onClose={() => setPanelOpen(false)}
+            />
+          )}
+
+          <div className="radius-control">
+            <p className="radius-label">Showing results within {currentRadius} mi</p>
+            <div className="pill-tabs" role="group" aria-label="Search radius">
+              {RADIUS_OPTIONS_MILES.map((r) => (
+                <button
+                  key={r}
+                  type="button"
+                  className={`pill-tab${currentRadius === r ? ' pill-tab-active' : ''}`}
+                  disabled={radiusBusy || showingMore}
+                  onClick={() => handleSelectRadius(r)}
+                >
+                  {r} mi
+                </button>
+              ))}
+            </div>
+          </div>
+        </>
       )}
 
-      <div className="radius-control">
-        <p className="radius-label">Showing results within {currentRadius} mi</p>
-        <div className="pill-tabs" role="group" aria-label="Search radius">
-          {RADIUS_OPTIONS_MILES.map((r) => (
-            <button
-              key={r}
-              type="button"
-              className={`pill-tab${currentRadius === r ? ' pill-tab-active' : ''}`}
-              disabled={radiusBusy || showingMore}
-              onClick={() => handleSelectRadius(r)}
-            >
-              {r} mi
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {computeError && <p className="restaurant-status restaurant-error">{computeError}</p>}
-
-      {!resultRow && !computeError && (
-        <p className="restaurant-status">Finding restaurants for the group…</p>
+      {isWinnerCuisine ? (
+        <>
+          {computeError && <p className="restaurant-status restaurant-error">{computeError}</p>}
+          {!resultRow && !computeError && (
+            <p className="restaurant-status">Finding restaurants for the group…</p>
+          )}
+        </>
+      ) : (
+        <>
+          {previewError && <p className="restaurant-status restaurant-error">{previewError}</p>}
+          {previewLoading && <p className="restaurant-status">Finding {cuisine.name} restaurants…</p>}
+        </>
       )}
 
-      {resultRow && restaurants.length === 0 && (
+      {activeRow && restaurants.length === 0 && (
         <p className="restaurant-status">No {cuisine.name} restaurants found for the group. Try adjusting the search area.</p>
       )}
 
       {activeTab === 'restaurants' && (
         <>
-          {resultRow && restaurants.length > 0 && mapCenter && (
+          {activeRow && restaurants.length > 0 && mapCenter && (
             <RestaurantMap
               variant="preview"
               userLocation={mapCenter}
@@ -426,21 +490,23 @@ function GroupRestaurantResults({ group, isHost, cuisine }) {
             />
           )}
 
-          {resultRow && restaurants.length > 0 && (
+          {activeRow && restaurants.length > 0 && (
             <>
-              <div className="pill-tabs" role="group" aria-label="Travel mode">
-                {TRAVEL_MODE_OPTIONS.map((option) => (
-                  <button
-                    key={option.id}
-                    type="button"
-                    className={`pill-tab${travelMode === option.id ? ' pill-tab-active' : ''}`}
-                    disabled={radiusBusy || showingMore}
-                    onClick={() => handleSelectTravelMode(option.id)}
-                  >
-                    {option.label}
-                  </button>
-                ))}
-              </div>
+              {isWinnerCuisine && (
+                <div className="pill-tabs" role="group" aria-label="Travel mode">
+                  {TRAVEL_MODE_OPTIONS.map((option) => (
+                    <button
+                      key={option.id}
+                      type="button"
+                      className={`pill-tab${travelMode === option.id ? ' pill-tab-active' : ''}`}
+                      disabled={radiusBusy || showingMore}
+                      onClick={() => handleSelectTravelMode(option.id)}
+                    >
+                      {option.label}
+                    </button>
+                  ))}
+                </div>
+              )}
 
               <div className="pill-tabs" role="group" aria-label="Sort restaurants">
                 {SORT_OPTIONS.map((option) => (
@@ -470,7 +536,7 @@ function GroupRestaurantResults({ group, isHost, cuisine }) {
                 ))}
               </ul>
 
-              {nextRadiusTier && (
+              {isWinnerCuisine && nextRadiusTier && (
                 <button
                   type="button"
                   className="btn-link show-more-link"
@@ -485,7 +551,7 @@ function GroupRestaurantResults({ group, isHost, cuisine }) {
         </>
       )}
 
-      {activeTab === 'delivery' && resultRow && restaurants.length > 0 && (
+      {activeTab === 'delivery' && activeRow && restaurants.length > 0 && (
         <>
           {deliveryRestaurants.length === 0 ? (
             <p className="restaurant-status">No {cuisine.name} restaurants nearby offer delivery right now.</p>

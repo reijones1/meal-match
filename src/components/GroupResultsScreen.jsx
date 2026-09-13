@@ -211,15 +211,27 @@ function GroupResultsScreen({ group, memberId, isHost, onLeave, onPlayAgain, onS
 
   if (tally.winning_cuisine) {
     const winnerItem = resolvedItems.find((item) => item.name === tally.winning_cuisine)
-    const answers = winnerItem ? { [winnerItem.id]: true } : {}
+    // resolvedItems is already exactly the tally's candidate pool (the cuisines that were tied
+    // for the lead, or just the winner alone if it won outright with no tie) — marking all of
+    // them "liked" is what lets ResultScreen's existing "also in the running" chip row surface
+    // the ones that didn't win, with no separate tracking needed beyond what group_tallies
+    // already records.
+    const answers = {}
+    for (const item of resolvedItems) answers[item.id] = true
     return (
       <ResultScreen
         cuisines={resolvedItems}
         answers={answers}
+        predeterminedWinner={winnerItem}
         onRestart={handleBackHome}
         secondaryAction={playAgain}
         renderResults={(displayedCuisine) => (
-          <GroupRestaurantResults group={group} isHost={isHost} cuisine={displayedCuisine} />
+          <GroupRestaurantResults
+            group={group}
+            isHost={isHost}
+            cuisine={displayedCuisine}
+            sessionWinnerName={tally.winning_cuisine}
+          />
         )}
       />
     )

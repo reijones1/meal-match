@@ -60,7 +60,7 @@ function ManualTab({ onApply, applying }) {
 
   return (
     <div className="adjust-search-tab">
-      <p className="lobby-hint">Search everyone's restaurants near an address instead of using GPS.</p>
+      <p className="lobby-hint">Search restaurants near an address instead of using GPS.</p>
       <input
         type="text"
         className="room-code-input"
@@ -195,7 +195,7 @@ function VisualTab({ members, onApply, applying }) {
 
   return (
     <div className="adjust-search-tab">
-      <p className="lobby-hint">Drag the pin to set where the group searches from.</p>
+      <p className="lobby-hint">Drag the pin to set where the search starts from.</p>
       <div ref={mapDivRef} className="adjust-search-map" />
       <button type="button" className="btn btn-primary" onClick={handleUseLocation} disabled={applying || !pendingPosition}>
         {applying ? 'Applying…' : 'Use this location'}
@@ -218,13 +218,16 @@ function buildPinIconDataUri() {
   return `data:image/svg+xml;base64,${btoa(svg)}`
 }
 
-function AdjustSearchAreaPanel({ members, applying, applyError, onApply, onClose }) {
+// `showAnchorTab` defaults to true (group mode, unchanged) — solo mode passes false since
+// "anchor to a person" has no meaning with only one person in the session.
+function AdjustSearchAreaPanel({ members, applying, applyError, onApply, onClose, showAnchorTab = true }) {
   const [activeTab, setActiveTab] = useState('manual')
+  const tabs = showAnchorTab ? TABS : TABS.filter((tab) => tab.id !== 'anchor')
 
   return (
     <Modal title="Adjust search area" onClose={onClose}>
       <div className="pill-tabs" role="group" aria-label="Adjust search area mode">
-        {TABS.map((tab) => (
+        {tabs.map((tab) => (
           <button
             key={tab.id}
             type="button"
@@ -237,7 +240,7 @@ function AdjustSearchAreaPanel({ members, applying, applyError, onApply, onClose
       </div>
 
       {activeTab === 'manual' && <ManualTab onApply={onApply} applying={applying} />}
-      {activeTab === 'anchor' && <AnchorTab members={members} onApply={onApply} applying={applying} />}
+      {showAnchorTab && activeTab === 'anchor' && <AnchorTab members={members} onApply={onApply} applying={applying} />}
       {activeTab === 'visual' && <VisualTab members={members} onApply={onApply} applying={applying} />}
 
       {applyError && <p className="form-error">{applyError}</p>}

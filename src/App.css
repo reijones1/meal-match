@@ -245,12 +245,7 @@
   border: 2.5px solid var(--text-h);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-3);
-  padding: var(--space-5);
+  overflow: hidden;
   box-sizing: border-box;
   cursor: grab;
   touch-action: none;
@@ -283,6 +278,9 @@
   position: absolute;
   top: var(--space-4);
   left: 50%;
+  /* Above .card-photo-scrim/.card-photo-content (z-index 1/2) — this and the YUM/NAH badges
+     need to stay visible over a photo card, not get buried under its bottom text overlay. */
+  z-index: 3;
   max-width: 85%;
   text-align: center;
   background: var(--gold-bg);
@@ -305,6 +303,67 @@
   }
 }
 
+/* Real-photo treatment: a warm-graded, slightly-zoomed food photo filling the card, with the
+   name/tagline overlaid in a bottom scrim so text stays legible over any image. */
+.card-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  /* Framed a little above dead-center (where a plated dish usually sits) and zoomed in
+     slightly, to read as a close, shallow-depth-of-field food shot rather than a flat wide
+     product photo. */
+  object-position: center 38%;
+  transform: scale(1.08);
+  filter: saturate(1.18) contrast(1.06) brightness(0.96) sepia(0.05);
+}
+
+.card-photo-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to bottom, rgba(20, 12, 8, 0) 38%, rgba(20, 12, 8, 0.55) 68%, rgba(20, 12, 8, 0.92) 100%);
+  z-index: 1;
+}
+
+.card-photo-content {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 2;
+  padding: var(--space-5);
+  box-sizing: border-box;
+  text-align: left;
+}
+
+.card-photo-content .card-photo-title {
+  color: #fff8f0;
+}
+
+.card-photo-content .card-tagline {
+  color: rgba(255, 248, 240, 0.9);
+  font-size: 14px;
+  line-height: 1.45;
+  margin: 0;
+}
+
+/* Plain fallback (no photo yet, none found for this cuisine, or the image failed to load) —
+   self-contained and centered regardless of the photo layout above, so a load failure never
+   leaves emoji content stranded in a bottom-aligned/no-padding layout meant for a photo. */
+.card-emoji-fallback {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  box-sizing: border-box;
+  text-align: center;
+}
+
 .card-emoji {
   font-size: 84px;
   line-height: 1;
@@ -321,6 +380,7 @@
 .badge {
   position: absolute;
   top: var(--space-5);
+  z-index: 3;
   padding: 6px 16px;
   border-radius: var(--radius-sm);
   font-family: var(--sans);

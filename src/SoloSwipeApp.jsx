@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { buildDeck, DEFAULT_SETTINGS } from './lib/deck'
+import { buildDeck, CARD_TYPES, DEFAULT_SETTINGS, enrichCuisineDeckWithPhotos } from './lib/deck'
+import { getCurrentPosition } from './lib/geolocation'
 import SwipeDeck from './components/SwipeDeck'
 import ResultScreen from './components/ResultScreen'
 import SwipeSettings from './components/SwipeSettings'
@@ -29,7 +30,19 @@ function SoloSwipeApp({ onExit }) {
         setDeckError('No items match these filters. Try different settings.')
         return
       }
-      setDeck(built)
+      // Real nearby food photos only apply to cuisine cards, and only once a location is
+      // available — a denied/unavailable location just leaves the deck as-is, which
+      // SwipeCard/CardFace already render fine via their plain emoji fallback.
+      let enriched = built
+      if (settings.cardType === CARD_TYPES.CUISINES) {
+        try {
+          const location = await getCurrentPosition()
+          enriched = await enrichCuisineDeckWithPhotos(built, location)
+        } catch {
+          // No location (denied/unavailable) — proceed with the plain deck.
+        }
+      }
+      setDeck(enriched)
       setIndex(0)
       setAnswers({})
       setPhase('swiping')

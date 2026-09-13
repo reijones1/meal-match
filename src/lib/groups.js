@@ -69,7 +69,7 @@ export async function startSwipeSession(groupId, { cardType, deckItemNames }) {
       search_anchor_member_id: null,
       // Same reasoning as the search area reset above — a fresh game starts back at the
       // default radius/travel mode rather than quietly inheriting a previous round's pick.
-      travel_mode: 'DRIVING',
+      travel_mode: 'WALKING',
       radius_miles: DEFAULT_RADIUS_MILES,
     })
     .eq('id', groupId)

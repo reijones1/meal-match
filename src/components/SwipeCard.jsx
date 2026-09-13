@@ -1,5 +1,6 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react'
 import { playSwipeSound, vibrateShort } from '../lib/feedback'
+import CardFace from './CardFace'
 
 const SWIPE_THRESHOLD = 100
 const EXIT_DURATION_MS = 230
@@ -108,9 +109,7 @@ const SwipeCard = forwardRef(function SwipeCard(
         {leftBadgeText}
       </div>
 
-      <div className="card-emoji">{cuisine.emoji}</div>
-      <h2>{cuisine.name}</h2>
-      <p>{cuisine.description}</p>
+      <CardFace cuisine={cuisine} />
     </div>
   )
 })

@@ -13,7 +13,7 @@ function withTimeout(promise, message) {
 // Uses the Maps JavaScript API's DistanceMatrixService (not the raw REST endpoint) so this
 // runs entirely client-side with no CORS issues — Google's own script makes the request,
 // the same reason the Places library is used instead of a raw fetch elsewhere in this app.
-export async function getTravelTimes(origin, destinations, travelMode = 'DRIVING') {
+export async function getTravelTimes(origin, destinations, travelMode = 'WALKING') {
   if (destinations.length === 0) return []
 
   return withTimeout(fetchTravelTimes(origin, destinations, travelMode), 'Could not calculate travel times right now.')
@@ -30,6 +30,10 @@ async function fetchTravelTimes(origin, destinations, travelMode) {
         destinations: destinations.map((d) => ({ lat: d.lat, lng: d.lng })),
         travelMode: TravelMode[travelMode],
         unitSystem: window.google.maps.UnitSystem.IMPERIAL,
+        // Transit times depend on the schedule, not just the route, so this only makes sense
+        // (and is only accepted by the API) alongside TRANSIT — "now" per how this was asked
+        // for, rather than a fixed/arbitrary time.
+        ...(travelMode === 'TRANSIT' ? { transitOptions: { departureTime: new Date() } } : {}),
       },
       (response, status) => {
         if (status !== 'OK') {
@@ -39,6 +43,9 @@ async function fetchTravelTimes(origin, destinations, travelMode) {
         const elements = response?.rows?.[0]?.elements ?? []
         resolve(
           elements.map((el) =>
+            // A restaurant with no transit route (or no data for driving/walking) comes back
+            // as its own per-element non-OK status (e.g. ZERO_RESULTS) rather than failing the
+            // whole request — treated as "no time for this one," not an error.
             el.status === 'OK'
               ? {
                   durationText: el.duration.text,
@@ -70,7 +77,7 @@ function chunk(items, size) {
 // Distance Matrix requests as the API's size limits require (see chunking above), rather than
 // one request per participant or per restaurant. Returns `matrix[originIndex][destIndex]` as
 // minutes (or null if that pair came back without a valid route).
-export async function getGroupTravelTimeMatrix(origins, destinations, travelMode = 'DRIVING') {
+export async function getGroupTravelTimeMatrix(origins, destinations, travelMode = 'WALKING') {
   if (origins.length === 0 || destinations.length === 0) return []
   return withTimeout(
     fetchGroupTravelTimeMatrix(origins, destinations, travelMode),
@@ -90,6 +97,7 @@ async function fetchGroupTravelTimeMatrix(origins, destinations, travelMode) {
           destinations: destinationChunk.map((d) => ({ lat: d.lat, lng: d.lng })),
           travelMode: TravelMode[travelMode],
           unitSystem: window.google.maps.UnitSystem.IMPERIAL,
+          ...(travelMode === 'TRANSIT' ? { transitOptions: { departureTime: new Date() } } : {}),
         },
         (response, status) => {
           if (status !== 'OK') {

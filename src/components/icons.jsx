@@ -82,6 +82,18 @@ export function WalkIcon() {
   )
 }
 
+export function TransitIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" aria-hidden="true">
+      <rect x="6" y="3.5" width="12" height="13" rx="3" stroke="currentColor" strokeWidth="1.7" />
+      <path d="M6 12.5h12" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+      <path d="M9 16.5 7 20M15 16.5l2 3.5" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+      <circle cx="9" cy="9.3" r="1" fill="currentColor" />
+      <circle cx="15" cy="9.3" r="1" fill="currentColor" />
+    </svg>
+  )
+}
+
 export function ClockIcon() {
   return (
     <svg viewBox="0 0 24 24" width="14" height="14" fill="none" aria-hidden="true">

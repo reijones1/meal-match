@@ -9,8 +9,9 @@ export function placeMapsUrl(placeId, name) {
 
 // `origin` is the user's coordinates — omitted entirely when we don't have them (e.g.
 // location permission was denied), letting Google Maps fall back to the device's own current
-// location instead of us guessing. `travelMode` matches this app's DRIVING/WALKING values.
-export function directionsUrl(origin, destination, placeId, travelMode = 'DRIVING') {
+// location instead of us guessing. `travelMode` matches this app's DRIVING/WALKING/TRANSIT
+// values — Google Maps' own `travelmode` param accepts "transit" as a valid value too.
+export function directionsUrl(origin, destination, placeId, travelMode = 'WALKING') {
   const params = new URLSearchParams({ api: '1', travelmode: travelMode.toLowerCase() })
   if (origin) params.set('origin', `${origin.lat},${origin.lng}`)
   if (destination) params.set('destination', `${destination.lat},${destination.lng}`)

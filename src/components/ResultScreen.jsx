@@ -8,13 +8,17 @@ import Confetti from './Confetti'
 // so the celebration only needs to live here once.
 const CELEBRATION_MS = 1100
 
-function ResultScreen({ cuisines, answers, onRestart, secondaryAction, renderResults }) {
+// `predeterminedWinner` is how group mode hands in a winner that's already been decided (by
+// its own majority/tiebreak system, before this component ever mounts) — when set, the
+// liked/tie-break logic below is only used to derive "also in the running" runner-ups, never
+// to decide the winner itself or to prompt a redundant tie-break screen.
+function ResultScreen({ cuisines, answers, onRestart, secondaryAction, renderResults, predeterminedWinner }) {
   const liked = cuisines.filter((c) => answers[c.id])
   const [selectedWinner, setSelectedWinner] = useState(null)
   const [activeCuisine, setActiveCuisine] = useState(null)
   const [celebrating, setCelebrating] = useState(false)
 
-  const winner = liked.length === 1 ? liked[0] : selectedWinner
+  const winner = predeterminedWinner ?? (liked.length === 1 ? liked[0] : selectedWinner)
 
   // Depends on winner?.id (a stable primitive), not `winner` itself — a parent re-render can
   // hand this a new-but-equivalent winner object (GroupResultsScreen does this, e.g. while
@@ -49,7 +53,7 @@ function ResultScreen({ cuisines, answers, onRestart, secondaryAction, renderRes
     )
   }
 
-  if (liked.length > 1 && !winner) {
+  if (!predeterminedWinner && liked.length > 1 && !winner) {
     return (
       <div className="results">
         <TieBreakScreen cuisines={liked} onPick={setSelectedWinner} />

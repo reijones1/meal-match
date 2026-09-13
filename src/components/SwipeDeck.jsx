@@ -1,5 +1,6 @@
 import { useRef } from 'react'
 import SwipeCard from './SwipeCard'
+import CardFace from './CardFace'
 import DeckProgress from './DeckProgress'
 
 // Renders the current interactive card plus up to two peeking behind it, so the deck reads
@@ -19,16 +20,12 @@ function SwipeDeck({ deck, index, onSwipe, teaseText }) {
       <div className="card-stack">
         {behindTwo && (
           <div className="card card-peek" style={{ '--peek-depth': 2 }} aria-hidden="true">
-            <div className="card-emoji">{behindTwo.emoji}</div>
-            <h2>{behindTwo.name}</h2>
-            <p>{behindTwo.description}</p>
+            <CardFace cuisine={behindTwo} />
           </div>
         )}
         {behindOne && (
           <div className="card card-peek" style={{ '--peek-depth': 1 }} aria-hidden="true">
-            <div className="card-emoji">{behindOne.emoji}</div>
-            <h2>{behindOne.name}</h2>
-            <p>{behindOne.description}</p>
+            <CardFace cuisine={behindOne} />
           </div>
         )}
         <SwipeCard key={current.id} ref={cardRef} cuisine={current} onSwipe={onSwipe} teaseText={teaseText} />

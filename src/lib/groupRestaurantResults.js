@@ -115,7 +115,7 @@ async function searchAndScoreCandidates({ cuisineName, searchCenter, radiusMiles
 // should replace the list outright (travel mode change, or picking a *smaller* radius).
 export async function computeGroupRestaurantResults(
   groupId,
-  { cuisineName, groupRow, members, travelMode = 'DRIVING', radiusMiles = 5 },
+  { cuisineName, groupRow, members, travelMode = 'WALKING', radiusMiles = 5 },
 ) {
   const membersWithLocation = members.filter((m) => m.lat != null && m.lng != null)
   const searchCenter = resolveSearchCenter(groupRow, membersWithLocation)
@@ -143,7 +143,7 @@ export async function computeGroupRestaurantResults(
 // and the list just grows, instead of jumping around under the reader.
 export async function expandGroupRestaurantResults(
   groupId,
-  { cuisineName, groupRow, members, travelMode = 'DRIVING', radiusMiles, existingResultRow },
+  { cuisineName, groupRow, members, travelMode = 'WALKING', radiusMiles, existingResultRow },
 ) {
   const membersWithLocation = members.filter((m) => m.lat != null && m.lng != null)
   const searchCenter = existingResultRow?.search_center ?? resolveSearchCenter(groupRow, membersWithLocation)
@@ -171,4 +171,30 @@ export async function expandGroupRestaurantResults(
     restaurants: [...existingRestaurants, ...additional],
     radiusMiles,
   })
+}
+
+// For "also in the running" — previewing a runner-up cuisine's restaurants without touching
+// the shared group_restaurant_results row, which stays dedicated to the session's actual
+// winner. Returns a row-shaped object (same fields as the DB row) purely for local/per-device
+// rendering; nothing here is written anywhere, so one participant browsing a runner-up never
+// affects what anyone else — or the group's locked-in winner — sees.
+export async function previewGroupRestaurantResults(groupId, { cuisineName, groupRow, members, travelMode = 'WALKING', radiusMiles = 5 }) {
+  const membersWithLocation = members.filter((m) => m.lat != null && m.lng != null)
+  const searchCenter = resolveSearchCenter(groupRow, membersWithLocation)
+
+  if (!searchCenter) {
+    throw new Error("No one's location is available yet. Use \"Adjust search area\" to enter one manually.")
+  }
+
+  const origins = membersWithLocation.length > 0 ? membersWithLocation : [searchCenter]
+  const ranked = await searchAndScoreCandidates({
+    cuisineName,
+    searchCenter,
+    radiusMiles,
+    excludeIds: new Set(),
+    origins,
+    travelMode,
+  })
+
+  return { group_id: groupId, cuisine_name: cuisineName, search_center: searchCenter, restaurants: ranked, radius_miles: radiusMiles }
 }

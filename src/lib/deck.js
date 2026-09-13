@@ -1,6 +1,7 @@
 import { cuisines } from '../data/cuisines'
 import { fetchFoodItems } from './foodItems'
 import { shuffleArray } from './shuffle'
+import { getCuisinePhotoUrls } from './foodPhotos'
 
 export const CARD_TYPES = { CUISINES: 'cuisines', DISHES: 'dishes' }
 export const DECK_SIZE_OPTIONS = [5, 10, 15, 'all']
@@ -29,6 +30,7 @@ async function getPool(cardType) {
     emoji: c.emoji,
     description: c.description,
     tags: c.tags ?? [],
+    taglines: c.taglines ?? [],
   }))
 }
 
@@ -61,4 +63,30 @@ export async function resolveDeckItems(cardType, names) {
   const nameSet = new Set(names)
   const matched = pool.filter((item) => nameSet.has(item.name))
   return shuffleArray(matched)
+}
+
+// Layers real nearby food photos + a randomly-picked sensory tagline onto an already-built
+// cuisine deck. Dishes mode never calls this (those items have no taglines and this app has
+// no per-dish photo lookup) — SwipeCard/CardFace already fall back to the plain emoji
+// treatment for any item that comes through without a photoUrl, whether that's because this
+// was skipped entirely (no location yet) or because a particular cuisine's photo lookup
+// came back empty.
+export async function enrichCuisineDeckWithPhotos(deck, location) {
+  if (!location) return deck
+
+  const uniqueNames = [...new Set(deck.map((item) => item.name))]
+  const photosByName = new Map()
+  await Promise.all(
+    uniqueNames.map(async (name) => {
+      photosByName.set(name, await getCuisinePhotoUrls(name, location))
+    }),
+  )
+
+  return deck.map((item) => {
+    const urls = photosByName.get(item.name) ?? []
+    const photoUrl = urls.length > 0 ? urls[Math.floor(Math.random() * urls.length)] : null
+    const taglines = item.taglines ?? []
+    const tagline = taglines.length > 0 ? taglines[Math.floor(Math.random() * taglines.length)] : null
+    return { ...item, photoUrl, tagline }
+  })
 }

@@ -3,12 +3,18 @@ import { formatDistance } from '../lib/distance'
 import { directionsUrl, placeMapsUrl } from '../lib/mapsUrl'
 import { formatPrice } from '../lib/priceLevel'
 import { formatOpenStatus } from '../lib/openingHours'
-import { CarIcon, ClockIcon, DirectionsIcon, MapPinIcon, WalkIcon } from './icons'
+import { CarIcon, ClockIcon, DirectionsIcon, MapPinIcon, TransitIcon, WalkIcon } from './icons'
 
 function RestaurantCard({ restaurant, index, active, onSelect, userLocation, travelMode }) {
   const [imageFailed, setImageFailed] = useState(false)
   const showPhoto = restaurant.photoUrl && !imageFailed
-  const TravelIcon = travelMode === 'WALKING' ? WalkIcon : CarIcon
+  const TravelIcon = travelMode === 'WALKING' ? WalkIcon : travelMode === 'TRANSIT' ? TransitIcon : CarIcon
+  // Transit specifically has real routes that just don't exist in some areas — a missing
+  // duration there means "no transit option," not "we don't know the distance," so it gets
+  // its own message instead of quietly falling back to a straight-line-miles reading that
+  // has nothing to do with transit.
+  const travelReading =
+    restaurant.durationText ?? (travelMode === 'TRANSIT' ? 'Transit not available' : formatDistance(restaurant.distanceMiles))
 
   function handleSelect() {
     onSelect?.(restaurant.id)
@@ -61,7 +67,7 @@ function RestaurantCard({ restaurant, index, active, onSelect, userLocation, tra
         <span className="restaurant-stats">
           <span className="restaurant-stat">
             <TravelIcon />
-            {restaurant.durationText ?? formatDistance(restaurant.distanceMiles)}
+            {travelReading}
           </span>
           <span className="restaurant-stat">{formatPrice(restaurant.priceLevel, restaurant.priceRange)}</span>
           {restaurant.openStatus && (

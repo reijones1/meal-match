@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { CARD_TYPES, enrichCuisineDeckWithPhotos, resolveDeckItems } from '../lib/deck'
+import { CARD_TYPES, resolveDeckItems } from '../lib/deck'
 import SwipeDeck from './SwipeDeck'
 import SoundToggle from './SoundToggle'
 import { fetchGroup, fetchGroupMembers, updateMemberLocation } from '../lib/groups'
@@ -35,21 +35,7 @@ function GroupSwipeScreen({ group, memberId, onAllFinished }) {
         const resolved = await resolveDeckItems(cardType, names)
         if (cancelled) return
 
-        // Real nearby food photos only apply to cuisine cards, and only once a location is
-        // available — each member's client fetches independently, so different participants
-        // may see different photo variety for the same cuisine, which is fine (not a shared
-        // decision the way search settings are elsewhere in group mode).
-        let enriched = resolved
-        if (cardType === CARD_TYPES.CUISINES) {
-          try {
-            const location = await getCurrentPosition()
-            if (!cancelled) enriched = await enrichCuisineDeckWithPhotos(resolved, location)
-          } catch {
-            // No location (denied/unavailable) — proceed with the plain deck.
-          }
-        }
-        if (cancelled) return
-        setDeck(enriched)
+        setDeck(resolved)
       } catch (err) {
         if (!cancelled) setDeckError(err.message || 'Could not load the deck. Please try again.')
       }

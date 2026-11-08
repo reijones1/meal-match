@@ -1362,6 +1362,9 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
+  /* Not stretch: each frame must be exactly its image's height, as the highlights are
+     positioned in percent of the frame. */
+  align-items: flex-start;
   gap: var(--space-4);
   margin-top: var(--space-4);
 }

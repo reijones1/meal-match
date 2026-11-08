@@ -9,6 +9,12 @@
   text-align: center;
 }
 
+/* Solo and group swipe screens render their own .app inside this one. Full width keeps their
+   corner buttons (settings, sound) at the screen edge instead of over a narrow screen's title. */
+.app > .app {
+  align-self: stretch;
+}
+
 .app-title {
   margin: var(--space-2) 0 var(--space-1);
 }

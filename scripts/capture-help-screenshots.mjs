@@ -9,7 +9,7 @@
 // out from the real buttons, so they follow any layout change). Restaurant photos are hidden,
 // as they can show real people. It makes a few real Google Maps requests, so it costs a little.
 
-import { mkdir, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { chromium } from 'playwright'
 
 const BASE_URL = process.argv[2] ?? 'http://localhost:5173'
@@ -22,7 +22,10 @@ const OUTPUT_WIDTH = 720
 const WEBP_QUALITY = 0.8
 
 const browser = await chromium.launch()
-const manifest = {}
+const MANIFEST_URL = new URL('shots.json', OUT_DIR)
+// Updated after every image, so a run that stops partway (e.g. a Google quota error) still
+// leaves each image matching its size and highlight positions.
+const manifest = JSON.parse(await readFile(MANIFEST_URL, 'utf8').catch(() => '{}'))
 
 async function newPerson() {
   const context = await browser.newContext({
@@ -35,6 +38,10 @@ async function newPerson() {
     colorScheme: 'light',
   })
   const page = await context.newPage()
+  // Surfaces app errors (e.g. a Google quota error) if a step times out.
+  page.on('console', (message) => {
+    if (message.type() === 'error') console.error('  page error:', message.text())
+  })
   await page.goto(BASE_URL)
   return page
 }
@@ -80,6 +87,7 @@ async function shot(page, name, { height = VIEWPORT.height, highlight = [] } = {
   const png = await page.screenshot({ clip: { x: 0, y: 0, width: VIEWPORT.width, height } })
   await save(name, png)
   manifest[name] = { width: OUTPUT_WIDTH, height: Math.round((height * OUTPUT_WIDTH) / VIEWPORT.width), marks }
+  await writeFile(MANIFEST_URL, `${JSON.stringify(manifest, null, 2)}\n`)
 }
 
 async function joinAs(page, name, code) {
@@ -102,6 +110,15 @@ async function swipeAll(page) {
 }
 
 await mkdir(OUT_DIR, { recursive: true })
+
+// Solo
+const solo = await newPerson()
+await solo.getByRole('button', { name: 'Play solo' }).click()
+await shot(solo, 'solo', {
+  height: 230,
+  highlight: [solo.getByRole('button', { name: 'Session settings' }), solo.getByRole('button', { name: 'Start swiping' })],
+})
+await solo.close()
 
 // Home, create, lobby
 const alex = await newPerson()
@@ -165,13 +182,4 @@ await shot(alex, 'restaurants', {
 // Leaving tidies the dev database: the group is deleted once everyone's gone.
 for (const p of [jordan, sam, alex]) await p.close()
 
-// Solo
-const solo = await newPerson()
-await solo.getByRole('button', { name: 'Play solo' }).click()
-await shot(solo, 'solo', {
-  height: 230,
-  highlight: [solo.getByRole('button', { name: 'Session settings' }), solo.getByRole('button', { name: 'Start swiping' })],
-})
-
-await writeFile(new URL('shots.json', OUT_DIR), `${JSON.stringify(manifest, null, 2)}\n`)
 await browser.close()

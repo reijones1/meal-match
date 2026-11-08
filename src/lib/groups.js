@@ -1,41 +1,66 @@
-import { supabase } from './supabase'
-import { generateRoomCode } from './roomCode'
+import { ensureSession, getAccessToken, supabase } from './supabase'
 import { clearGroupTally } from './groupTallies'
 import { clearGroupSwipes } from './swipes'
 import { clearGroupRestaurantResults } from './groupRestaurantResults'
+import { roundPoint } from './distance'
 
-const MAX_CREATE_ATTEMPTS = 5
-const UNIQUE_VIOLATION = '23505'
 const DEFAULT_RADIUS_MILES = 5
 
-export async function createGroup() {
-  for (let attempt = 0; attempt < MAX_CREATE_ATTEMPTS; attempt++) {
-    const roomCode = generateRoomCode()
-    const { data, error } = await supabase.from('groups').insert({ room_code: roomCode }).select().single()
+// `user_id` is left out on purpose: other members have no need for it.
+const MEMBER_COLUMNS = 'id, group_id, display_name, is_host, created_at'
 
-    if (!error) return data
-    if (error.code !== UNIQUE_VIOLATION) throw error
-    // Room code collision (rare) — loop and try a freshly generated code.
-  }
-  throw new Error('Could not generate a unique room code. Please try again.')
+const FRIENDLY_ERRORS = {
+  GROUP_NOT_FOUND: 'No group found with that code. Double-check it and try again.',
+  GROUP_ALREADY_STARTED: 'This group already started — ask them to start a new session.',
+  INVALID_NAME: 'Please enter a name of up to 40 characters.',
+  NO_ROOM_CODE: 'Could not generate a unique room code. Please try again.',
 }
 
-export async function findGroupByRoomCode(roomCode) {
-  const { data, error } = await supabase.from('groups').select().eq('room_code', roomCode).maybeSingle()
+function friendlyError(error) {
+  console.error('Group request failed:', error.code, error.message, error.hint ?? '')
+  return new Error(FRIENDLY_ERRORS[error.message] ?? 'Something went wrong. Please try again.')
+}
 
-  if (error) throw error
-  return data // null if no group has this code
+// Creating and joining go through database functions because a non-member can't read groups,
+// and because the server, not the browser, must decide who's host and whether a code is valid.
+export async function createGroup(displayName) {
+  await ensureSession()
+  const { data, error } = await supabase.rpc('create_group', { p_display_name: displayName }).single()
+  if (error) throw friendlyError(error)
+  return { group: { id: data.group_id, room_code: data.room_code }, memberId: data.member_id, isHost: true }
+}
+
+export async function joinGroupByCode(roomCode, displayName) {
+  await ensureSession()
+  const { data, error } = await supabase
+    .rpc('join_group', { p_room_code: roomCode, p_display_name: displayName })
+    .single()
+  if (error) throw friendlyError(error)
+  return { group: { id: data.group_id, room_code: data.room_code }, memberId: data.member_id, isHost: data.is_host }
 }
 
 export async function fetchGroupMembers(groupId) {
   const { data, error } = await supabase
     .from('group_members')
-    .select()
+    .select(MEMBER_COLUMNS)
     .eq('group_id', groupId)
     .order('created_at', { ascending: true })
 
   if (error) throw error
   return data
+}
+
+// Host only. The access rules return just the caller's own row for anyone else, so this is
+// what lets the host run the group search and use "Anchor to a person".
+export async function fetchGroupMembersWithLocations(groupId) {
+  const [members, locationsResult] = await Promise.all([
+    fetchGroupMembers(groupId),
+    supabase.from('member_locations').select('member_id, lat, lng').eq('group_id', groupId),
+  ])
+  if (locationsResult.error) throw locationsResult.error
+
+  const byMember = new Map(locationsResult.data.map((row) => [row.member_id, row]))
+  return members.map((m) => ({ ...m, lat: byMember.get(m.id)?.lat ?? null, lng: byMember.get(m.id)?.lng ?? null }))
 }
 
 // `deckItemNames` is the *exact* set of items the host's buildDeck() already picked —
@@ -79,10 +104,7 @@ export async function startSwipeSession(groupId, { cardType, deckItemNames }) {
 // Reopens the join screen for a group that's back in the lobby between rounds (e.g.
 // "Play again") — round_started otherwise stays true forever once a session's first round
 // begins, which is exactly what should block joins *during* a round, just not before one.
-// Also clears started_at back to null: LobbyScreen and GroupResultsScreen both already
-// treat *any* groups UPDATE with a truthy started_at as "a round just began, jump to
-// swiping" — leaving the previous round's started_at in place would make this update
-// spuriously trigger that same jump the instant it broadcasts.
+// Host only: the access rules ignore this from anyone else.
 export async function resetGroupRound(groupId) {
   const { error } = await supabase.from('groups').update({ round_started: false, started_at: null }).eq('id', groupId)
   if (error) throw error
@@ -114,30 +136,19 @@ export async function fetchGroup(groupId) {
   return data
 }
 
-export async function joinGroup(groupId, displayName, isHost = false) {
-  const { data, error } = await supabase
-    .from('group_members')
-    .insert({ group_id: groupId, display_name: displayName, is_host: isHost })
-    .select()
-    .single()
-
-  if (error) throw error
-  return data
-}
-
 export async function leaveGroup(memberId) {
   const { error } = await supabase.from('group_members').delete().eq('id', memberId)
   if (error) throw error
 }
 
-// Shares this device's GPS location with the rest of the session (or records that it
-// couldn't) — best-effort, called once per round from GroupSwipeScreen alongside swiping,
-// the same "just send it, don't block on it" pattern recordSwipe already uses.
-export async function updateMemberLocation(memberId, coords) {
+// Saves this device's location for the group search, rounded to about 100 m — best-effort,
+// called once per round from GroupSwipeScreen alongside swiping, the same "just send it, don't
+// block on it" pattern recordSwipe already uses. Only this member and the host can read it.
+export async function updateMemberLocation(memberId, groupId, coords) {
+  const { lat, lng } = roundPoint(coords)
   const { error } = await supabase
-    .from('group_members')
-    .update({ lat: coords?.lat ?? null, lng: coords?.lng ?? null })
-    .eq('id', memberId)
+    .from('member_locations')
+    .upsert({ member_id: memberId, group_id: groupId, lat, lng }, { onConflict: 'member_id' })
   if (error) throw error
 }
 
@@ -146,12 +157,13 @@ export async function updateMemberLocation(memberId, coords) {
 // for the modes that need them (manual/visual carry lat/lng+label, anchor carries a member
 // id) — callers just pass null for whichever don't apply to the mode being set.
 export async function setGroupSearchMode(groupId, { mode, lat = null, lng = null, label = null, anchorMemberId = null }) {
+  const point = lat != null && lng != null ? roundPoint({ lat, lng }) : { lat: null, lng: null }
   const { error } = await supabase
     .from('groups')
     .update({
       search_mode: mode,
-      search_lat: lat,
-      search_lng: lng,
+      search_lat: point.lat,
+      search_lng: point.lng,
       search_label: label,
       search_anchor_member_id: anchorMemberId,
     })
@@ -176,15 +188,16 @@ export async function setGroupRadiusMiles(groupId, radiusMiles) {
 // where there's no time to await a normal request — `keepalive` lets the browser finish
 // sending it after the page has started unloading. supabase-js's query builder doesn't
 // expose fetch options like `keepalive`, so this hits the REST endpoint directly instead.
+// It sends the user's own token, because the access rules only let you remove yourself.
 export function leaveGroupBeacon(memberId) {
-  const supabaseUrl = import.meta.env.VITE_SUPABASE_URL
-  const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY
+  const accessToken = getAccessToken()
+  if (!accessToken) return
 
-  fetch(`${supabaseUrl}/rest/v1/group_members?id=eq.${memberId}`, {
+  fetch(`${import.meta.env.VITE_SUPABASE_URL}/rest/v1/group_members?id=eq.${memberId}`, {
     method: 'DELETE',
     headers: {
-      apikey: supabaseAnonKey,
-      Authorization: `Bearer ${supabaseAnonKey}`,
+      apikey: import.meta.env.VITE_SUPABASE_ANON_KEY,
+      Authorization: `Bearer ${accessToken}`,
     },
     keepalive: true,
   }).catch(() => {

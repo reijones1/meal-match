@@ -40,8 +40,8 @@ function SoloSwipeApp({ onExit }) {
     }
   }
 
-  function handleSwipe(direction) {
-    const current = deck[index]
+  function handleSwipe(direction, item) {
+    const current = item ?? deck[index]
     setAnswers((prev) => ({ ...prev, [current.id]: direction === 'right' }))
     setIndex((prev) => prev + 1)
   }

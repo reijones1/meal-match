@@ -2,7 +2,7 @@ import { supabase } from './supabase'
 import { fetchDeliveryFlag, searchRestaurantsByCuisine } from './places'
 import { getGroupTravelTimeMatrix } from './distanceMatrix'
 import { withGroupBestScore, sortByBest } from './ranking'
-import { centroidOf, formatGroupTravelLabel, milesBetween } from './distance'
+import { centroidOf, formatGroupTravelLabel, milesBetween, roundPoint } from './distance'
 
 const MAX_RESULTS_PER_BATCH = 10
 
@@ -31,7 +31,7 @@ async function upsertGroupRestaurantResults(groupId, { cuisineName, searchCenter
   const { data, error } = await supabase
     .from('group_restaurant_results')
     .upsert(
-      { group_id: groupId, cuisine_name: cuisineName, search_center: searchCenter, restaurants, radius_miles: radiusMiles },
+      { group_id: groupId, cuisine_name: cuisineName, search_center: roundPoint(searchCenter), restaurants, radius_miles: radiusMiles },
       { onConflict: 'group_id' },
     )
     .select()
@@ -60,7 +60,7 @@ function resolveSearchCenter(groupRow, membersWithLocation) {
   }
 
   const centroid = centroidOf(membersWithLocation.map((m) => ({ lat: m.lat, lng: m.lng })))
-  return centroid ? { ...centroid, label: null } : null
+  return centroid ? { ...roundPoint(centroid), label: null } : null
 }
 
 // Searches around searchCenter, filters to real-distance-within-radius + open + excludeIds,
@@ -178,9 +178,15 @@ export async function expandGroupRestaurantResults(
 // winner. Returns a row-shaped object (same fields as the DB row) purely for local/per-device
 // rendering; nothing here is written anywhere, so one participant browsing a runner-up never
 // affects what anyone else — or the group's locked-in winner — sees.
-export async function previewGroupRestaurantResults(groupId, { cuisineName, groupRow, members, travelMode = 'WALKING', radiusMiles = 5 }) {
+//
+// Only the host can read members' locations. Everyone else passes the shared search center as
+// `fallbackCenter`, so their preview measures travel from there with one time per restaurant.
+export async function previewGroupRestaurantResults(
+  groupId,
+  { cuisineName, groupRow, members, travelMode = 'WALKING', radiusMiles = 5, fallbackCenter = null },
+) {
   const membersWithLocation = members.filter((m) => m.lat != null && m.lng != null)
-  const searchCenter = resolveSearchCenter(groupRow, membersWithLocation)
+  const searchCenter = resolveSearchCenter(groupRow, membersWithLocation) ?? fallbackCenter
 
   if (!searchCenter) {
     throw new Error("No one's location is available yet. Use \"Adjust search area\" to enter one manually.")

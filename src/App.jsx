@@ -1,52 +1,101 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import HomeScreen from './components/HomeScreen'
 import JoinGroupScreen from './components/JoinGroupScreen'
 import LobbyScreen from './components/LobbyScreen'
 import GroupSwipeScreen from './components/GroupSwipeScreen'
 import GroupResultsScreen from './components/GroupResultsScreen'
 import SoloSwipeApp from './SoloSwipeApp'
-import { createGroup, findGroupByRoomCode, resetGroupRound } from './lib/groups'
+import { createGroup, joinGroupByCode, leaveGroupBeacon, resetGroupRound } from './lib/groups'
+import { supabase } from './lib/supabase'
 import './App.css'
 
+const HOST_NOTICE_MS = 5000
+
 function App() {
-  const [screen, setScreen] = useState('home') // home | join | lobby | swipe | results | solo
+  const [screen, setScreen] = useState('home') // home | create | join | lobby | swipe | results | solo
   const [activeGroup, setActiveGroup] = useState(null)
   const [activeMemberId, setActiveMemberId] = useState(null)
   const [isHost, setIsHost] = useState(false)
-  const [creating, setCreating] = useState(false)
-  const [createError, setCreateError] = useState('')
+  const [showHostNotice, setShowHostNotice] = useState(false)
+  const [removedFromGroup, setRemovedFromGroup] = useState(false)
+  const screenRef = useRef(screen)
 
-  async function handleCreateGroup() {
-    setCreating(true)
-    setCreateError('')
-    try {
-      const group = await createGroup()
-      setActiveGroup(group)
-      setIsHost(true)
-      setScreen('lobby')
-    } catch (err) {
-      setCreateError(err.message || 'Could not create a group. Please try again.')
-    } finally {
-      setCreating(false)
-    }
-  }
+  useEffect(() => {
+    screenRef.current = screen
+  }, [screen])
 
-  async function handleJoinGroup(roomCode) {
-    // Fetched fresh on every submit (not cached from when the join screen loaded), so a
-    // round that starts while someone is mid-entry is still caught right here.
-    const group = await findGroupByRoomCode(roomCode)
-    if (!group) {
-      throw new Error(`No group found with code "${roomCode}". Double-check the code and try again.`)
+  // Best-effort removal when the tab closes, on any group screen. It isn't guaranteed to run
+  // (browsers don't promise unload handlers fire), so the Leave buttons are the reliable path.
+  useEffect(() => {
+    if (!activeMemberId) return
+    function handlePageHide() {
+      leaveGroupBeacon(activeMemberId)
     }
-    if (group.round_started) {
-      throw new Error('This group already started — ask them to start a new session.')
+    window.addEventListener('pagehide', handlePageHide)
+    return () => window.removeEventListener('pagehide', handlePageHide)
+  }, [activeMemberId])
+
+  // The database passes host status on when the host leaves. Listening here covers every group
+  // screen, so whoever takes over can carry on from wherever they are.
+  useEffect(() => {
+    if (!activeMemberId) return
+    const channel = supabase
+      .channel(`member_${activeMemberId}`)
+      .on(
+        'postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'group_members', filter: `id=eq.${activeMemberId}` },
+        (payload) => {
+          if (payload.new.is_host) {
+            setIsHost(true)
+            setShowHostNotice(true)
+          }
+        },
+      )
+      .on(
+        // Without this, a window whose membership has gone keeps showing its old screen, and
+        // anything it tries to save gets refused. For example, closing a second tab in the same
+        // browser removes the member both tabs share. The lobby shows its own "removed" message.
+        // DELETE events can't be filtered by group, so this checks the id.
+        'postgres_changes',
+        { event: 'DELETE', schema: 'public', table: 'group_members' },
+        (payload) => {
+          const onGroupScreen = screenRef.current === 'swipe' || screenRef.current === 'results'
+          if (payload.old.id === activeMemberId && onGroupScreen) {
+            setRemovedFromGroup(true)
+          }
+        },
+      )
+      .subscribe()
+
+    return () => {
+      supabase.removeChannel(channel)
     }
+  }, [activeMemberId])
+
+  useEffect(() => {
+    if (!showHostNotice) return
+    const timer = setTimeout(() => setShowHostNotice(false), HOST_NOTICE_MS)
+    return () => clearTimeout(timer)
+  }, [showHostNotice])
+
+  function enterLobby({ group, memberId, isHost: memberIsHost }) {
+    setRemovedFromGroup(false)
     setActiveGroup(group)
-    setIsHost(false)
+    setActiveMemberId(memberId)
+    setIsHost(memberIsHost)
     setScreen('lobby')
   }
 
+  async function handleCreateGroup({ displayName }) {
+    enterLobby(await createGroup(displayName))
+  }
+
+  async function handleJoinGroup({ roomCode, displayName }) {
+    enterLobby(await joinGroupByCode(roomCode, displayName))
+  }
+
   function handleLeaveLobby() {
+    setRemovedFromGroup(false)
     setActiveGroup(null)
     setActiveMemberId(null)
     setIsHost(false)
@@ -69,34 +118,55 @@ function App() {
 
   function handlePlayAgain() {
     // Keep activeGroup/activeMemberId/isHost intact — we're still the same member of
-    // the same group, just heading back to the lobby for another round. Reopens the join
-    // screen for this group now that it's back in the lobby, not mid-round — best-effort,
-    // since nothing on this screen depends on it having landed.
-    resetGroupRound(activeGroup.id).catch((err) => console.error('Could not reopen the group for new joins:', err))
+    // the same group, just heading back to the lobby for another round. Only the host can
+    // reopen the join screen; everyone else just goes back and waits. Best-effort, since
+    // nothing on this screen depends on it having landed.
+    if (isHost) {
+      resetGroupRound(activeGroup.id).catch((err) => console.error('Could not reopen the group for new joins:', err))
+    }
     setScreen('lobby')
+  }
+
+  // Also needs an active member: our own Leave fires the same delete event, and it can arrive
+  // just after we've already gone home.
+  if (removedFromGroup && activeMemberId) {
+    return (
+      <div className="app">
+        <div className="lobby-screen">
+          <h2>You're no longer in this group.</h2>
+          <button type="button" className="btn btn-primary" onClick={handleLeaveLobby}>
+            Back to home
+          </button>
+        </div>
+      </div>
+    )
   }
 
   return (
     <div className="app">
+      {showHostNotice && <p className="lobby-hint">The host left, so you're now the host.</p>}
       {screen === 'home' && (
         <HomeScreen
-          onCreateGroup={handleCreateGroup}
+          onCreateGroup={() => setScreen('create')}
           onJoinGroup={() => setScreen('join')}
           onPlaySolo={() => setScreen('solo')}
-          creating={creating}
-          createError={createError}
         />
       )}
       {screen === 'solo' && <SoloSwipeApp onExit={() => setScreen('home')} />}
-      {screen === 'join' && <JoinGroupScreen onJoin={handleJoinGroup} onBack={() => setScreen('home')} />}
-      {screen === 'lobby' && activeGroup && (
+      {screen === 'create' && (
+        <JoinGroupScreen key="create" mode="create" onSubmit={handleCreateGroup} onBack={() => setScreen('home')} />
+      )}
+      {screen === 'join' && (
+        <JoinGroupScreen key="join" mode="join" onSubmit={handleJoinGroup} onBack={() => setScreen('home')} />
+      )}
+      {screen === 'lobby' && activeGroup && activeMemberId && (
         <LobbyScreen
           group={activeGroup}
+          memberId={activeMemberId}
           isHost={isHost}
           onLeave={handleLeaveLobby}
           onStart={handleStartSwiping}
           onQuickResult={handleQuickResult}
-          initialMemberId={activeMemberId}
         />
       )}
       {screen === 'swipe' && activeGroup && activeMemberId && (

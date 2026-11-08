@@ -17,28 +17,45 @@ const SwipeCard = forwardRef(function SwipeCard(
   const [dragX, setDragX] = useState(0)
   const [dragging, setDragging] = useState(false)
   const [springBack, setSpringBack] = useState(false)
-  const [exit, setExit] = useState(null) // { x, rotation } | null
+  const [exit, setExit] = useState(null) // { direction, x, rotation } | null
   const startX = useRef(0)
-  const exitTimerRef = useRef(null)
+  // A ref, not the `exit` state, so a second tap or drag-release landing before React re-renders
+  // can't start a second exit. Two exits would record two votes and skip the next card.
+  const exitingRef = useRef(false)
+  const reportedRef = useRef(false)
+  const onSwipeRef = useRef(onSwipe)
+  onSwipeRef.current = onSwipe
 
-  useEffect(() => () => clearTimeout(exitTimerRef.current), [])
+  // The vote is sent from an effect tied to `exit`, not a one-off timer. If React tears effects
+  // down and runs them again while this card is still on screen (a hot reload during testing
+  // does this), the timer is set up again, so the card can't be left flung off with no next card.
+  useEffect(() => {
+    if (!exit) return undefined
+    const timer = setTimeout(() => {
+      if (reportedRef.current) return
+      reportedRef.current = true
+      onSwipeRef.current(exit.direction, cuisine)
+    }, EXIT_DURATION_MS)
+    return () => clearTimeout(timer)
+  }, [exit, cuisine])
 
   function startExit(direction) {
-    if (exit) return
+    if (exitingRef.current) return
+    exitingRef.current = true
     playSwipeSound()
     vibrateShort()
     const flingX = direction === 'right' ? window.innerWidth + 200 : -(window.innerWidth + 200)
     const flingRotation = direction === 'right' ? 32 : -32
     setDragging(false)
     setSpringBack(false)
-    setExit({ x: flingX, rotation: flingRotation })
-    exitTimerRef.current = setTimeout(() => onSwipe(direction), EXIT_DURATION_MS)
+    // The effect above passes the card's own item, so the vote can't land on a different card.
+    setExit({ direction, x: flingX, rotation: flingRotation })
   }
 
   useImperativeHandle(ref, () => ({ swipe: startExit }))
 
   function handlePointerDown(e) {
-    if (exit) return
+    if (exitingRef.current) return
     setDragging(true)
     setSpringBack(false)
     startX.current = e.clientX
@@ -68,6 +85,15 @@ const SwipeCard = forwardRef(function SwipeCard(
     }
   }
 
+  // The browser can cancel a drag (a system gesture, a lost pointer). Without this the card would
+  // be left mid-drag and stop responding properly, so it springs back instead.
+  function cancelDrag() {
+    if (!dragging) return
+    setDragging(false)
+    setSpringBack(true)
+    setDragX(0)
+  }
+
   const rotation = exit ? exit.rotation : Math.max(-MAX_ROTATION_DEG, Math.min(MAX_ROTATION_DEG, dragX / 12))
   const x = exit ? exit.x : dragX
   const cardStyle = {
@@ -93,6 +119,7 @@ const SwipeCard = forwardRef(function SwipeCard(
       onPointerMove={handlePointerMove}
       onPointerUp={finishDrag}
       onPointerLeave={finishDrag}
+      onPointerCancel={cancelDrag}
     >
       {teaseText && <div className="social-tease">{teaseText}</div>}
 

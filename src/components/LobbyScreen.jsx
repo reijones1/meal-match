@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { cuisines } from '../data/cuisines'
-import { fetchGroupMembers, joinGroup, leaveGroup, leaveGroupBeacon, startSwipeSession } from '../lib/groups'
+import { fetchGroup, fetchGroupMembers, leaveGroup, startSwipeSession } from '../lib/groups'
 import { fetchGroupSessionResults, recordSessionResult } from '../lib/sessionResults'
 import { clearGroupTally, createGroupTally } from '../lib/groupTallies'
 import { buildDeck, DEFAULT_SETTINGS } from '../lib/deck'
@@ -11,18 +11,13 @@ import { supabase } from '../lib/supabase'
 
 const MAX_HISTORY_ITEMS = 5
 
-function LobbyScreen({ group, isHost, onLeave, onStart, onQuickResult, initialMemberId }) {
+function LobbyScreen({ group, memberId, isHost, onLeave, onStart, onQuickResult }) {
   const [members, setMembers] = useState([])
   const [membersStatus, setMembersStatus] = useState('loading') // loading | ready | error
   const [membersError, setMembersError] = useState('')
 
-  const [displayName, setDisplayName] = useState('')
-  // If we're already a member (e.g. returning here via "Play again"), skip the join form.
-  const [joinStatus, setJoinStatus] = useState(initialMemberId ? 'joined' : 'idle') // idle | joining | joined | error
-  const [joinError, setJoinError] = useState('')
-
-  const [memberId, setMemberId] = useState(initialMemberId ?? null)
-  const memberIdRef = useRef(initialMemberId ?? null)
+  const memberIdRef = useRef(memberId)
+  const startedAtRef = useRef(undefined)
   const [leaving, setLeaving] = useState(false)
 
   const [starting, setStarting] = useState(false)
@@ -38,6 +33,16 @@ function LobbyScreen({ group, isHost, onLeave, onStart, onQuickResult, initialMe
 
   const [settings, setSettings] = useState(DEFAULT_SETTINGS)
   const [settingsOpen, setSettingsOpen] = useState(false)
+
+  // After "Play again", a member can get back here before the host does, while the last round's
+  // started_at is still set. Remembering it means only a genuinely new round moves them on.
+  useEffect(() => {
+    fetchGroup(group.id)
+      .then((row) => {
+        startedAtRef.current = row?.started_at
+      })
+      .catch((err) => console.error('Could not load group:', err))
+  }, [group.id])
 
   // Only the host needs this — it's just for the quick-pick shortcuts below.
   useEffect(() => {
@@ -103,6 +108,14 @@ function LobbyScreen({ group, isHost, onLeave, onStart, onQuickResult, initialMe
         },
       )
       .on(
+        // Fires when host status passes to someone else, so the "(host)" label stays right.
+        'postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'group_members', filter: `group_id=eq.${group.id}` },
+        (payload) => {
+          setMembers((prev) => prev.map((m) => (m.id === payload.new.id ? { ...m, ...payload.new } : m)))
+        },
+      )
+      .on(
         // DELETE events can't be filtered server-side when RLS is on — Postgres only
         // exposes the primary key in the old record (Realtime strips everything else so
         // it can't leak data an RLS policy wouldn't otherwise allow reading). So this
@@ -139,7 +152,7 @@ function LobbyScreen({ group, isHost, onLeave, onStart, onQuickResult, initialMe
         { event: 'UPDATE', schema: 'public', table: 'groups', filter: `id=eq.${group.id}` },
         (payload) => {
           console.log('[realtime] groups UPDATE received:', payload.new)
-          if (payload.new.started_at && memberIdRef.current) {
+          if (payload.new.started_at && payload.new.started_at !== startedAtRef.current) {
             onStart(memberIdRef.current)
           }
         },
@@ -163,41 +176,6 @@ function LobbyScreen({ group, isHost, onLeave, onStart, onQuickResult, initialMe
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [group.id])
-
-  useEffect(() => {
-    memberIdRef.current = memberId
-  }, [memberId])
-
-  // Best-effort cleanup if the tab is closed or navigated away without clicking "Leave
-  // group" — not guaranteed to run (browsers don't promise unload handlers fire), so the
-  // explicit button below is the reliable path and this is just a nice-to-have.
-  useEffect(() => {
-    function handlePageHide() {
-      if (memberIdRef.current) {
-        leaveGroupBeacon(memberIdRef.current)
-      }
-    }
-    window.addEventListener('pagehide', handlePageHide)
-    return () => window.removeEventListener('pagehide', handlePageHide)
-  }, [])
-
-  async function handleJoin(event) {
-    event.preventDefault()
-    const trimmedName = displayName.trim()
-    if (!trimmedName) return
-
-    setJoinStatus('joining')
-    setJoinError('')
-    try {
-      const member = await joinGroup(group.id, trimmedName, isHost)
-      setMemberId(member.id)
-      setJoinStatus('joined')
-      await loadMembers()
-    } catch (err) {
-      setJoinError(err.message || 'Could not join the group. Please try again.')
-      setJoinStatus('error')
-    }
-  }
 
   async function handleLeaveGroup() {
     setLeaving(true)
@@ -294,28 +272,6 @@ function LobbyScreen({ group, isHost, onLeave, onStart, onQuickResult, initialMe
       <div className="room-code-display">{group.room_code}</div>
       <p className="lobby-hint">Share this code so others can join.</p>
 
-      {joinStatus !== 'joined' && (
-        <form className="join-form" onSubmit={handleJoin}>
-          <input
-            type="text"
-            className="room-code-input"
-            value={displayName}
-            onChange={(event) => setDisplayName(event.target.value)}
-            placeholder="Your name"
-            autoFocus
-            maxLength={40}
-          />
-          <button
-            type="submit"
-            className="btn btn-primary"
-            disabled={joinStatus === 'joining' || !displayName.trim()}
-          >
-            {joinStatus === 'joining' ? 'Joining…' : 'Join lobby'}
-          </button>
-        </form>
-      )}
-      {joinStatus === 'error' && <p className="form-error">{joinError}</p>}
-
       <div className="member-list-section">
         <div className="member-list-header">
           <h3>Who's here</h3>
@@ -333,7 +289,10 @@ function LobbyScreen({ group, isHost, onLeave, onStart, onQuickResult, initialMe
           <ul className="member-list">
             {members.map((m) => (
               <li key={m.id}>
-                <span>{m.display_name}</span>
+                <span>
+                  {m.display_name}
+                  {m.is_host ? ' (host)' : ''}
+                </span>
                 {isHost && m.id !== memberId && (
                   <button
                     type="button"
@@ -351,7 +310,7 @@ function LobbyScreen({ group, isHost, onLeave, onStart, onQuickResult, initialMe
         {kickError && <p className="form-error">{kickError}</p>}
       </div>
 
-      {joinStatus === 'joined' && isHost && history.length > 0 && (
+      {isHost && history.length > 0 && (
         <div className="history-section">
           <p className="lobby-hint">Or pick something you've had before:</p>
           <div className="cuisine-chip-row">
@@ -378,12 +337,12 @@ function LobbyScreen({ group, isHost, onLeave, onStart, onQuickResult, initialMe
         </Modal>
       )}
 
-      {joinStatus === 'joined' && isHost && (
+      {isHost && (
         <button type="button" className="btn btn-primary" onClick={handleStartSwiping} disabled={starting || quickPicking}>
           {starting ? 'Starting…' : 'Start swiping'}
         </button>
       )}
-      {joinStatus === 'joined' && !isHost && (
+      {!isHost && (
         <p className="restaurant-status">Waiting for the host to start swiping…</p>
       )}
       {startError && <p className="form-error">{startError}</p>}

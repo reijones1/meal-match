@@ -17,6 +17,7 @@ function GroupSwipeScreen({ group, memberId, onAllFinished }) {
   const isFinished = deck != null && index >= deck.length
 
   const [totalMembers, setTotalMembers] = useState(null)
+  const memberIdsRef = useRef(new Set())
   // { [memberId]: Set(cuisine_name) } — a member has "finished" once their set covers
   // every cuisine in the deck.
   const [swipesByMember, setSwipesByMember] = useState({})
@@ -49,7 +50,10 @@ function GroupSwipeScreen({ group, memberId, onAllFinished }) {
 
   useEffect(() => {
     fetchGroupMembers(group.id)
-      .then((members) => setTotalMembers(members.length))
+      .then((members) => {
+        memberIdsRef.current = new Set(members.map((m) => m.id))
+        setTotalMembers(members.length)
+      })
       .catch(() => {
         // Best-effort; the progress indicator just shows "Loading group…" if this fails.
       })
@@ -62,9 +66,9 @@ function GroupSwipeScreen({ group, memberId, onAllFinished }) {
   // still works from whoever else shared theirs (or the "Adjust search area" panel).
   useEffect(() => {
     getCurrentPosition()
-      .then((coords) => updateMemberLocation(memberId, coords))
+      .then((coords) => updateMemberLocation(memberId, group.id, coords))
       .catch((err) => console.error('Could not share location with the group:', err))
-  }, [memberId])
+  }, [memberId, group.id])
 
   useEffect(() => {
     let cancelled = false
@@ -125,6 +129,22 @@ function GroupSwipeScreen({ group, memberId, onAllFinished }) {
           }
         },
       )
+      .on(
+        // Someone who closes their tab mid-round is removed from the group, so without this
+        // everyone else would wait forever for them to finish. DELETE events can't be filtered
+        // by group, so this checks the id against who's in *this* group.
+        'postgres_changes',
+        { event: 'DELETE', schema: 'public', table: 'group_members' },
+        (payload) => {
+          if (!memberIdsRef.current.delete(payload.old.id)) return
+          setTotalMembers(memberIdsRef.current.size)
+          setSwipesByMember((prev) => {
+            const next = { ...prev }
+            delete next[payload.old.id]
+            return next
+          })
+        },
+      )
       .subscribe((status, err) => {
         console.log('[realtime] swipes subscription status:', status, err ?? '')
       })
@@ -161,8 +181,8 @@ function GroupSwipeScreen({ group, memberId, onAllFinished }) {
     return `${count} other${count === 1 ? '' : 's'} already said yum!`
   }, [isFinished, deck, index, likesByCuisine, memberId])
 
-  function handleSwipe(direction) {
-    const item = deck[index]
+  function handleSwipe(direction, swipedItem) {
+    const item = swipedItem ?? deck[index]
     setIndex((prev) => prev + 1)
     recordSwipe(group.id, memberId, item.name, direction === 'right').catch((err) => {
       console.error('Could not save swipe:', err)

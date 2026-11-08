@@ -1,0 +1,125 @@
+# Testing and go-live
+
+Do the dev steps first. Don't touch production until every test passes.
+
+## 1. Set up the dev project
+
+1. Check `.env.local` points at the **dev** project, then restart `npm run dev`.
+2. In the dev project, turn on anonymous sign-ins: **Authentication** > **Sign In / Providers** >
+   **Allow anonymous sign-ins** > **Save**.
+3. In **SQL Editor**, click **New query**, paste a whole file, and click **Run**. Do this for each
+   file below, in order, and check it succeeds before moving on:
+   1. `migrations/20261106000001_baseline.sql`
+   2. `migrations/20261106000002_add_secure_access.sql`
+   3. `migrations/20261106000003_lockdown.sql`
+4. Use a **normal window (A)** and a **private window (B)**. Allow location in both.
+
+**Each person needs a separate identity.** Two tabs in one window count as one person. In Chrome,
+*all* private windows share one identity too, so a second private window is still person B. For a
+third person (C), use a different browser such as Safari or Firefox, or a Chrome **Guest** profile
+(click your profile picture at the top right of Chrome, then **Guest**).
+
+**Don't refresh or close a window mid-test.** That removes that person from the group, and if nobody
+is left, the group is deleted.
+
+## 2. App tests
+
+**Create and join**
+- [ ] A: Create a group with a name. The lobby shows a room code, and A is marked "(host)".
+- [ ] B: Join with a wrong code. It says no group was found.
+- [ ] B: Join with the right code. Each window shows both names straight away.
+- [ ] C (a different browser or Guest profile): After A starts swiping, joining is refused with
+      "This group already started".
+- [ ] C: After the round, the **host** clicks Play again. C can now join. If only a non-host clicks
+      Play again, the group stays closed until the host does too.
+
+**Swiping and results**
+- [ ] A: Start swiping. B moves to the deck too.
+- [ ] Both finish swiping. Both move to results and see the same winner and restaurants.
+- [ ] A sees the radius, travel mode, Show more and Adjust search area controls.
+- [ ] B sees none of those controls, and sees the radius and travel mode as text.
+- [ ] A: Change the radius, then the travel mode. B's list updates, and neither window goes back to
+      the swipe screen.
+- [ ] A likes exactly one item and B likes nothing: that item wins straight away, with no draw.
+- [ ] A and B each like a different item: it's a draw, and the host gets the tie-break options.
+- [ ] Tie round, if you get one (vote differently on purpose): the host's choice reaches both windows.
+- [ ] Click Yes and No as fast as you can. Each click moves on at most one card, and the card never
+      gets stuck.
+- [ ] After a tie, B taps a runner-up and sees restaurants with a single travel time.
+- [ ] Both click Play again. A clicks Start swiping, and B moves to the deck. B must not move to the
+      deck before that.
+
+**Use another member's location**
+- [ ] A: Open **Adjust search area** > **Anchor to a person**. B is listed.
+- [ ] A: Click **Use** next to B. The panel closes. Reopen it: B's button says **In use**.
+- [ ] Both windows show "Searching from B's location", and restaurants update around B's position.
+- [ ] B leaves the group. A's label disappears, and the search area goes back to the default on the
+      next search.
+
+**Leaving and removing**
+- [ ] B: Leave the lobby. B disappears from A's list.
+- [ ] B rejoins. A clicks Kick. B sees "You've been removed from this group".
+- [ ] B rejoins. A (host) clicks Leave group. B sees "you're now the host", the "(host)" label, and
+      the Start swiping button.
+- [ ] B leaves too. In **Table Editor**, the group is gone, along with its members and swipes.
+- [ ] Mid-round, close one window. The other window isn't left waiting, and finishes the round.
+- [ ] A: During a round, open a second tab, join with the same code, then close that tab. The first
+      tab says "You're no longer in this group" and has a Back to home button.
+
+**Solo**
+- [ ] Solo mode still works, including the Dishes deck, with no group rows created.
+
+## 3. Coordinates are rounded
+
+In the dev **SQL Editor**, after a round:
+
+```sql
+select lat, lng from public.member_locations;
+select search_center from public.group_restaurant_results;
+select search_lat, search_lng from public.groups where search_lat is not null;
+```
+
+- [ ] No value has more than 3 decimal places.
+
+## 4. Outsider check
+
+This uses a check built into the app, so you don't paste any keys or code. It only exists while
+running `npm run dev`, never on the live site.
+
+In each window below, open DevTools (**Cmd + Option + I**), click **Console**, type this and press
+**Enter**:
+
+```js
+await mealMatchCheck()
+```
+
+It prints two tables: what this window can **read**, and what it can **change**.
+
+- [ ] **Not signed in** (a fresh browser or Guest profile that hasn't created or joined anything):
+      every table says `refused`, except `food_items`, which shows rows.
+- [ ] **Outsider, signed in** (in that same window, create a separate group, then run it again):
+      `groups` lists only that window's own room code. A and B's room code doesn't appear.
+- [ ] **Member, not host** (run it in B during a round):
+      - `member_locations` shows 1 row, "1 of them mine", so A's location isn't visible.
+      - `group_members` says "location columns: none".
+      - **Make myself host** says `refused`.
+      - **Change settings** says `refused` for the group.
+
+Anything marked **(bad)** is a failure, so tell me straight away.
+
+## 5. Go live on production
+
+1. **Export `session_results`:** in the production **Table Editor**, open the table and export to
+   CSV. Do this **before** step 3.
+2. Turn on anonymous sign-ins on production (same steps as dev).
+3. Run `20261106000002_add_secure_access.sql` on production. **Don't run the baseline.** The live app
+   keeps working.
+4. Merge this work to `main` so Vercel deploys it. Test create, join and results on the live site.
+5. At a quiet time, run `20261106000003_lockdown.sql` on production. **This permanently deletes old
+   data.**
+6. Repeat section 2 on the live site. `mealMatchCheck()` doesn't exist there, so for section 4 ask
+   Claude to run the signed-out outsider check against production instead.
+
+**If something breaks after step 5:** run `rollback/undo_lockdown.sql` on production to get the app
+working, then fix the problem and lock down again. It makes the database public again and doesn't
+bring back deleted data.

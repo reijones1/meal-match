@@ -4,7 +4,14 @@ import DeliveryRestaurantCard from './DeliveryRestaurantCard'
 import RestaurantMap from './RestaurantMap'
 import RestaurantMapModal from './RestaurantMapModal'
 import AdjustSearchAreaPanel from './AdjustSearchAreaPanel'
-import { fetchGroup, fetchGroupMembers, setGroupRadiusMiles, setGroupSearchMode, setGroupTravelMode } from '../lib/groups'
+import {
+  fetchGroup,
+  fetchGroupMembers,
+  fetchGroupMembersWithLocations,
+  setGroupRadiusMiles,
+  setGroupSearchMode,
+  setGroupTravelMode,
+} from '../lib/groups'
 import { getCurrentPosition } from '../lib/geolocation'
 import {
   computeGroupRestaurantResults,
@@ -41,7 +48,8 @@ function searchAreaLabel(groupRow, members) {
   if (!groupRow) return null
   if (groupRow.search_mode === 'anchor') {
     const anchor = members.find((m) => m.id === groupRow.search_anchor_member_id)
-    return anchor ? `Showing results near ${anchor.display_name}` : null
+    const name = anchor?.display_name ?? groupRow.search_label
+    return name ? `Searching from ${name}'s location` : null
   }
   if (groupRow.search_mode === 'manual' && groupRow.search_label) {
     return `Showing results near ${groupRow.search_label}`
@@ -86,7 +94,13 @@ function GroupRestaurantResults({ group, isHost, cuisine, sessionWinnerName }) {
   const [radiusBusy, setRadiusBusy] = useState(false)
   const [showingMore, setShowingMore] = useState(false)
 
+  const sharedCenter = resultRow?.search_center ?? null
   const hostComputedRef = useRef(false)
+  const resultRowIdRef = useRef(null)
+
+  useEffect(() => {
+    resultRowIdRef.current = resultRow?.id ?? null
+  }, [resultRow])
 
   // Measures the active tab's actual rendered position/width so the underline can sit exactly
   // beneath whichever label is active and slide precisely between them — "Restaurants" and
@@ -115,7 +129,11 @@ function GroupRestaurantResults({ group, isHost, cuisine, sessionWinnerName }) {
 
   useEffect(() => {
     let cancelled = false
-    Promise.all([fetchGroup(group.id), fetchGroupMembers(group.id), fetchGroupRestaurantResults(group.id)])
+    // Runs again if this person becomes host, because that's when they need locations. Going
+    // back to loading stops the host search below from starting without them.
+    setLoading(true)
+    const loadMembers = isHost ? fetchGroupMembersWithLocations : fetchGroupMembers
+    Promise.all([fetchGroup(group.id), loadMembers(group.id), fetchGroupRestaurantResults(group.id)])
       .then(([groupData, memberData, resultData]) => {
         if (cancelled) return
         setGroupRow(groupData)
@@ -129,7 +147,7 @@ function GroupRestaurantResults({ group, isHost, cuisine, sessionWinnerName }) {
     return () => {
       cancelled = true
     }
-  }, [group.id])
+  }, [group.id, isHost])
 
   // The search area/travel mode/radius are all session-wide — everyone needs to see the same
   // change the moment anyone applies one.
@@ -153,10 +171,13 @@ function GroupRestaurantResults({ group, isHost, cuisine, sessionWinnerName }) {
     }
   }, [group.id])
 
-  // The shared restaurant list itself. A DELETE (fired when the search area/travel mode
-  // changes, or the radius shrinks) clears it back to null so everyone shows "finding
-  // restaurants" again until the host's next compute writes a fresh row. An UPDATE (fired by
-  // an expand/"show more") replaces it in place, no "finding restaurants" flash.
+  // The shared restaurant list itself. A DELETE clears it back to null so everyone shows
+  // "finding restaurants" again until the host's next compute writes a fresh row. An UPDATE
+  // (fired by an expand/"show more") replaces it in place, no "finding restaurants" flash.
+  //
+  // DELETE events can't be filtered by group, so one arrives whenever *any* group starts a new
+  // round. Comparing the row id is what stops another group's delete from wiping this list and
+  // re-running a paid search here.
   useEffect(() => {
     const channel = supabase
       .channel(`group_restaurant_results_${group.id}`)
@@ -180,7 +201,8 @@ function GroupRestaurantResults({ group, isHost, cuisine, sessionWinnerName }) {
       .on(
         'postgres_changes',
         { event: 'DELETE', schema: 'public', table: 'group_restaurant_results' },
-        () => {
+        (payload) => {
+          if (payload.old?.id !== resultRowIdRef.current) return
           console.log('[realtime] group_restaurant_results DELETE received')
           setResultRow(null)
           hostComputedRef.current = false
@@ -221,6 +243,7 @@ function GroupRestaurantResults({ group, isHost, cuisine, sessionWinnerName }) {
   // has already tapped to a different chip (or back to the winner) before this one resolved.
   useEffect(() => {
     if (isWinnerCuisine || !groupRow) return
+    if (!isHost && !sharedCenter) return // Waits for the shared row, which has the search center.
     const requestId = ++previewRequestRef.current
     setPreviewRow(null)
     setPreviewError('')
@@ -232,6 +255,7 @@ function GroupRestaurantResults({ group, isHost, cuisine, sessionWinnerName }) {
       members,
       travelMode: groupRow.travel_mode ?? 'WALKING',
       radiusMiles: groupRow.radius_miles ?? DEFAULT_RADIUS_MILES,
+      fallbackCenter: isHost ? null : sharedCenter,
     })
       .then((row) => {
         if (previewRequestRef.current !== requestId) return
@@ -244,7 +268,8 @@ function GroupRestaurantResults({ group, isHost, cuisine, sessionWinnerName }) {
       .finally(() => {
         if (previewRequestRef.current === requestId) setPreviewLoading(false)
       })
-  }, [isWinnerCuisine, cuisine.name, groupRow, members, group.id])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isWinnerCuisine, cuisine.name, groupRow, members, group.id, isHost, sharedCenter?.lat, sharedCenter?.lng])
 
   // Recomputes and writes the shared row directly, using explicitly-passed settings rather
   // than reading them back off `groupRow` state. `groupRow` only updates once this client's
@@ -262,21 +287,32 @@ function GroupRestaurantResults({ group, isHost, cuisine, sessionWinnerName }) {
     setResultRow(updated)
   }
 
+  // Fresh locations each time, so anyone whose GPS was slow still shows up under "Anchor to a
+  // person". Locations aren't sent over Realtime, so the host can't hear about them otherwise.
+  function handleOpenPanel() {
+    setPanelOpen(true)
+    fetchGroupMembersWithLocations(group.id)
+      .then(setMembers)
+      .catch((err) => console.error('Could not refresh member locations:', err))
+  }
+
   async function handleApplySearchArea(choice) {
     setApplying(true)
     setApplyError('')
     try {
       await setGroupSearchMode(group.id, choice)
-      await replaceResults({
-        groupRowOverride: {
-          ...groupRow,
-          search_mode: choice.mode,
-          search_lat: choice.lat ?? null,
-          search_lng: choice.lng ?? null,
-          search_label: choice.label ?? null,
-          search_anchor_member_id: choice.anchorMemberId ?? null,
-        },
-      })
+      const updatedGroupRow = {
+        ...groupRow,
+        search_mode: choice.mode,
+        search_lat: choice.lat ?? null,
+        search_lng: choice.lng ?? null,
+        search_label: choice.label ?? null,
+        search_anchor_member_id: choice.anchorMemberId ?? null,
+      }
+      // The Realtime update would do this too, but showing "In use" and the "Searching from"
+      // label shouldn't depend on it arriving, or on the restaurant search below succeeding.
+      setGroupRow(updatedGroupRow)
+      await replaceResults({ groupRowOverride: updatedGroupRow })
       setPanelOpen(false)
     } catch (err) {
       setApplyError(err.message || 'Could not update the search area. Please try again.')
@@ -290,7 +326,7 @@ function GroupRestaurantResults({ group, isHost, cuisine, sessionWinnerName }) {
   const nextRadiusTier = RADIUS_OPTIONS_MILES.find((r) => r > currentRadius)
 
   async function handleSelectTravelMode(mode) {
-    if (mode === travelMode || radiusBusy || showingMore) return
+    if (!isHost || mode === travelMode || radiusBusy || showingMore) return
     setComputeError('')
     try {
       await setGroupTravelMode(group.id, mode)
@@ -303,7 +339,7 @@ function GroupRestaurantResults({ group, isHost, cuisine, sessionWinnerName }) {
   }
 
   async function handleSelectRadius(newRadius) {
-    if (newRadius === currentRadius || radiusBusy || showingMore) return
+    if (!isHost || newRadius === currentRadius || radiusBusy || showingMore) return
     setRadiusBusy(true)
     setComputeError('')
     try {
@@ -330,7 +366,7 @@ function GroupRestaurantResults({ group, isHost, cuisine, sessionWinnerName }) {
   }
 
   async function handleShowMore() {
-    if (!nextRadiusTier || showingMore || radiusBusy) return
+    if (!isHost || !nextRadiusTier || showingMore || radiusBusy) return
     setShowingMore(true)
     setComputeError('')
     try {
@@ -411,7 +447,7 @@ function GroupRestaurantResults({ group, isHost, cuisine, sessionWinnerName }) {
           <div className="adjust-search-row">
             {areaLabel && <p className="lobby-hint">{areaLabel}</p>}
             {isHost && (
-              <button type="button" className="btn-link" onClick={() => setPanelOpen(true)}>
+              <button type="button" className="btn-link" onClick={handleOpenPanel}>
                 Adjust search area
               </button>
             )}
@@ -420,6 +456,7 @@ function GroupRestaurantResults({ group, isHost, cuisine, sessionWinnerName }) {
           {panelOpen && (
             <AdjustSearchAreaPanel
               members={members}
+              currentAnchorId={groupRow.search_mode === 'anchor' ? groupRow.search_anchor_member_id : null}
               applying={applying}
               applyError={applyError}
               onApply={handleApplySearchArea}
@@ -429,22 +466,26 @@ function GroupRestaurantResults({ group, isHost, cuisine, sessionWinnerName }) {
 
           <div className="radius-control">
             <p className="radius-label">Showing results within {currentRadius} mi</p>
-            <div className="pill-tabs" role="group" aria-label="Search radius">
-              {RADIUS_OPTIONS_MILES.map((r) => (
-                <button
-                  key={r}
-                  type="button"
-                  className={`pill-tab${currentRadius === r ? ' pill-tab-active' : ''}`}
-                  disabled={radiusBusy || showingMore}
-                  onClick={() => handleSelectRadius(r)}
-                >
-                  {r} mi
-                </button>
-              ))}
-            </div>
+            {isHost && (
+              <div className="pill-tabs" role="group" aria-label="Search radius">
+                {RADIUS_OPTIONS_MILES.map((r) => (
+                  <button
+                    key={r}
+                    type="button"
+                    className={`pill-tab${currentRadius === r ? ' pill-tab-active' : ''}`}
+                    disabled={radiusBusy || showingMore}
+                    onClick={() => handleSelectRadius(r)}
+                  >
+                    {r} mi
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         </>
       )}
+
+      {!isWinnerCuisine && areaLabel && <p className="lobby-hint">{areaLabel}</p>}
 
       {isWinnerCuisine ? (
         <>
@@ -492,7 +533,13 @@ function GroupRestaurantResults({ group, isHost, cuisine, sessionWinnerName }) {
 
           {activeRow && restaurants.length > 0 && (
             <>
-              {isWinnerCuisine && (
+              {isWinnerCuisine && !isHost && (
+                <p className="radius-label">
+                  Travel times for {TRAVEL_MODE_OPTIONS.find((option) => option.id === travelMode)?.label.toLowerCase()}
+                </p>
+              )}
+
+              {isWinnerCuisine && isHost && (
                 <div className="pill-tabs" role="group" aria-label="Travel mode">
                   {TRAVEL_MODE_OPTIONS.map((option) => (
                     <button
@@ -536,7 +583,7 @@ function GroupRestaurantResults({ group, isHost, cuisine, sessionWinnerName }) {
                 ))}
               </ul>
 
-              {isWinnerCuisine && nextRadiusTier && (
+              {isWinnerCuisine && isHost && nextRadiusTier && (
                 <button
                   type="button"
                   className="btn-link show-more-link"

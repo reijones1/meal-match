@@ -86,7 +86,7 @@ function ManualTab({ onApply, applying }) {
   )
 }
 
-function AnchorTab({ members, onApply, applying }) {
+function AnchorTab({ members, currentAnchorId, onApply, applying }) {
   const withLocation = members.filter((m) => m.lat != null && m.lng != null)
 
   return (
@@ -102,10 +102,10 @@ function AnchorTab({ members, onApply, applying }) {
               <button
                 type="button"
                 className="btn btn-restart"
-                disabled={applying}
+                disabled={applying || m.id === currentAnchorId}
                 onClick={() => onApply({ mode: 'anchor', anchorMemberId: m.id, label: m.display_name })}
               >
-                Use
+                {m.id === currentAnchorId ? 'In use' : 'Use'}
               </button>
             </li>
           ))}
@@ -220,7 +220,7 @@ function buildPinIconDataUri() {
 
 // `showAnchorTab` defaults to true (group mode, unchanged) — solo mode passes false since
 // "anchor to a person" has no meaning with only one person in the session.
-function AdjustSearchAreaPanel({ members, applying, applyError, onApply, onClose, showAnchorTab = true }) {
+function AdjustSearchAreaPanel({ members, currentAnchorId = null, applying, applyError, onApply, onClose, showAnchorTab = true }) {
   const [activeTab, setActiveTab] = useState('manual')
   const tabs = showAnchorTab ? TABS : TABS.filter((tab) => tab.id !== 'anchor')
 
@@ -240,7 +240,9 @@ function AdjustSearchAreaPanel({ members, applying, applyError, onApply, onClose
       </div>
 
       {activeTab === 'manual' && <ManualTab onApply={onApply} applying={applying} />}
-      {showAnchorTab && activeTab === 'anchor' && <AnchorTab members={members} onApply={onApply} applying={applying} />}
+      {showAnchorTab && activeTab === 'anchor' && (
+        <AnchorTab members={members} currentAnchorId={currentAnchorId} onApply={onApply} applying={applying} />
+      )}
       {activeTab === 'visual' && <VisualTab members={members} onApply={onApply} applying={applying} />}
 
       {applyError && <p className="form-error">{applyError}</p>}

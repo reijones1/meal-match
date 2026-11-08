@@ -13,6 +13,16 @@ export function centroidOf(points) {
   return { lat: sum.lat / points.length, lng: sum.lng / points.length }
 }
 
+// 3 decimal places is roughly 100 m. Anything stored is rounded to this, here and again by the
+// database, so the app never saves a more exact position than it needs.
+export function roundCoord(value) {
+  return Math.round(value * 1000) / 1000
+}
+
+export function roundPoint(point) {
+  return { ...point, lat: roundCoord(point.lat), lng: roundCoord(point.lng) }
+}
+
 export function milesBetween(a, b) {
   const dLat = toRadians(b.lat - a.lat)
   const dLng = toRadians(b.lng - a.lng)

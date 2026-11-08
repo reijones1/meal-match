@@ -23,6 +23,7 @@ function GroupResultsScreen({ group, memberId, isHost, onLeave, onPlayAgain, onS
   const [rematching, setRematching] = useState(false)
   const [rematchError, setRematchError] = useState('')
   const hostComputedRef = useRef(false)
+  const startedAtRef = useRef(undefined)
 
   const cardType = groupRow?.card_type || CARD_TYPES.CUISINES
 
@@ -36,6 +37,7 @@ function GroupResultsScreen({ group, memberId, isHost, onLeave, onPlayAgain, onS
         if (cancelled) return
         setTally(tallyRow)
         setGroupRow(groupData)
+        startedAtRef.current = groupData?.started_at
       })
       .catch((err) => console.error('Could not load group tally:', err))
       .finally(() => {
@@ -87,6 +89,8 @@ function GroupResultsScreen({ group, memberId, isHost, onLeave, onPlayAgain, onS
   // Mirrors LobbyScreen's own "groups started_at changed" subscription — the host
   // breaking the tie updates the same column the same way a fresh "Start swiping" does,
   // so everyone sitting on this results screen gets moved to the rematch round the same way.
+  // Comparing against the round we're already in matters: every change to the group's search
+  // settings is a `groups` UPDATE too, and those must not send people back to swiping.
   useEffect(() => {
     const channel = supabase
       .channel(`groups_results_${group.id}`)
@@ -95,7 +99,7 @@ function GroupResultsScreen({ group, memberId, isHost, onLeave, onPlayAgain, onS
         { event: 'UPDATE', schema: 'public', table: 'groups', filter: `id=eq.${group.id}` },
         (payload) => {
           console.log('[realtime] groups UPDATE received (rematch):', payload.new)
-          if (payload.new.started_at) onStart(memberId)
+          if (payload.new.started_at && payload.new.started_at !== startedAtRef.current) onStart(memberId)
         },
       )
       .subscribe((status, err) => {

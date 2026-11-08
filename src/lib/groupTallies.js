@@ -65,6 +65,8 @@ export async function skipRematch(groupId) {
 
 // A strict majority requires *more* than half the group, not just the most votes — a
 // three-way split where the top pick only got a third of the vote isn't a real winner.
+// The exception: if only one item got any yes at all, there's nothing to choose between, so it
+// wins even without a majority.
 // Returns the tied top names (even if there's only one) and whether that's enough to win.
 export function computeMajorityResult(swipeRows, totalMembers) {
   const counts = {}
@@ -75,7 +77,8 @@ export function computeMajorityResult(swipeRows, totalMembers) {
 
   const maxVotes = Math.max(0, ...Object.values(counts))
   const topNames = maxVotes === 0 ? [] : Object.keys(counts).filter((name) => counts[name] === maxVotes)
-  const hasMajority = topNames.length === 1 && maxVotes > totalMembers / 2
+  const onlyOneLiked = Object.keys(counts).length === 1
+  const hasMajority = topNames.length === 1 && (maxVotes > totalMembers / 2 || onlyOneLiked)
 
   return { topNames, hasMajority, winningCuisine: hasMajority ? topNames[0] : null }
 }

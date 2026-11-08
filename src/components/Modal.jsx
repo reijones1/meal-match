@@ -1,18 +1,13 @@
-import { useEffect } from 'react'
+import { useDialogFocus } from '../lib/useDialogFocus'
 import { CloseIcon } from './icons'
 
 function Modal({ title, onClose, children }) {
-  useEffect(() => {
-    function handleKeyDown(event) {
-      if (event.key === 'Escape') onClose()
-    }
-    window.addEventListener('keydown', handleKeyDown)
-    return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [onClose])
+  const panelRef = useDialogFocus(onClose)
 
   return (
     <div className="modal-overlay" onClick={onClose}>
       <div
+        ref={panelRef}
         className="modal-panel"
         onClick={(event) => event.stopPropagation()}
         role="dialog"

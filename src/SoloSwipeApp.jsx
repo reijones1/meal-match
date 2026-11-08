@@ -26,7 +26,7 @@ function SoloSwipeApp({ onExit }) {
     try {
       const built = await buildDeck(settings)
       if (built.length === 0) {
-        setDeckError('No items match these filters. Try different settings.')
+        setDeckError('No cards are available right now. Please try again.')
         return
       }
       setDeck(built)

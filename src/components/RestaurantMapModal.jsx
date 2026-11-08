@@ -2,17 +2,12 @@ import { useEffect, useRef } from 'react'
 import RestaurantCard from './RestaurantCard'
 import RestaurantMap from './RestaurantMap'
 import { CloseIcon } from './icons'
+import { useDialogFocus } from '../lib/useDialogFocus'
 
 function RestaurantMapModal({ userLocation, restaurants, activeId, onSelect, cuisineEmoji, travelMode, onClose }) {
   const itemRefs = useRef({})
 
-  useEffect(() => {
-    function handleKeyDown(event) {
-      if (event.key === 'Escape') onClose()
-    }
-    window.addEventListener('keydown', handleKeyDown)
-    return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [onClose])
+  const panelRef = useDialogFocus(onClose)
 
   // Keeps the marker highlight (from either a marker click or a card tap) and the list in
   // sync: whichever restaurant becomes active scrolls into view here too.
@@ -23,6 +18,7 @@ function RestaurantMapModal({ userLocation, restaurants, activeId, onSelect, cui
   return (
     <div className="map-modal-overlay" onClick={onClose}>
       <div
+        ref={panelRef}
         className="map-modal-panel"
         onClick={(event) => event.stopPropagation()}
         role="dialog"

@@ -3,7 +3,7 @@ import { cuisines } from '../data/cuisines'
 import { fetchGroup, fetchGroupMembers, leaveGroup, startSwipeSession } from '../lib/groups'
 import { fetchGroupSessionResults, recordSessionResult } from '../lib/sessionResults'
 import { clearGroupTally, createGroupTally } from '../lib/groupTallies'
-import { buildDeck, DEFAULT_SETTINGS } from '../lib/deck'
+import { buildDeck, DEFAULT_SETTINGS, normalizeSettings } from '../lib/deck'
 import SwipeSettings from './SwipeSettings'
 import Modal from './Modal'
 import { GearIcon } from './icons'
@@ -212,13 +212,14 @@ function LobbyScreen({ group, memberId, isHost, onLeave, onStart, onQuickResult 
       // Resolve the deck once, here, and store the exact result — if every member's
       // client independently re-sampled from settings instead, a deck size smaller than
       // the pool could give different members different subsets to vote on.
-      const deck = await buildDeck(settings)
+      const deckSettings = normalizeSettings(settings)
+      const deck = await buildDeck(deckSettings)
       if (deck.length === 0) {
-        setStartError('No items match the selected filters. Try different settings.')
+        setStartError('No cards are available right now. Please try again.')
         setStarting(false)
         return
       }
-      await startSwipeSession(group.id, { cardType: settings.cardType, deckItemNames: deck.map((item) => item.name) })
+      await startSwipeSession(group.id, { cardType: deckSettings.cardType, deckItemNames: deck.map((item) => item.name) })
       // Everyone else moves on once the `groups` UPDATE broadcasts; do it immediately
       // for the clicker too rather than waiting on our own round-trip.
       onStart(memberId)

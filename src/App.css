@@ -206,21 +206,19 @@
   letter-spacing: 0.07em;
 }
 
-.diet-shortcut-row {
-  flex-direction: row;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-.diet-btn {
+.settings-hint {
+  margin: 0;
   font-size: 14px;
-  padding: 8px 16px;
+  color: var(--text-muted);
 }
 
-.diet-btn-active {
-  color: var(--accent);
-  border-color: var(--accent-border);
-  background: var(--accent-bg);
+/* Small tag on an option that's switched off for now (see src/lib/features.js). */
+.coming-soon {
+  margin-left: var(--space-1);
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
 }
 
 /* ---------- Swipe card ---------- */
@@ -999,7 +997,8 @@
   transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
 }
 
-.pill-tab:disabled {
+.pill-tab:disabled,
+.pill-tab[aria-disabled='true'] {
   opacity: 0.4;
   cursor: not-allowed;
 }

@@ -1,15 +1,22 @@
 import { cuisines } from '../data/cuisines'
 import { fetchFoodItems } from './foodItems'
 import { shuffleArray } from './shuffle'
+import { DISHES_ENABLED } from './features'
 
 export const CARD_TYPES = { CUISINES: 'cuisines', DISHES: 'dishes' }
-export const DECK_SIZE_OPTIONS = [5, 10, 15, 'all']
-export const AVAILABLE_TAGS = ['vegan', 'vegetarian', 'gluten-free', 'spicy']
+export const DECK_SIZE_OPTIONS = [5, 10, 15]
 
 export const DEFAULT_SETTINGS = {
   cardType: CARD_TYPES.CUISINES,
   deckSize: 15,
-  tagFilters: [],
+}
+
+// Anything no longer offered (dishes while they're switched off, or a size outside 5 to 15)
+// falls back to the default instead of building an unexpected deck.
+export function normalizeSettings(settings) {
+  const cardType = settings.cardType === CARD_TYPES.DISHES && DISHES_ENABLED ? CARD_TYPES.DISHES : CARD_TYPES.CUISINES
+  const deckSize = DECK_SIZE_OPTIONS.includes(settings.deckSize) ? settings.deckSize : DEFAULT_SETTINGS.deckSize
+  return { cardType, deckSize }
 }
 
 async function getPool(cardType) {
@@ -20,7 +27,6 @@ async function getPool(cardType) {
       name: item.name,
       emoji: item.emoji,
       description: item.description ?? '',
-      tags: item.tags ?? [],
     }))
   }
   return cuisines.map((c) => ({
@@ -28,29 +34,17 @@ async function getPool(cardType) {
     name: c.name,
     emoji: c.emoji,
     description: c.description,
-    tags: c.tags ?? [],
     taglines: c.taglines ?? [],
   }))
-}
-
-// A tag filter must match ALL selected tags, not just any one — dietary restrictions are
-// exclusionary (vegan + gluten-free means both, not either), so "must satisfy everything
-// selected" is the safer default even though "spicy" alongside a diet tag reads more like
-// a loose preference than a restriction.
-function matchesFilters(item, tagFilters) {
-  if (tagFilters.length === 0) return true
-  return tagFilters.every((tag) => item.tags.includes(tag))
 }
 
 // Computes a fresh, randomized deck from settings. Used by solo mode, and by the group
 // host at the moment they start a session — nobody else should call this for the same
 // round, since two independent calls could sample two different subsets from the same pool.
 export async function buildDeck(settings) {
-  const pool = await getPool(settings.cardType)
-  const filtered = pool.filter((item) => matchesFilters(item, settings.tagFilters))
-  const shuffled = shuffleArray(filtered)
-  if (settings.deckSize === 'all') return shuffled
-  return shuffled.slice(0, Number(settings.deckSize))
+  const { cardType, deckSize } = normalizeSettings(settings)
+  const pool = await getPool(cardType)
+  return shuffleArray(pool).slice(0, deckSize)
 }
 
 // Reconstructs the *exact* set of items the host's buildDeck() already chose (identified

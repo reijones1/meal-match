@@ -21,6 +21,7 @@ import {
 } from '../lib/groupRestaurantResults'
 import { sortByBest, sortByCheapest, sortByClosest } from '../lib/ranking'
 import { supabase } from '../lib/supabase'
+import { DELIVERY_ENABLED } from '../lib/features'
 
 const SORT_OPTIONS = [
   { id: 'best', label: 'Best' },
@@ -36,7 +37,7 @@ const TRAVEL_MODE_OPTIONS = [
 
 const RESULTS_TABS = [
   { id: 'restaurants', label: 'Restaurants' },
-  { id: 'delivery', label: 'Delivery' },
+  { id: 'delivery', label: 'Delivery', comingSoon: !DELIVERY_ENABLED },
 ]
 
 // Explicitly three tiers here, not solo mode's four ([1, 3, 5, 10]) — the group "show more"
@@ -421,10 +422,12 @@ function GroupRestaurantResults({ group, isHost, cuisine, sessionWinnerName }) {
             type="button"
             role="tab"
             aria-selected={activeTab === tab.id}
+            aria-disabled={tab.comingSoon || undefined}
             className={`results-tabbar-item${activeTab === tab.id ? ' results-tabbar-item-active' : ''}`}
-            onClick={() => setActiveTab(tab.id)}
+            onClick={() => !tab.comingSoon && setActiveTab(tab.id)}
           >
             {tab.label}
+            {tab.comingSoon && <span className="coming-soon">Coming soon</span>}
           </button>
         ))}
         {indicatorStyle && (

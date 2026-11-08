@@ -3,6 +3,7 @@ import { fetchDeliveryFlag, searchRestaurantsByCuisine } from './places'
 import { getGroupTravelTimeMatrix } from './distanceMatrix'
 import { withGroupBestScore, sortByBest } from './ranking'
 import { centroidOf, formatGroupTravelLabel, milesBetween, roundPoint } from './distance'
+import { DELIVERY_ENABLED } from './features'
 
 const MAX_RESULTS_PER_BATCH = 10
 
@@ -68,10 +69,11 @@ function resolveSearchCenter(groupRow, membersWithLocation) {
 // as possible, scores on rating + group travel convenience, and caps to one batch's worth.
 // Shared by both a fresh compute and an expand-to-a-wider-radius append.
 //
-// Also fetches each survivor's `delivery` flag here (one REST call per candidate — the JS
-// Places library doesn't expose that field through its own fields/fetchFields API at all,
-// confirmed live) so the results screen's Delivery tab can filter/display straight from this
-// same candidate set instead of the group running a second search from scratch.
+// When delivery is switched on (src/lib/features.js), also fetches each survivor's `delivery`
+// flag here (one Place Details call per candidate — the JS Places library doesn't expose that
+// field at all, confirmed live) so the Delivery tab can filter this same candidate set instead
+// of running a second search. While it's off, those calls are skipped: they're the biggest
+// Google cost per search, and nothing else uses the flag.
 async function searchAndScoreCandidates({ cuisineName, searchCenter, radiusMiles, excludeIds, origins, travelMode }) {
   const rawResults = await searchRestaurantsByCuisine(cuisineName, searchCenter, radiusMiles)
 
@@ -87,7 +89,7 @@ async function searchAndScoreCandidates({ cuisineName, searchCenter, radiusMiles
 
   const [matrix, deliveryFlags] = await Promise.all([
     getGroupTravelTimeMatrix(origins, withLocation.map((r) => r.location), travelMode),
-    Promise.all(withLocation.map((r) => fetchDeliveryFlag(r.id))),
+    DELIVERY_ENABLED ? Promise.all(withLocation.map((r) => fetchDeliveryFlag(r.id))) : [],
   ])
 
   const withGroupTimes = withLocation.map((restaurant, destIndex) => {

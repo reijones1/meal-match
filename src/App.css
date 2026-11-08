@@ -1037,8 +1037,13 @@
   transition: color 0.15s ease;
 }
 
-.results-tabbar-item:hover:not(.results-tabbar-item-active) {
+.results-tabbar-item:hover:not(.results-tabbar-item-active, [aria-disabled='true']) {
   color: var(--text);
+}
+
+.results-tabbar-item[aria-disabled='true'] {
+  opacity: 0.4;
+  cursor: not-allowed;
 }
 
 .results-tabbar-item-active {

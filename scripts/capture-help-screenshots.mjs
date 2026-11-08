@@ -69,21 +69,35 @@ async function save(name, png) {
 
 const percent = (value, total) => Math.round((value / total) * 1000) / 10
 
-// Captures the top `height` CSS pixels of the screen, and records a highlight ring (in percent
-// of the image) around each locator in `highlight`.
+const MARK_PAD = 6
+
+// The box to highlight: the element itself, or for `contents(locator)` just what's inside it,
+// which is tighter for a heading or a row of buttons that spans the full width.
+const contents = (locator) => ({ locator, textOnly: true })
+async function boxOf(item) {
+  if (!item.textOnly) return item.boundingBox()
+  return item.locator.evaluate((el) => {
+    const range = document.createRange()
+    range.selectNodeContents(el)
+    const { x, y, width, height } = range.getBoundingClientRect()
+    return { x, y, width, height }
+  })
+}
+
+// Captures the top `height` CSS pixels of the screen (more if a highlight would be cut off),
+// and records a highlight (in percent of the image) around each item in `highlight`.
 async function shot(page, name, { height = VIEWPORT.height, highlight = [] } = {}) {
   await page.addStyleTag({ content: '.restaurant-photo img { visibility: hidden; }' })
-  const marks = []
-  for (const locator of highlight) {
-    const box = await locator.boundingBox()
-    const pad = 6
-    marks.push({
-      x: percent(box.x + box.width / 2, VIEWPORT.width),
-      y: percent(box.y + box.height / 2, height),
-      w: percent(box.width + pad * 2, VIEWPORT.width),
-      h: percent(box.height + pad * 2, height),
-    })
-  }
+  const boxes = []
+  for (const item of highlight) boxes.push(await boxOf(item))
+  const lowest = Math.max(0, ...boxes.map((b) => b.y + b.height + MARK_PAD + 12))
+  height = Math.min(VIEWPORT.height, Math.max(height, Math.ceil(lowest)))
+  const marks = boxes.map((box) => ({
+    x: percent(box.x + box.width / 2, VIEWPORT.width),
+    y: percent(box.y + box.height / 2, height),
+    w: percent(box.width + MARK_PAD * 2, VIEWPORT.width),
+    h: percent(box.height + MARK_PAD * 2, height),
+  }))
   const png = await page.screenshot({ clip: { x: 0, y: 0, width: VIEWPORT.width, height } })
   await save(name, png)
   manifest[name] = { width: OUTPUT_WIDTH, height: Math.round((height * OUTPUT_WIDTH) / VIEWPORT.width), marks }
@@ -133,7 +147,7 @@ const code = (await alex.locator('.room-code-display').textContent()).trim()
 
 const sam = await newPerson()
 await joinAs(sam, 'Sam', code)
-await sam.getByLabel('Your name').focus() // keeps the browser's focus ring off the code field
+await sam.evaluate(() => document.activeElement.blur()) // no focus ring competing with the highlight
 await shot(sam, 'join', { height: 280, highlight: [sam.getByLabel('Room code')] })
 await sam.getByLabel('Room code').press('Enter')
 await sam.locator('.lobby-screen').waitFor()
@@ -146,7 +160,7 @@ await jordan.locator('.lobby-screen').waitFor()
 await alex.getByRole('button', { name: 'Refresh' }).click()
 await alex.locator('.member-list li').nth(2).waitFor()
 await shot(alex, 'lobby', {
-  height: 620,
+  height: 680,
   highlight: [
     alex.locator('.room-code-display'),
     alex.getByRole('button', { name: 'Session settings' }),
@@ -156,7 +170,12 @@ await shot(alex, 'lobby', {
 
 await alex.getByRole('button', { name: 'Session settings' }).click()
 await alex.getByRole('dialog').waitFor()
-await shot(alex, 'settings')
+await shot(alex, 'settings', {
+  highlight: [
+    contents(alex.getByRole('group', { name: 'Cards' })),
+    contents(alex.getByRole('group', { name: 'Deck size' })),
+  ],
+})
 await alex.keyboard.press('Escape')
 
 // Swiping
@@ -169,14 +188,18 @@ await shot(alex, 'swipe', {
 })
 await Promise.all(people.map(swipeAll))
 
-// Results and restaurants (the host's screen runs the search)
+// Results, then restaurants (the host's screen runs the search)
+await alex.locator('.results > h1').waitFor()
+await alex.waitForTimeout(1500) // let the winner animation settle
+await shot(alex, 'results', { height: 290, highlight: [contents(alex.locator('.results > h1'))] })
 await alex.locator('.restaurant-list li').first().waitFor({ timeout: 60_000 })
 await alex.waitForTimeout(2500) // let the map tiles and pins finish drawing
-await alex.evaluate(() => window.scrollTo(0, 0))
-await shot(alex, 'results', { height: 290 })
 await alex.evaluate(() => document.querySelector('.results-tabbar').scrollIntoView({ block: 'start' }))
 await shot(alex, 'restaurants', {
-  highlight: [alex.locator('.restaurant-list li').first().getByText(/min/).first()],
+  highlight: [
+    contents(alex.getByRole('group', { name: 'Travel mode' })),
+    alex.locator('.restaurant-list li').first().getByText(/min/).first(),
+  ],
 })
 
 // Leaving tidies the dev database: the group is deleted once everyone's gone.

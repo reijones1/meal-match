@@ -1,0 +1,177 @@
+// Captures the screenshots used on the "How it works" page.
+//
+//   1. Point .env.local at the DEV Supabase project and run `npm run dev`.
+//   2. In another terminal: npm run capture-help  (or pass a different URL: npm run capture-help -- http://localhost:5174)
+//
+// It plays one real group round with three made-up people (Alex hosts, Sam and Jordan join)
+// in separate browser profiles, at a fixed public location, then saves compressed WebP files
+// to src/assets/help/, plus shots.json with each image's size and highlight positions (worked
+// out from the real buttons, so they follow any layout change). Restaurant photos are hidden,
+// as they can show real people. It makes a few real Google Maps requests, so it costs a little.
+
+import { mkdir, writeFile } from 'node:fs/promises'
+import { chromium } from 'playwright'
+
+const BASE_URL = process.argv[2] ?? 'http://localhost:5173'
+const OUT_DIR = new URL('../src/assets/help/', import.meta.url)
+// A generic public spot (Trafalgar Square, London), never anyone's real location.
+const LOCATION = { latitude: 51.508, longitude: -0.128 }
+const WINNER = 'Italian'
+const VIEWPORT = { width: 390, height: 844 }
+const OUTPUT_WIDTH = 720
+const WEBP_QUALITY = 0.8
+
+const browser = await chromium.launch()
+const manifest = {}
+
+async function newPerson() {
+  const context = await browser.newContext({
+    viewport: VIEWPORT,
+    deviceScaleFactor: 2,
+    isMobile: true,
+    hasTouch: true,
+    geolocation: LOCATION,
+    permissions: ['geolocation'],
+    colorScheme: 'light',
+  })
+  const page = await context.newPage()
+  await page.goto(BASE_URL)
+  return page
+}
+
+// Chromium can't save WebP screenshots directly, so the PNG is re-encoded on a canvas.
+const encoder = await (await browser.newContext()).newPage()
+async function save(name, png) {
+  const dataUrl = await encoder.evaluate(
+    async ({ src, width, quality }) => {
+      const img = new Image()
+      img.src = src
+      await img.decode()
+      const canvas = document.createElement('canvas')
+      canvas.width = width
+      canvas.height = Math.round((img.height * width) / img.width)
+      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height)
+      return canvas.toDataURL('image/webp', quality)
+    },
+    { src: `data:image/png;base64,${png.toString('base64')}`, width: OUTPUT_WIDTH, quality: WEBP_QUALITY },
+  )
+  const bytes = Buffer.from(dataUrl.split(',')[1], 'base64')
+  await writeFile(new URL(`${name}.webp`, OUT_DIR), bytes)
+  console.log(`${name}.webp  ${Math.round(bytes.length / 1024)} KB`)
+}
+
+const percent = (value, total) => Math.round((value / total) * 1000) / 10
+
+// Captures the top `height` CSS pixels of the screen, and records a highlight ring (in percent
+// of the image) around each locator in `highlight`.
+async function shot(page, name, { height = VIEWPORT.height, highlight = [] } = {}) {
+  await page.addStyleTag({ content: '.restaurant-photo img { visibility: hidden; }' })
+  const marks = []
+  for (const locator of highlight) {
+    const box = await locator.boundingBox()
+    const pad = 6
+    marks.push({
+      x: percent(box.x + box.width / 2, VIEWPORT.width),
+      y: percent(box.y + box.height / 2, height),
+      w: percent(box.width + pad * 2, VIEWPORT.width),
+      h: percent(box.height + pad * 2, height),
+    })
+  }
+  const png = await page.screenshot({ clip: { x: 0, y: 0, width: VIEWPORT.width, height } })
+  await save(name, png)
+  manifest[name] = { width: OUTPUT_WIDTH, height: Math.round((height * OUTPUT_WIDTH) / VIEWPORT.width), marks }
+}
+
+async function joinAs(page, name, code) {
+  await page.getByRole('button', { name: 'Join a group' }).click()
+  await page.getByLabel('Your name').fill(name)
+  await page.getByLabel('Room code').fill(code)
+}
+
+async function swipeAll(page) {
+  for (;;) {
+    const card = page.locator('.card-stack > .card:not(.card-peek)')
+    if (!(await card.count())) return
+    const name = await card.locator('h2').textContent()
+    await page.getByRole('button', { name: name === WINNER ? '✓ Yes' : '✕ No' }).click()
+    await page.waitForFunction(
+      (previous) => document.querySelector('.card-stack > .card:not(.card-peek) h2')?.textContent !== previous,
+      name,
+    )
+  }
+}
+
+await mkdir(OUT_DIR, { recursive: true })
+
+// Home, create, lobby
+const alex = await newPerson()
+await shot(alex, 'home', {
+  height: 420,
+  highlight: [alex.getByRole('button', { name: 'Create a group' }), alex.getByRole('button', { name: 'Join a group' })],
+})
+await alex.getByRole('button', { name: 'Create a group' }).click()
+await alex.getByLabel('Your name').fill('Alex')
+await alex.getByLabel('Your name').press('Enter')
+const code = (await alex.locator('.room-code-display').textContent()).trim()
+
+const sam = await newPerson()
+await joinAs(sam, 'Sam', code)
+await sam.getByLabel('Your name').focus() // keeps the browser's focus ring off the code field
+await shot(sam, 'join', { height: 280, highlight: [sam.getByLabel('Room code')] })
+await sam.getByLabel('Room code').press('Enter')
+await sam.locator('.lobby-screen').waitFor()
+
+const jordan = await newPerson()
+await joinAs(jordan, 'Jordan', code)
+await jordan.getByLabel('Room code').press('Enter')
+await jordan.locator('.lobby-screen').waitFor()
+
+await alex.getByRole('button', { name: 'Refresh' }).click()
+await alex.locator('.member-list li').nth(2).waitFor()
+await shot(alex, 'lobby', {
+  height: 620,
+  highlight: [
+    alex.locator('.room-code-display'),
+    alex.getByRole('button', { name: 'Session settings' }),
+    alex.getByRole('button', { name: 'Start swiping' }),
+  ],
+})
+
+await alex.getByRole('button', { name: 'Session settings' }).click()
+await alex.getByRole('dialog').waitFor()
+await shot(alex, 'settings')
+await alex.keyboard.press('Escape')
+
+// Swiping
+await alex.getByRole('button', { name: 'Start swiping' }).click()
+const people = [alex, sam, jordan]
+await Promise.all(people.map((p) => p.locator('.card-stack .card').first().waitFor()))
+await shot(alex, 'swipe', {
+  height: 700,
+  highlight: [alex.getByRole('button', { name: '✕ No' }), alex.getByRole('button', { name: '✓ Yes' })],
+})
+await Promise.all(people.map(swipeAll))
+
+// Results and restaurants (the host's screen runs the search)
+await alex.locator('.restaurant-list li').first().waitFor({ timeout: 60_000 })
+await alex.waitForTimeout(2500) // let the map tiles and pins finish drawing
+await alex.evaluate(() => window.scrollTo(0, 0))
+await shot(alex, 'results', { height: 290 })
+await alex.evaluate(() => document.querySelector('.results-tabbar').scrollIntoView({ block: 'start' }))
+await shot(alex, 'restaurants', {
+  highlight: [alex.locator('.restaurant-list li').first().getByText(/min/).first()],
+})
+
+// Leaving tidies the dev database: the group is deleted once everyone's gone.
+for (const p of [jordan, sam, alex]) await p.close()
+
+// Solo
+const solo = await newPerson()
+await solo.getByRole('button', { name: 'Play solo' }).click()
+await shot(solo, 'solo', {
+  height: 230,
+  highlight: [solo.getByRole('button', { name: 'Session settings' }), solo.getByRole('button', { name: 'Start swiping' })],
+})
+
+await writeFile(new URL('shots.json', OUT_DIR), `${JSON.stringify(manifest, null, 2)}\n`)
+await browser.close()

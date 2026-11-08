@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import HomeScreen from './components/HomeScreen'
 import JoinGroupScreen from './components/JoinGroupScreen'
 import LobbyScreen from './components/LobbyScreen'
@@ -9,10 +9,13 @@ import { createGroup, joinGroupByCode, leaveGroupBeacon, resetGroupRound } from 
 import { supabase } from './lib/supabase'
 import './App.css'
 
+// Loaded only when opened, so its text and screenshots stay out of the main bundle.
+const HowItWorksScreen = lazy(() => import('./components/HowItWorksScreen'))
+
 const HOST_NOTICE_MS = 5000
 
 function App() {
-  const [screen, setScreen] = useState('home') // home | create | join | lobby | swipe | results | solo
+  const [screen, setScreen] = useState('home') // home | help | create | join | lobby | swipe | results | solo
   const [activeGroup, setActiveGroup] = useState(null)
   const [activeMemberId, setActiveMemberId] = useState(null)
   const [isHost, setIsHost] = useState(false)
@@ -150,7 +153,13 @@ function App() {
           onCreateGroup={() => setScreen('create')}
           onJoinGroup={() => setScreen('join')}
           onPlaySolo={() => setScreen('solo')}
+          onHowItWorks={() => setScreen('help')}
         />
+      )}
+      {screen === 'help' && (
+        <Suspense fallback={<p className="restaurant-status">Loading…</p>}>
+          <HowItWorksScreen onBack={() => setScreen('home')} />
+        </Suspense>
       )}
       {screen === 'solo' && <SoloSwipeApp onExit={() => setScreen('home')} />}
       {screen === 'create' && (

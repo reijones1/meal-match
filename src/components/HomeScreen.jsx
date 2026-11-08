@@ -1,4 +1,4 @@
-function HomeScreen({ onCreateGroup, onJoinGroup, onPlaySolo }) {
+function HomeScreen({ onCreateGroup, onJoinGroup, onPlaySolo, onHowItWorks }) {
   return (
     <div className="home-screen">
       <h1 className="app-title">Meal Match</h1>
@@ -15,6 +15,10 @@ function HomeScreen({ onCreateGroup, onJoinGroup, onPlaySolo }) {
           Play solo
         </button>
       </div>
+
+      <button type="button" className="btn-link home-help-link" onClick={onHowItWorks}>
+        How it works
+      </button>
     </div>
   )
 }

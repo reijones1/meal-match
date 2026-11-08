@@ -1306,6 +1306,91 @@
   width: 100%;
 }
 
+.home-help-link {
+  margin-top: var(--space-5);
+  font-size: 15px;
+}
+
+/* ---------- How it works ---------- */
+
+.help-screen {
+  width: min(560px, 100%);
+  text-align: left;
+}
+
+.help-screen .app-title {
+  text-align: center;
+  outline: none;
+}
+
+.help-back {
+  margin: 0 auto var(--space-4);
+  display: block;
+}
+
+.help-intro {
+  font-size: 17px;
+}
+
+.help-screen h2 {
+  font-size: 22px;
+  margin: var(--space-6) 0 var(--space-3);
+}
+
+.help-steps {
+  padding-left: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.help-steps h3 {
+  margin: 0 0 var(--space-1);
+}
+
+.help-steps p {
+  margin: 0;
+}
+
+.help-shots {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-4);
+  margin-top: var(--space-4);
+}
+
+.help-shot {
+  position: relative;
+  margin: 0;
+  width: min(240px, 100%);
+}
+
+.help-shot img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+}
+
+.help-shot-mark {
+  position: absolute;
+  border: 3px solid var(--accent);
+  border-radius: 12px;
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.7);
+  pointer-events: none;
+}
+
+.help-notes {
+  padding-left: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-bottom: var(--space-6);
+}
+
 .join-form {
   display: flex;
   gap: var(--space-2);

@@ -84,13 +84,13 @@ async function boxOf(item) {
   })
 }
 
-// Captures the top `height` CSS pixels of the screen (more if a highlight would be cut off),
-// and records a highlight (in percent of the image) around each item in `highlight`.
+// Captures the top `height` CSS pixels of the screen (grown to fit every highlight, so a tiny
+// height means "just down to the highlight"), and records each highlight in percent of the image.
 async function shot(page, name, { height = VIEWPORT.height, highlight = [] } = {}) {
   await page.addStyleTag({ content: '.restaurant-photo img { visibility: hidden; }' })
   const boxes = []
   for (const item of highlight) boxes.push(await boxOf(item))
-  const lowest = Math.max(0, ...boxes.map((b) => b.y + b.height + MARK_PAD + 12))
+  const lowest = Math.max(0, ...boxes.map((b) => b.y + b.height + MARK_PAD + 6))
   height = Math.min(VIEWPORT.height, Math.max(height, Math.ceil(lowest)))
   const marks = boxes.map((box) => ({
     x: percent(box.x + box.width / 2, VIEWPORT.width),
@@ -105,9 +105,9 @@ async function shot(page, name, { height = VIEWPORT.height, highlight = [] } = {
 }
 
 async function joinAs(page, name, code) {
-  await page.getByRole('button', { name: 'Join a group' }).click()
+  await page.getByRole('button', { name: 'Have a code? Join a group' }).click()
   await page.getByLabel('Your name').fill(name)
-  await page.getByLabel('Room code').fill(code)
+  await page.getByLabel('Join code').fill(code)
 }
 
 async function swipeAll(page) {
@@ -115,7 +115,7 @@ async function swipeAll(page) {
     const card = page.locator('.card-stack > .card:not(.card-peek)')
     if (!(await card.count())) return
     const name = await card.locator('h2').textContent()
-    await page.getByRole('button', { name: name === WINNER ? '✓ Yes' : '✕ No' }).click()
+    await page.getByRole('button', { name: name === WINNER ? 'Yes' : 'Pass', exact: true }).click()
     await page.waitForFunction(
       (previous) => document.querySelector('.card-stack > .card:not(.card-peek) h2')?.textContent !== previous,
       name,
@@ -129,7 +129,6 @@ await mkdir(OUT_DIR, { recursive: true })
 const solo = await newPerson()
 await solo.getByRole('button', { name: 'Play solo' }).click()
 await shot(solo, 'solo', {
-  height: 230,
   highlight: [solo.getByRole('button', { name: 'Session settings' }), solo.getByRole('button', { name: 'Start swiping' })],
 })
 await solo.close()
@@ -137,10 +136,12 @@ await solo.close()
 // Home, create, lobby
 const alex = await newPerson()
 await shot(alex, 'home', {
-  height: 420,
-  highlight: [alex.getByRole('button', { name: 'Create a group' }), alex.getByRole('button', { name: 'Join a group' })],
+  highlight: [
+    alex.getByRole('button', { name: 'Start a group' }),
+    alex.getByRole('button', { name: 'Have a code? Join a group' }),
+  ],
 })
-await alex.getByRole('button', { name: 'Create a group' }).click()
+await alex.getByRole('button', { name: 'Start a group' }).click()
 await alex.getByLabel('Your name').fill('Alex')
 await alex.getByLabel('Your name').press('Enter')
 const code = (await alex.locator('.room-code-display').textContent()).trim()
@@ -148,19 +149,18 @@ const code = (await alex.locator('.room-code-display').textContent()).trim()
 const sam = await newPerson()
 await joinAs(sam, 'Sam', code)
 await sam.evaluate(() => document.activeElement.blur()) // no focus ring competing with the highlight
-await shot(sam, 'join', { height: 280, highlight: [sam.getByLabel('Room code')] })
-await sam.getByLabel('Room code').press('Enter')
-await sam.locator('.lobby-screen').waitFor()
+await shot(sam, 'join', { height: 490, highlight: [sam.getByLabel('Join code')] })
+await sam.getByLabel('Join code').press('Enter')
+await sam.locator('.member-list').waitFor()
 
 const jordan = await newPerson()
 await joinAs(jordan, 'Jordan', code)
-await jordan.getByLabel('Room code').press('Enter')
-await jordan.locator('.lobby-screen').waitFor()
+await jordan.getByLabel('Join code').press('Enter')
+await jordan.locator('.member-list').waitFor()
 
 await alex.getByRole('button', { name: 'Refresh' }).click()
 await alex.locator('.member-list li').nth(2).waitFor()
 await shot(alex, 'lobby', {
-  height: 680,
   highlight: [
     alex.locator('.room-code-display'),
     alex.getByRole('button', { name: 'Session settings' }),
@@ -183,22 +183,20 @@ await alex.getByRole('button', { name: 'Start swiping' }).click()
 const people = [alex, sam, jordan]
 await Promise.all(people.map((p) => p.locator('.card-stack .card').first().waitFor()))
 await shot(alex, 'swipe', {
-  height: 700,
-  highlight: [alex.getByRole('button', { name: '✕ No' }), alex.getByRole('button', { name: '✓ Yes' })],
+  highlight: [alex.getByRole('button', { name: 'Pass', exact: true }), alex.getByRole('button', { name: 'Yes', exact: true })],
 })
 await Promise.all(people.map(swipeAll))
 
-// Results, then restaurants (the host's screen runs the search)
-await alex.locator('.results > h1').waitFor()
-await alex.waitForTimeout(1500) // let the winner animation settle
-await shot(alex, 'results', { height: 290, highlight: [contents(alex.locator('.results > h1'))] })
+// Results and restaurants (the host's screen runs the search)
 await alex.locator('.restaurant-list li').first().waitFor({ timeout: 60_000 })
 await alex.waitForTimeout(2500) // let the map tiles and pins finish drawing
+await alex.evaluate(() => window.scrollTo(0, 0))
+await shot(alex, 'results', { height: 1, highlight: [alex.locator('.result-headline')] })
 await alex.evaluate(() => document.querySelector('.results-tabbar').scrollIntoView({ block: 'start' }))
 await shot(alex, 'restaurants', {
   highlight: [
     contents(alex.getByRole('group', { name: 'Travel mode' })),
-    alex.locator('.restaurant-list li').first().getByText(/min/).first(),
+    alex.locator('.restaurant-list li').first().locator('.restaurant-meta'),
   ],
 })
 

@@ -13,7 +13,7 @@ function readOpen() {
 
 // Fixed bottom-left. Collapsed it's a 44px button; open it shows the design picker and, for
 // designs that support it, light/dark. Styled by lab.css only, never by a design.
-function Switcher({ designs, design, designId, onSelect }) {
+function Switcher({ designs, design, designId, onSelect, previewOpen, previewFits, onTogglePreview }) {
   const [open, setOpen] = useState(readOpen)
   const [theme, setThemeState] = useState(currentTheme)
 
@@ -70,6 +70,21 @@ function Switcher({ designs, design, designId, onSelect }) {
           </div>
         ) : (
           <span className="lab-description">Follows your system</span>
+        )}
+      </div>
+      <div className="lab-row">
+        <span className="lab-label">Phone preview</span>
+        {previewFits ? (
+          <div className="lab-segment" role="group" aria-label="Phone preview">
+            <button type="button" aria-pressed={!previewOpen} onClick={() => previewOpen && onTogglePreview()}>
+              Off
+            </button>
+            <button type="button" aria-pressed={previewOpen} onClick={() => !previewOpen && onTogglePreview()}>
+              On
+            </button>
+          </div>
+        ) : (
+          <span className="lab-description">Window too narrow</span>
         )}
       </div>
       <p className="lab-hint">Shift+D cycles designs</p>

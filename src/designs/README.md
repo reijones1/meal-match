@@ -5,6 +5,12 @@ never merged into `main` or deployed. Run `npm run dev`; the switcher is the but
 bottom-left corner (it shows the current design's number). **Shift+D** cycles designs, and
 `?design=<number or id>` in the address bar opens one directly.
 
+**Phone preview** (in the switcher, on windows at least 900px wide) docks a phone-sized copy
+of the app on the right: small 375×667, standard 390×844 or large 430×932, scaled to fit. It
+follows the main window's design, and light/dark syncs both ways. It's a second copy with its
+own screens, not a mirror, and the browser counts it as the same person as the main window
+(like a second tab). So use it for looking; for a real group test, use a second browser.
+
 ## How it fits together
 
 ```

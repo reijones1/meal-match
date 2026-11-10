@@ -4,6 +4,16 @@ body {
   padding-bottom: 64px;
 }
 
+/* With the phone preview open, the main view makes room for it on the right. */
+.lab-preview-open body {
+  padding-right: var(--lab-preview-width);
+}
+
+/* Inside the phone preview there's no switcher, so no extra room is needed. */
+.lab-embedded body {
+  padding-bottom: 0;
+}
+
 /* The design lab's own controls. Fixed neutral colours and system fonts so they look the same
    whichever design is selected. Everything is prefixed .lab- to stay out of designs' way. */
 .lab-toggle,
@@ -118,4 +128,60 @@ body {
 .lab-panel :focus-visible {
   outline: 2px solid #1a5cff;
   outline-offset: 2px;
+}
+
+/* Phone preview, docked on the right. */
+.lab-phone {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  font: 500 13px/1.4 system-ui, -apple-system, 'Segoe UI', sans-serif;
+  color: #111;
+}
+
+.lab-phone-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 40px;
+}
+
+.lab-phone-size {
+  flex: 1;
+  min-width: 0;
+  min-height: 32px;
+  padding: 0 6px;
+  font: inherit;
+  color: #111;
+  background: #fff;
+  border: 1px solid #111;
+  border-radius: 4px;
+}
+
+.lab-phone-bar .lab-close {
+  background: #fff;
+  border: 1px solid #111;
+  border-radius: 4px;
+  font-size: 16px;
+}
+
+.lab-phone-screen {
+  position: relative;
+  overflow: hidden;
+  background: #fff;
+  /* Mid grey so the phone's edge shows against both light and dark designs. */
+  border: 1px solid #8a8a8a;
+  border-radius: 6px;
+  box-shadow: 0 2px 16px rgba(0, 0, 0, 0.3);
+}
+
+.lab-phone-screen iframe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border: 0;
+  transform-origin: 0 0;
 }

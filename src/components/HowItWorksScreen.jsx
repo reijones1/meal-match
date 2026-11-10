@@ -35,28 +35,28 @@ function Screenshot({ name, alt }) {
 const STEPS = [
   {
     title: 'Create or join a group',
-    text: 'One person taps Create a group and gets a five-character room code. Everyone else taps Join a group and types their name and that code.',
+    text: 'One person taps Start a group and gets a five-character join code. Everyone else taps “Have a code? Join a group” and types their name and that code.',
     shots: [
-      { name: 'home', alt: 'Start page with Create a group, Join a group and Play solo buttons' },
-      { name: 'join', alt: 'Join screen with a name and room code filled in' },
+      { name: 'home', alt: 'Start page with Start a group and Have a code? Join a group' },
+      { name: 'join', alt: 'Join screen with a name and join code filled in' },
     ],
   },
   {
     title: 'Wait in the lobby',
-    text: "The lobby shows the room code and who's joined. The host can open settings with the gear icon, then taps Start swiping when everyone's in.",
+    text: "The lobby shows the join code and who's joined. The host can open settings with the gear icon, then taps Start swiping when everyone's in.",
     shots: [
-      { name: 'lobby', alt: 'Lobby showing the room code and three members, with the host marked' },
-      { name: 'settings', alt: 'Session settings with card type and deck size' },
+      { name: 'lobby', alt: 'Lobby showing the join code and three members, with the host marked' },
+      { name: 'settings', alt: 'Settings with card type, deck size and appearance' },
     ],
   },
   {
     title: 'Swipe',
-    text: 'Swipe right or tap Yes on food you fancy, swipe left or tap No on food you don’t. Everyone sees the same cards.',
-    shots: [{ name: 'swipe', alt: 'A cuisine card with No and Yes buttons below it' }],
+    text: 'Swipe right or tap the tick for food you fancy. Swipe left or tap the cross to pass. Everyone sees the same cards.',
+    shots: [{ name: 'swipe', alt: 'A cuisine card with the pass and yes buttons below it' }],
   },
   {
     title: 'See the winner and places to eat',
-    text: "When everyone's finished, the most popular choice wins. If there's no clear winner, the host picks from the top choices. You'll then see nearby restaurants on a map, with travel times for the group.",
+    text: "When everyone's finished, the majority wins. If it's a draw, the host can play one rematch round or pick. Then you'll see restaurants near the group on a map, with travel times for everyone.",
     shots: [
       { name: 'results', alt: 'Results screen showing the winning cuisine' },
       { name: 'restaurants', alt: 'Map and list of nearby restaurants for the winning cuisine' },
@@ -67,7 +67,7 @@ const STEPS = [
 const THINGS_TO_KNOW = [
   'Only the host can change settings or start a round.',
   'If the host leaves, the next person to have joined becomes host.',
-  'Room codes work for 24 hours, and not once a round has started.',
+  'Join codes work for 24 hours, and not once a round has started.',
   "To let new people in after a round, the host taps Play again. That reopens the group.",
   'The app asks for your location to find restaurants near the group. The host can search from one member’s location instead.',
   'Each browser counts as one person. To try it with several people, use different browsers or devices, not several private windows.',
@@ -84,12 +84,8 @@ function HowItWorksScreen({ onBack }) {
 
   return (
     <div className="help-screen">
-      <button type="button" className="btn btn-restart help-back" onClick={onBack}>
-        Back to home
-      </button>
-
-      <h1 className="app-title" ref={headingRef} tabIndex={-1}>
-        How it works
+      <h1 ref={headingRef} tabIndex={-1}>
+        How Meal Match works
       </h1>
       <p className="help-intro">
         Meal Match helps a group decide what to eat. Everyone swipes yes or no on types of food, the app finds what
@@ -124,9 +120,11 @@ function HowItWorksScreen({ onBack }) {
         ))}
       </ul>
 
-      <button type="button" className="btn btn-primary" onClick={onBack}>
-        Got it
-      </button>
+      <div className="actions">
+        <button type="button" className="btn btn-primary" onClick={onBack}>
+          Got it
+        </button>
+      </div>
     </div>
   )
 }

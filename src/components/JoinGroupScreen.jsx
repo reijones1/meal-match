@@ -26,41 +26,50 @@ function JoinGroupScreen({ mode, onSubmit, onBack }) {
   }
 
   return (
-    <div className="join-screen">
-      <h1 className="app-title">{isJoin ? 'Join a group' : 'Create a group'}</h1>
+    <div className="screen">
+      {checking && <div className="loading-bar" role="progressbar" aria-label={isJoin ? 'Joining the group' : 'Starting the group'} />}
+      <h1>{isJoin ? 'Join a group' : 'Start a group'}</h1>
 
       <form className="join-form" onSubmit={handleSubmit}>
-        <input
-          type="text"
-          className="room-code-input"
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-          placeholder="Your name"
-          aria-label="Your name"
-          autoFocus
-          maxLength={40}
-        />
-        {isJoin && (
+        <label className="field">
+          <span className="field-label">Your name</span>
           <input
             type="text"
             className="room-code-input"
-            value={code}
-            onChange={(event) => setCode(event.target.value)}
-            placeholder="Room code"
-            aria-label="Room code"
-            maxLength={6}
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            autoComplete="given-name"
+            autoFocus
+            maxLength={40}
           />
+        </label>
+        {isJoin && (
+          <label className="field">
+            <span className="field-label">Join code</span>
+            <input
+              type="text"
+              className="room-code-input code-input"
+              value={code}
+              onChange={(event) => setCode(event.target.value)}
+              autoComplete="off"
+              autoCapitalize="characters"
+              spellCheck={false}
+              maxLength={6}
+            />
+          </label>
         )}
-        <button type="submit" className="btn btn-primary" disabled={checking || !canSubmit}>
-          {checking ? (isJoin ? 'Joining…' : 'Creating…') : isJoin ? 'Join' : 'Create'}
-        </button>
+
+        {error && <p className="form-error">{error}</p>}
+
+        <div className="actions">
+          <button type="submit" className="btn btn-primary" disabled={checking || !canSubmit}>
+            {checking ? (isJoin ? 'Joining…' : 'Starting…') : isJoin ? 'Join group' : 'Start group'}
+          </button>
+          <button type="button" className="btn-text" onClick={onBack}>
+            Back
+          </button>
+        </div>
       </form>
-
-      {error && <p className="form-error">{error}</p>}
-
-      <button type="button" className="btn btn-restart" onClick={onBack}>
-        Back
-      </button>
     </div>
   )
 }

@@ -129,3 +129,12 @@ function formatHour12(hour, minute) {
   if (minute === 0) return `${hour12} ${period}`
   return `${hour12}:${String(minute).padStart(2, '0')} ${period}`
 }
+
+// The same status as a phrase that reads on its own, without a clock icon beside it:
+// "Closes in 40 min", "Open until 10:30 PM", "Open 24 hours".
+export function describeOpenStatus(status, now = new Date()) {
+  const short = formatOpenStatus(status, now)
+  if (!status.hoursAvailable || !status.isOpenNow || status.closesAtMs == null) return short
+  if (status.isAlwaysOpen) return 'Open 24 hours'
+  return short.endsWith('min') ? `Closes in ${short}` : `Open until ${short}`
+}

@@ -2,12 +2,13 @@ import { useRef } from 'react'
 import SwipeCard from './SwipeCard'
 import CardFace from './CardFace'
 import DeckProgress from './DeckProgress'
+import { CheckIcon, CloseIcon } from './icons'
 
 // Renders the current interactive card plus up to two peeking behind it, so the deck reads
 // as a tangible stack rather than one card popping in after another. Yes/No live here (not
 // inside SwipeCard) since they sit outside the stack itself — they trigger the same fling
 // animation as a drag-release via the ref SwipeCard exposes.
-function SwipeDeck({ deck, index, onSwipe, teaseText }) {
+function SwipeDeck({ deck, index, onSwipe, teaseText, topLeft = null }) {
   const cardRef = useRef(null)
   const current = deck[index]
   const behindOne = deck[index + 1]
@@ -15,7 +16,10 @@ function SwipeDeck({ deck, index, onSwipe, teaseText }) {
 
   return (
     <div className="card-wrap">
-      <DeckProgress total={deck.length} index={index} />
+      <div className="swipe-top">
+        {topLeft}
+        <DeckProgress total={deck.length} index={index} />
+      </div>
 
       <div className="card-stack">
         {behindTwo && (
@@ -32,11 +36,11 @@ function SwipeDeck({ deck, index, onSwipe, teaseText }) {
       </div>
 
       <div className="buttons">
-        <button type="button" className="btn btn-no" onClick={() => cardRef.current?.swipe('left')}>
-          ✕ No
+        <button type="button" className="btn-no" onClick={() => cardRef.current?.swipe('left')} aria-label="Pass">
+          <CloseIcon size={28} />
         </button>
-        <button type="button" className="btn btn-yes" onClick={() => cardRef.current?.swipe('right')}>
-          ✓ Yes
+        <button type="button" className="btn-yes" onClick={() => cardRef.current?.swipe('right')} aria-label="Yes">
+          <CheckIcon size={28} />
         </button>
       </div>
     </div>

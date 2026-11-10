@@ -3,13 +3,7 @@ import { ExpandIcon } from './icons'
 import { getAppMapStyles } from '../lib/mapStyle'
 import { createHtmlOverlayMarker } from '../lib/htmlMarker'
 import { placeMapsUrl } from '../lib/mapsUrl'
-
-function escapeHtml(value) {
-  return String(value).replace(
-    /[&<>"']/g,
-    (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch],
-  )
-}
+import { onThemeChange } from '../lib/theme'
 
 // A key whose "API restrictions" allowlist doesn't cover Maps JavaScript API doesn't reject
 // cleanly — `new Map()` itself succeeds, and the failure only shows up later as Google's own
@@ -40,7 +34,7 @@ function RestaurantMap({
   restaurants,
   activeId,
   onMarkerClick,
-  cuisineEmoji,
+  muted = false,
   variant = 'full',
   onExpandRequest,
 }) {
@@ -154,7 +148,7 @@ function RestaurantMap({
       const userPin = document.createElement('div')
       userPin.className = 'map-user-pin'
       if (shouldAnimate) userPin.classList.add('map-pin-enter')
-      userPin.innerHTML = '<div class="map-user-pin-dot"></div>'
+      userPin.setAttribute('aria-label', 'Search centre')
       userMarkerRef.current = createHtmlOverlayMarker(mapRef.current, userLocation, userPin)
 
       restaurants.forEach((restaurant, index) => {
@@ -167,11 +161,11 @@ function RestaurantMap({
           pin.classList.add('map-pin-enter')
           pin.style.animationDelay = `${Math.min(index * 45, 400)}ms`
         }
-        pin.innerHTML = `
-          <div class="map-pin-circle">${escapeHtml(cuisineEmoji ?? '📍')}</div>
-          <div class="map-pin-tail"></div>
-          <div class="map-pin-badge">${index + 1}</div>
-        `
+        // Numbered squares: #1 in mustard, the rest in text colour, a runner-up's preview muted.
+        if (muted) pin.classList.add('map-pin-muted')
+        else if (index === 0) pin.classList.add('map-pin-top')
+        pin.textContent = String(index + 1)
+        pin.setAttribute('aria-label', `${index + 1}. ${restaurant.name}`)
 
         const marker = createHtmlOverlayMarker(mapRef.current, restaurant.location, pin)
 
@@ -197,7 +191,10 @@ function RestaurantMap({
       cancelled = true
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [restaurants, userLocation, onMarkerClick, cuisineEmoji, isPreview])
+  }, [restaurants, userLocation, onMarkerClick, muted, isPreview])
+
+  // Map colours follow the light/dark theme.
+  useEffect(() => onThemeChange(() => mapRef.current?.setOptions({ styles: getAppMapStyles() })), [])
 
   // Selecting a restaurant — from a marker click or a list-item tap — pans to it and gives
   // its pin a visually distinct "active" look. No navigation happens here.
@@ -237,7 +234,7 @@ function RestaurantMap({
           aria-label="Expand map"
         >
           <span className="map-expand-hint">
-            <ExpandIcon /> Tap to expand
+            <ExpandIcon /> Expand map
           </span>
         </button>
       )}

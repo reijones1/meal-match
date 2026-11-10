@@ -5,6 +5,7 @@ import LobbyScreen from './components/LobbyScreen'
 import GroupSwipeScreen from './components/GroupSwipeScreen'
 import GroupResultsScreen from './components/GroupResultsScreen'
 import SoloSwipeApp from './SoloSwipeApp'
+import ThemeToggle from './components/ThemeToggle'
 import { createGroup, joinGroupByCode, leaveGroupBeacon, resetGroupRound } from './lib/groups'
 import { supabase } from './lib/supabase'
 import './App.css'
@@ -135,11 +136,14 @@ function App() {
   if (removedFromGroup && activeMemberId) {
     return (
       <div className="app">
-        <div className="lobby-screen">
-          <h2>You're no longer in this group.</h2>
-          <button type="button" className="btn btn-primary" onClick={handleLeaveLobby}>
-            Back to home
-          </button>
+        <ThemeToggle />
+        <div className="screen">
+          <h1>You're no longer in this group.</h1>
+          <div className="actions">
+            <button type="button" className="btn btn-primary" onClick={handleLeaveLobby}>
+              Back to home
+            </button>
+          </div>
         </div>
       </div>
     )
@@ -147,7 +151,12 @@ function App() {
 
   return (
     <div className="app">
-      {showHostNotice && <p className="lobby-hint">The host left, so you're now the host.</p>}
+      <ThemeToggle />
+      {showHostNotice && (
+        <p className="notice" role="status">
+          The host left, so you're now the host.
+        </p>
+      )}
       {screen === 'home' && (
         <HomeScreen
           onCreateGroup={() => setScreen('create')}
@@ -157,7 +166,7 @@ function App() {
         />
       )}
       {screen === 'help' && (
-        <Suspense fallback={<p className="restaurant-status">Loading…</p>}>
+        <Suspense fallback={<div className="loading-bar" role="progressbar" aria-label="Loading" />}>
           <HowItWorksScreen onBack={() => setScreen('home')} />
         </Suspense>
       )}

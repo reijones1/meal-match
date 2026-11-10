@@ -3,6 +3,7 @@ import { CARD_TYPES, resolveDeckItems } from '../lib/deck'
 import ResultScreen from './ResultScreen'
 import TieBreakScreen from './TieBreakScreen'
 import DrawScreen from './DrawScreen'
+import { ResultsLoading } from './Loading'
 import GroupRestaurantResults from './GroupRestaurantResults'
 import { fetchGroup, fetchGroupMembers, leaveGroup, startRematchSession } from '../lib/groups'
 import { fetchGroupSwipes } from '../lib/swipes'
@@ -204,13 +205,13 @@ function GroupResultsScreen({ group, memberId, isHost, onLeave, onPlayAgain, onS
   }
 
   if (loading || !tally || !groupRow || resolvedItems == null) {
-    return <p className="restaurant-status">Tallying votes…</p>
+    return <ResultsLoading headline="Everyone's voted. Counting the votes…" showMap={false} />
   }
 
   const playAgain = { label: 'Play again', onClick: onPlayAgain }
 
   if (tally.candidate_cuisines.length === 0) {
-    return <ResultScreen cuisines={[]} answers={{}} onRestart={handleBackHome} secondaryAction={playAgain} />
+    return <ResultScreen cuisines={[]} answers={{}} onRestart={handleBackHome} restartLabel="Leave group" secondaryAction={playAgain} />
   }
 
   if (tally.winning_cuisine) {
@@ -228,6 +229,7 @@ function GroupResultsScreen({ group, memberId, isHost, onLeave, onPlayAgain, onS
         answers={answers}
         predeterminedWinner={winnerItem}
         onRestart={handleBackHome}
+        restartLabel="Leave group"
         secondaryAction={playAgain}
         renderResults={(displayedCuisine) => (
           <GroupRestaurantResults

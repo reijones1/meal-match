@@ -1,134 +1,308 @@
+/* Meal Match: printed-menu styling. Sharp corners (--radius-sm), thin rules only where spacing
+   isn't enough, no shadows or gradients. Every value comes from the tokens in index.css. */
+
+/* ---------- Page shell ---------- */
+
 .app {
   position: relative;
+  width: 100%;
+  max-width: 480px;
   min-height: 100svh;
+  margin: 0 auto;
+  padding: 68px var(--space-4) var(--space-7);
   display: flex;
   flex-direction: column;
-  align-items: center;
-  padding: var(--space-6) var(--space-4) var(--space-7);
-  box-sizing: border-box;
-  text-align: center;
+  gap: var(--space-6);
+  text-align: left;
 }
 
-/* Solo and group swipe screens render their own .app inside this one. Full width keeps their
-   corner buttons (settings, sound) at the screen edge instead of over a narrow screen's title. */
+/* Solo mode renders its own .app inside the page one. */
 .app > .app {
-  align-self: stretch;
+  max-width: none;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  flex: 1;
 }
 
-.app-title {
-  margin: var(--space-2) 0 var(--space-1);
-}
-
-/* ---------- Deck progress (dot pips) ---------- */
-
-.deck-progress {
+.screen {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: var(--space-2);
-  margin-bottom: var(--space-4);
+  gap: var(--space-6);
+  flex: 1;
 }
 
-.deck-dots {
+.subline {
+  font-size: 15px;
+  color: var(--text-muted);
+}
+
+.muted {
+  color: var(--text-muted);
+}
+
+.notice {
+  font-size: 15px;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ---------- Corner buttons (theme, sound, settings) ---------- */
+
+.corner-button,
+.settings-trigger,
+.sound-toggle {
+  position: absolute;
+  top: var(--space-3);
   display: flex;
-  flex-wrap: wrap;
+  align-items: center;
   justify-content: center;
-  gap: 6px;
-  max-width: 260px;
+  width: var(--tap);
+  height: var(--tap);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
 }
 
-.deck-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--border);
-  transition: background 0.2s ease, transform 0.2s ease, width 0.2s ease, height 0.2s ease;
+.corner-button {
+  right: var(--space-3);
 }
 
-.deck-dot-done {
-  background: var(--gold);
+/* The theme toggle owns the corner; a screen's own button sits just left of it. */
+.settings-trigger,
+.sound-toggle {
+  right: calc(var(--space-3) + var(--tap) + var(--space-1));
+}
+
+.corner-button:hover,
+.settings-trigger:hover,
+.sound-toggle:hover {
+  background: var(--surface);
+}
+
+/* ---------- Buttons ---------- */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--tap);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.btn:disabled {
+  cursor: not-allowed;
   opacity: 0.55;
 }
 
-.deck-dot-current {
-  background: var(--accent);
-  width: 9px;
-  height: 9px;
+/* The one primary action per screen. */
+.btn-primary {
+  width: 100%;
+  min-height: var(--cta-height);
+  padding: 0 var(--space-5);
+  background: var(--action);
+  color: var(--on-action);
+  font-size: 16px;
+  font-weight: 600;
 }
 
-.deck-progress-label {
+/* Secondary actions: underlined text. */
+.btn-text,
+.btn-link,
+.btn-restart,
+.btn-refresh,
+.btn-kick,
+.btn-choose-random {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--tap);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+.btn-text:disabled,
+.btn-link:disabled,
+.btn-restart:disabled,
+.btn-refresh:disabled,
+.btn-kick:disabled {
   color: var(--text-muted);
-  font-weight: 700;
-  font-size: 13px;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  text-decoration: none;
+  cursor: default;
 }
 
-.group-progress {
-  color: var(--accent);
-  font-weight: 700;
+.actions {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding-top: var(--space-2);
+}
+
+.actions .btn-primary {
   margin-bottom: var(--space-2);
-  font-variant-numeric: tabular-nums;
 }
 
-/* ---------- Settings trigger + modal ---------- */
-
-.settings-trigger {
-  position: absolute;
-  top: var(--space-4);
-  right: var(--space-4);
+.text-actions {
   display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  padding: 0;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--text-muted);
-  cursor: pointer;
-  transition: color 0.15s ease, border-color 0.15s ease;
+  flex-wrap: wrap;
+  gap: 0 var(--space-6);
 }
 
-.settings-trigger:hover {
-  color: var(--accent);
-  border-color: var(--accent-border);
-}
+/* ---------- Inputs ---------- */
 
-.sound-toggle {
-  position: absolute;
-  top: var(--space-4);
-  right: var(--space-4);
+.field {
   display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  padding: 0;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--text-muted);
-  cursor: pointer;
-  transition: color 0.15s ease, border-color 0.15s ease;
+  flex-direction: column;
+  gap: var(--space-2);
 }
 
-.sound-toggle:hover {
-  color: var(--accent);
-  border-color: var(--accent-border);
+.field-label {
+  font-size: 15px;
+  font-weight: 500;
 }
+
+.room-code-input {
+  width: 100%;
+  min-height: 52px;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 16px;
+}
+
+.room-code-input::placeholder {
+  color: var(--text-muted);
+}
+
+.code-input {
+  font-family: var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.join-form,
+.location-fallback-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.form-error {
+  font-size: 15px;
+  color: var(--yes);
+  font-weight: 500;
+}
+
+/* ---------- Segmented controls (radius, travel mode, sort, settings) ---------- */
+
+.pill-tabs {
+  display: flex;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+
+.pill-tab {
+  flex: 1 1 0;
+  min-height: var(--tap);
+  padding: 0 var(--space-2);
+  border: 0;
+  border-left: 1px solid var(--rule-strong);
+  border-radius: 0;
+  background: transparent;
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.pill-tab:first-child {
+  border-left: 0;
+}
+
+/* Mustard alone is only 1.65:1 against the page in light mode, so selection is also carried
+   by weight (and aria-pressed for assistive tech). */
+.pill-tab-active {
+  background: var(--select);
+  color: var(--on-select);
+  font-weight: 600;
+}
+
+.pill-tab:disabled,
+.pill-tab[aria-disabled='true'] {
+  color: var(--text-muted);
+  cursor: not-allowed;
+}
+
+.pill-tab:disabled:not(.pill-tab-active) {
+  opacity: 0.6;
+}
+
+/* Free-standing choices (history picks, "see restaurants for"): separate boxes, not a control. */
+.cuisine-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.cuisine-chip-row .pill-tab {
+  flex: 0 0 auto;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-sm);
+}
+
+.coming-soon {
+  margin-left: var(--space-1);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+/* ---------- Settings pop-up ---------- */
 
 .modal-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(30, 18, 12, 0.45);
-  backdrop-filter: blur(2px);
+  z-index: 100;
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  padding: 0;
-  z-index: 100;
+  background: var(--scrim);
 
   @media (min-width: 640px) {
     align-items: center;
@@ -138,18 +312,13 @@
 
 .modal-panel {
   width: 100%;
-  max-width: 440px;
+  max-width: 480px;
   max-height: 85svh;
   overflow-y: auto;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-  box-shadow: var(--shadow);
+  background: var(--bg);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-sm);
   text-align: left;
-
-  @media (min-width: 640px) {
-    border-radius: var(--radius-lg);
-  }
 }
 
 .modal-header {
@@ -157,44 +326,38 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  padding: var(--space-4) var(--space-5);
-  border-bottom: 1px solid var(--border);
+  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--rule);
 }
 
 .modal-header h3 {
-  color: var(--text-h);
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 22px;
 }
 
 .modal-close {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
+  width: var(--tap);
+  height: var(--tap);
   padding: 0;
+  border: 0;
   border-radius: var(--radius-sm);
-  border: none;
   background: transparent;
-  color: var(--text-muted);
+  color: var(--text);
   cursor: pointer;
 }
 
-.modal-close:hover {
-  color: var(--text-h);
-}
-
 .modal-body {
-  padding: var(--space-5);
+  padding: var(--space-4);
 }
-
-/* ---------- Swipe settings (rendered inside the modal) ---------- */
 
 .swipe-settings {
-  width: 100%;
   display: flex;
   flex-direction: column;
-  gap: var(--space-5);
-  text-align: left;
+  gap: var(--space-6);
 }
 
 .settings-row {
@@ -203,463 +366,722 @@
   gap: var(--space-2);
 }
 
+.settings-row-inline {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.settings-row-inline .corner-button {
+  position: static;
+  border: 1px solid var(--rule-strong);
+}
+
 .settings-label {
-  font-family: var(--sans);
-  font-size: 12px;
-  font-weight: 800;
-  color: var(--text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.07em;
+  font-size: 15px;
+  font-weight: 600;
 }
 
 .settings-hint {
-  margin: 0;
   font-size: 14px;
   color: var(--text-muted);
 }
 
-/* Small tag on an option that's switched off for now (see src/lib/features.js). */
-.coming-soon {
-  margin-left: var(--space-1);
-  font-size: 11px;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+/* ---------- Home ---------- */
+
+.home-screen h1 {
+  font-size: 36px;
+  line-height: 1.08;
 }
 
-/* ---------- Swipe card ---------- */
+.preview-card {
+  margin: 0;
+  padding: var(--space-4);
+  background: var(--surface);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-sm);
+}
+
+.preview-card-headline {
+  font-size: 28px;
+  color: var(--yes);
+}
+
+.preview-card-sub {
+  margin-top: var(--space-1);
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+.preview-card-list {
+  list-style: none;
+  margin: var(--space-4) 0 0;
+  padding: var(--space-3) 0 0;
+  border-top: 1px solid var(--rule);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.preview-card-list li {
+  display: grid;
+  grid-template-columns: 20px 1fr auto;
+  gap: var(--space-2);
+  font-size: 15px;
+}
+
+.preview-card-list .rank,
+.preview-card-list .time {
+  color: var(--text-muted);
+}
+
+/* ---------- Lobby ---------- */
+
+.lobby-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.lobby-header h1 {
+  font-size: 24px;
+}
+
+.room-code-display {
+  font-family: var(--mono);
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}
+
+.member-list-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.member-list-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.member-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.member-list li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--tap);
+}
+
+.member-name {
+  flex: 1;
+  font-size: 16px;
+}
+
+.member-role {
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+.avatar {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-full);
+  background: var(--photo-placeholder);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.avatar-self,
+.avatar-done {
+  background: var(--action);
+  color: var(--on-action);
+}
+
+.avatar-small {
+  width: 28px;
+  height: 28px;
+  font-size: 13px;
+}
+
+.avatar-waiting {
+  background: transparent;
+  border: 1px solid var(--rule-strong);
+  color: var(--text);
+}
+
+.lobby-hint {
+  font-size: 15px;
+  color: var(--text-muted);
+}
+
+.history-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+/* ---------- Swipe ---------- */
+
+.swipe-screen {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  flex: 1;
+}
+
+.swipe-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 32px;
+}
+
+.avatar-row {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  gap: var(--space-1);
+}
+
+.deck-progress {
+  margin-left: auto;
+  font-size: 15px;
+  font-weight: 500;
+}
 
 .card-wrap {
   display: flex;
   flex-direction: column;
-  align-items: center;
   gap: var(--space-5);
+  flex: 1;
 }
 
 .card-stack {
   position: relative;
-  width: min(320px, 82vw);
-  aspect-ratio: 3 / 4;
+  flex: 1;
+  min-height: 380px;
+  max-height: 560px;
 }
 
 .card {
   position: absolute;
   inset: 0;
-  background: var(--surface);
-  border: 2.5px solid var(--text-h);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow);
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
   overflow: hidden;
-  box-sizing: border-box;
+  background: var(--surface);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-sm);
   cursor: grab;
   touch-action: none;
   user-select: none;
-  z-index: 10;
 }
 
 .card:active {
   cursor: grabbing;
 }
 
-/* Same specificity as .card above (one class each) — deliberately declared after it so this
-   wins the z-index/transform/opacity for the two peeking cards behind the interactive one,
-   without needing extra specificity. --peek-depth (1 or 2) is set inline per card.
-   transform-origin:top means the scale shrinks the box from its own top edge downward, so
-   (unlike a center-origin scale) the shrunk-and-shifted box's bottom edge still ends up
-   below the front card's — that's what actually produces a visible peeking sliver, rather
-   than a smaller card lost entirely inside the front card's silhouette. */
+/* --peek-depth (1 or 2) is set inline on the cards waiting behind the top one. */
 .card-peek {
-  cursor: default;
   pointer-events: none;
-  transform-origin: top;
-  transition: transform 0.2s ease, opacity 0.2s ease;
-  transform: translateY(calc(var(--peek-depth) * 26px)) scale(calc(1 - var(--peek-depth) * 0.04));
-  opacity: calc(1 - var(--peek-depth) * 0.14);
+  cursor: default;
   z-index: calc(5 - var(--peek-depth));
+  transform: translateY(calc(var(--peek-depth) * 6px));
+  transition: transform 0.2s ease;
 }
 
-.social-tease {
-  position: absolute;
-  top: var(--space-4);
-  left: 50%;
-  /* Above .card-photo-scrim/.card-photo-content (z-index 1/2) — this and the YUM/NAH badges
-     need to stay visible over a photo card, not get buried under its bottom text overlay. */
-  z-index: 3;
-  max-width: 85%;
-  text-align: center;
-  background: var(--gold-bg);
-  color: var(--gold);
-  font-size: 12px;
-  font-weight: 800;
-  padding: 5px 12px;
-  border-radius: var(--radius-sm);
-  animation: tease-in 0.25s ease-out both;
+.card-peek > * {
+  visibility: hidden;
 }
 
-@keyframes tease-in {
-  from {
-    opacity: 0;
-    transform: translateX(-50%) translateY(-6px);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(-50%) translateY(0);
-  }
+/* Photo area, flush to the card edges. There are no cuisine photos yet, so it holds the
+   cuisine's emoji as the picture on a placeholder colour. */
+.card-photo-area {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--photo-placeholder);
+  overflow: hidden;
 }
 
-/* Real-photo treatment: a warm-graded, slightly-zoomed food photo filling the card, with the
-   name/tagline overlaid in a bottom scrim so text stays legible over any image. */
 .card-photo {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  /* Framed a little above dead-center (where a plated dish usually sits) and zoomed in
-     slightly, to read as a close, shallow-depth-of-field food shot rather than a flat wide
-     product photo. */
-  object-position: center 38%;
-  transform: scale(1.08);
-  filter: saturate(1.18) contrast(1.06) brightness(0.96) sepia(0.05);
-}
-
-.card-photo-scrim {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(to bottom, rgba(20, 12, 8, 0) 38%, rgba(20, 12, 8, 0.55) 68%, rgba(20, 12, 8, 0.92) 100%);
-  z-index: 1;
-}
-
-.card-photo-content {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 2;
-  padding: var(--space-5);
-  box-sizing: border-box;
-  text-align: left;
-}
-
-.card-photo-content .card-photo-title {
-  color: #fff8f0;
-}
-
-.card-photo-content .card-tagline {
-  color: rgba(255, 248, 240, 0.9);
-  font-size: 14px;
-  line-height: 1.45;
-  margin: 0;
-}
-
-/* Plain fallback (no photo yet, none found for this cuisine, or the image failed to load) —
-   self-contained and centered regardless of the photo layout above, so a load failure never
-   leaves emoji content stranded in a bottom-aligned/no-padding layout meant for a photo. */
-.card-emoji-fallback {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-3);
-  padding: var(--space-5);
-  box-sizing: border-box;
-  text-align: center;
 }
 
 .card-emoji {
-  font-size: 84px;
+  font-size: 96px;
   line-height: 1;
 }
 
-.card h2 {
-  font-size: 28px;
+.card-text {
+  padding: var(--space-4) var(--space-4) var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
 }
 
-.card p {
+.card-text h2 {
+  font-size: 40px;
+  line-height: 1.02;
+}
+
+.card-text p {
+  font-size: 15px;
   color: var(--text-muted);
 }
 
+.social-tease {
+  position: absolute;
+  top: var(--space-3);
+  left: var(--space-3);
+  z-index: 3;
+  padding: var(--space-1) var(--space-2);
+  background: var(--surface);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+/* Drag feedback while swiping. */
 .badge {
   position: absolute;
-  top: var(--space-5);
+  top: var(--space-4);
   z-index: 3;
-  padding: 6px 16px;
+  padding: var(--space-1) var(--space-3);
+  border: 2px solid currentColor;
   border-radius: var(--radius-sm);
-  font-family: var(--sans);
-  font-weight: 800;
-  font-size: 19px;
-  letter-spacing: 0.05em;
-  border: 3px solid currentColor;
-  transform-origin: center;
+  background: var(--surface);
+  /* 20px semibold counts as large text: dark --yes on --surface is 4.07:1, which needs it. */
+  font-size: 20px;
+  font-weight: 600;
+  pointer-events: none;
 }
 
 .badge-yes {
   right: var(--space-4);
-  color: var(--like);
-  transform: rotate(10deg);
+  color: var(--yes);
 }
 
 .badge-no {
   left: var(--space-4);
-  color: var(--dislike);
-  transform: rotate(-10deg);
+  color: var(--text);
 }
 
 .buttons {
   display: flex;
-  gap: var(--space-4);
+  justify-content: center;
+  gap: var(--space-7);
 }
 
-/* ---------- Buttons ---------- */
-
-.btn {
-  font: inherit;
-  font-weight: 700;
-  font-size: 15px;
-  border-radius: var(--radius-md);
-  padding: 13px 26px;
-  border: 1.5px solid var(--border);
-  background: var(--surface);
-  color: var(--text-h);
+.btn-no,
+.btn-yes {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  padding: 0;
+  border-radius: var(--radius-full);
   cursor: pointer;
-  transition: transform 0.1s ease, border-color 0.15s ease, background 0.15s ease;
-}
-
-.btn:hover:not(:disabled) {
-  border-color: var(--accent-border);
-}
-
-.btn:active:not(:disabled) {
-  transform: scale(0.97);
-}
-
-.btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
 }
 
 .btn-no {
-  color: var(--dislike);
-  border-color: var(--dislike);
-  background: color-mix(in srgb, var(--dislike) 8%, var(--surface));
-}
-
-.btn-no:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--dislike) 16%, var(--surface));
-  border-color: var(--dislike);
+  background: transparent;
+  border: 1px solid var(--rule-strong);
+  color: var(--text);
 }
 
 .btn-yes {
-  color: var(--like);
-  border-color: var(--like);
-  background: color-mix(in srgb, var(--like) 8%, var(--surface));
+  background: var(--yes);
+  border: 1px solid var(--yes);
+  color: var(--on-yes);
 }
 
-.btn-yes:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--like) 16%, var(--surface));
-  border-color: var(--like);
-}
-
-.btn-restart {
-  color: var(--accent);
-  border-color: var(--accent-border);
-  margin-top: var(--space-2);
-  background: transparent;
-}
-
-.btn-primary {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: #fff8f0;
-}
-
-.btn-primary:hover:not(:disabled) {
-  background: var(--accent-h);
-  border-color: var(--accent-h);
-}
-
-.form-error {
-  color: var(--dislike);
-  margin-top: var(--space-3);
-  font-weight: 600;
-}
-
-/* ---------- Results / winner ---------- */
-
-.results {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-2);
-  margin-top: var(--space-7);
-}
-
-.results-label {
+.swipe-footer {
+  font-size: 14px;
   color: var(--text-muted);
-  font-size: 17px;
-  font-weight: 600;
+  text-align: center;
 }
 
-.winner-celebrate {
-  position: relative;
-}
-
-.winner-emoji {
-  font-size: 88px;
-  line-height: 1;
-  margin: var(--space-2) 0;
-}
-
-.confetti {
-  position: absolute;
-  inset: -20px -20% auto -20%;
-  height: 160px;
-  overflow: visible;
-  pointer-events: none;
-}
-
-.confetti-piece {
-  position: absolute;
-  top: 0;
-  width: 8px;
-  height: 14px;
-  border-radius: 2px;
-  animation-name: confetti-fall;
-  animation-timing-function: ease-in;
-  animation-fill-mode: both;
-}
-
-@keyframes confetti-fall {
-  0% {
-    transform: translateY(-10px) translateX(0) rotate(0deg);
-    opacity: 1;
-  }
-  100% {
-    transform: translateY(150px) translateX(var(--drift)) rotate(var(--rot));
-    opacity: 0;
-  }
-}
-
-.also-liked {
-  margin-top: var(--space-5);
-  color: var(--text-muted);
-}
-
-/* ---------- Tie-break ---------- */
+/* ---------- Ties and draws ---------- */
 
 .tie-break {
-  width: min(640px, 92vw);
   display: flex;
   flex-direction: column;
-  align-items: center;
+  gap: var(--space-5);
 }
 
 .tie-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
-  gap: var(--space-3);
-  width: 100%;
-  margin: var(--space-5) 0;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
 }
 
 .tie-card {
+  width: 100%;
+  min-height: var(--cta-height);
+  padding: 0 var(--space-4);
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-4) var(--space-3);
-  border: 1.5px solid var(--border);
-  border-radius: var(--radius-md);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-sm);
   background: var(--surface);
+  color: var(--text);
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 22px;
+  text-align: left;
   cursor: pointer;
-  font: inherit;
-  color: var(--text-h);
-  transition: border-color 0.15s ease, background 0.15s ease;
-}
-
-.tie-card:hover {
-  border-color: var(--accent-border);
-  background: var(--accent-bg);
 }
 
 .tie-card-static {
   cursor: default;
-  opacity: 0.85;
 }
 
-.tie-card-static:hover {
-  border-color: var(--border);
-  background: var(--surface);
+/* ---------- Loading ---------- */
+
+.loading-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 50;
+  height: 3px;
+  background: var(--rule);
+  overflow: hidden;
 }
 
-.tie-emoji {
-  font-size: 38px;
-  line-height: 1;
+.loading-bar::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 40%;
+  background: var(--select);
+  animation: loading-slide 1.4s ease-in-out infinite;
 }
 
-.tie-name {
-  font-weight: 700;
-  font-size: 15px;
+@keyframes loading-slide {
+  from {
+    left: -40%;
+  }
+  to {
+    left: 100%;
+  }
 }
 
-.btn-choose-random {
-  color: var(--gold);
-  border-color: var(--gold);
-  background: var(--gold-bg);
-  margin-bottom: var(--space-2);
-}
-
-.cuisine-chip-row {
+.loading-state {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: var(--space-2);
-  width: min(480px, 92vw);
-  margin: var(--space-2) auto 0;
+  flex-direction: column;
+  gap: var(--space-5);
 }
 
-/* ---------- Restaurant results ---------- */
+.loading-state h2 {
+  font-size: 24px;
+}
+
+.skeleton {
+  background: var(--skeleton);
+  border-radius: var(--radius-sm);
+  animation: skeleton-pulse 1.6s ease-in-out infinite;
+}
+
+.skeleton-alt {
+  background: var(--skeleton-2);
+}
+
+.skeleton-map {
+  height: 200px;
+}
+
+.skeleton-rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.skeleton-row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.skeleton-line {
+  height: 14px;
+}
+
+.skeleton-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-full);
+}
+
+@keyframes skeleton-pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+  }
+
+  .loading-bar::after {
+    animation: none;
+    left: 0;
+    width: 100%;
+    opacity: 0.6;
+  }
+}
+
+/* ---------- Results ---------- */
+
+.results {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  flex: 1;
+}
+
+.result-headline {
+  width: fit-content;
+  font-size: 44px;
+  line-height: 1.02;
+  color: var(--yes);
+}
+
+.also-liked {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
 
 .restaurants-section {
-  width: min(480px, 92vw);
-  margin-top: var(--space-6);
-  padding-top: var(--space-5);
-  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.results-tabbar {
+  display: flex;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+
+.results-tabbar-item {
+  flex: 1 1 0;
+  min-height: var(--tap);
+  border: 0;
+  border-left: 1px solid var(--rule-strong);
+  background: transparent;
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.results-tabbar-item:first-child {
+  border-left: 0;
+}
+
+.results-tabbar-item-active {
+  background: var(--select);
+  color: var(--on-select);
+  font-weight: 600;
+}
+
+.results-tabbar-item[aria-disabled='true'] {
+  color: var(--text-muted);
+  cursor: not-allowed;
+}
+
+.adjust-search-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 var(--space-4);
+}
+
+.radius-control {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.radius-label {
+  font-size: 15px;
+  color: var(--text-muted);
 }
 
 .restaurant-status {
+  font-size: 15px;
   color: var(--text-muted);
 }
 
 .restaurant-error {
-  color: var(--dislike);
+  color: var(--text);
+}
+
+.restaurant-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.restaurant-item {
+  display: grid;
+  grid-template-columns: 24px 56px 1fr auto;
+  align-items: start;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+/* The top-ranked restaurant gets the box; the rest are separated by spacing alone. */
+.restaurant-list > li:first-child .restaurant-item {
+  background: var(--surface);
+  border-color: var(--rule-strong);
+}
+
+.restaurant-item-active {
+  border-left: 4px solid var(--select);
+}
+
+.restaurant-index {
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 22px;
+  line-height: 1.1;
+}
+
+.restaurant-photo {
+  width: 56px;
+  height: 56px;
+  border-radius: var(--radius-sm);
+  background: var(--photo-placeholder);
+  overflow: hidden;
+}
+
+.restaurant-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.restaurant-info {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.restaurant-name {
+  font-size: 16px;
   font-weight: 600;
 }
 
-.location-fallback {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-3);
-  width: min(420px, 92vw);
-  margin: 0 auto;
+.restaurant-meta,
+.restaurant-rating,
+.restaurant-address {
+  font-size: 14px;
+  color: var(--text-muted);
 }
 
-.location-fallback-form {
-  display: flex;
-  gap: var(--space-2);
-  width: 100%;
+.restaurant-address {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
+
+.restaurant-actions {
+  display: flex;
+  flex-direction: column;
+}
+
+.restaurant-directions,
+.restaurant-view-maps {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--tap);
+  height: var(--tap);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.restaurant-item-delivery {
+  cursor: default;
+}
+
+.delivery-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.delivery-fallback {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  font-size: 14px;
+}
+
+.show-more-link {
+  align-self: flex-start;
+}
+
+/* ---------- Map ---------- */
 
 .restaurant-map {
   position: relative;
   width: 100%;
-  border-radius: var(--radius-md);
-  border: 1.5px solid var(--border);
+  background: var(--map-land);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-sm);
   overflow: hidden;
-  margin-bottom: var(--space-4);
 }
 
 .restaurant-map-canvas {
@@ -668,104 +1090,14 @@
 }
 
 .restaurant-map-preview {
-  height: 200px;
+  height: 220px;
   cursor: pointer;
 }
 
 .restaurant-map-full {
   height: 100%;
-  margin-bottom: 0;
-  border-radius: var(--radius-md) var(--radius-md) 0 0;
-
-  @media (min-width: 860px) {
-    border-radius: var(--radius-md) 0 0 var(--radius-md);
-  }
-}
-
-/* ---------- Group search area (Adjust search area panel) ---------- */
-
-.adjust-search-row {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-  margin-bottom: var(--space-3);
-}
-
-.btn-link {
-  font: inherit;
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--accent);
-  background: none;
-  border: none;
-  padding: 0;
-  cursor: pointer;
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-
-.btn-link:hover {
-  color: var(--accent-h);
-}
-
-.btn-link:disabled {
-  color: var(--text-muted);
-  cursor: default;
-  text-decoration: none;
-}
-
-.show-more-link {
-  display: block;
-  margin: var(--space-4) auto 0;
-  text-align: center;
-}
-
-.adjust-search-tab {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  text-align: left;
-}
-
-.autocomplete-list {
-  list-style: none;
-  margin: calc(-1 * var(--space-2)) 0 0;
-  padding: 0;
-  border: 1.5px solid var(--border);
-  border-radius: var(--radius-md);
-  overflow: hidden;
-}
-
-.autocomplete-list li + li {
-  border-top: 1px solid var(--border);
-}
-
-.autocomplete-list button {
-  display: block;
-  width: 100%;
-  font: inherit;
-  font-size: 14px;
-  text-align: left;
-  padding: var(--space-3);
-  border: none;
-  background: var(--surface);
-  color: var(--text);
-  cursor: pointer;
-}
-
-.autocomplete-list button:hover:not(:disabled) {
-  background: var(--accent-bg);
-  color: var(--accent);
-}
-
-.adjust-search-map {
-  width: 100%;
-  height: 220px;
-  border-radius: var(--radius-md);
-  border: 1.5px solid var(--border);
-  overflow: hidden;
+  border: 0;
+  border-radius: 0;
 }
 
 .map-expand-overlay {
@@ -773,9 +1105,9 @@
   inset: 0;
   display: flex;
   align-items: flex-end;
-  justify-content: center;
-  padding: 0 0 var(--space-3);
-  border: none;
+  justify-content: flex-end;
+  padding: var(--space-2);
+  border: 0;
   background: transparent;
   cursor: pointer;
 }
@@ -783,136 +1115,85 @@
 .map-expand-hint {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 6px 14px;
-  border-radius: 999px;
-  border: 1px solid var(--border);
+  gap: var(--space-2);
+  min-height: 36px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-sm);
   background: var(--surface);
-  color: var(--text-h);
-  font-family: var(--sans);
-  font-size: 13px;
-  font-weight: 700;
-  box-shadow: var(--shadow);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 500;
 }
 
-/* ---------- Map pins ---------- */
+/* Restaurant pins: small numbered squares. #1 is mustard; a runner-up's preview is muted. */
+.map-pin {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 var(--space-1);
+  border: 2px solid var(--bg);
+  border-radius: var(--radius-sm);
+  background: var(--text);
+  color: var(--bg);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
 
-@keyframes pin-enter {
-  0% {
-    transform: translateY(-18px) scale(0.4);
-    opacity: 0;
-  }
-  70% {
-    transform: translateY(2px) scale(1.08);
-    opacity: 1;
-  }
-  100% {
-    transform: translateY(0) scale(1);
-    opacity: 1;
-  }
+.map-pin-top {
+  background: var(--select);
+  color: var(--on-select);
+  border-color: var(--rule-strong);
+}
+
+.map-pin-muted {
+  background: var(--text-muted);
+  color: var(--bg);
+}
+
+.map-pin-active {
+  outline: 2px solid var(--select);
+  outline-offset: 2px;
+}
+
+/* The search centre: a hollow square, distinct from the numbered pins. */
+.map-user-pin {
+  width: 14px;
+  height: 14px;
+  border: 3px solid var(--rule-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
 }
 
 .map-pin-enter {
-  animation: pin-enter 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  animation: pin-enter 0.25s ease-out both;
 }
 
-.map-pin {
-  position: relative;
-  width: 34px;
-  height: 42px;
-  cursor: pointer;
-  /* Without this, mobile browsers can wait ~300ms to see if a tap is the first half of a
-     double-tap-to-zoom gesture before dispatching click — that delay is exactly what a
-     single click here needs to avoid, and it's what would make double-click detection flaky. */
-  touch-action: manipulation;
+@keyframes pin-enter {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
 }
 
-.map-pin-circle {
-  position: absolute;
-  top: 0;
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  background: var(--accent);
-  border: 2.5px solid var(--surface);
-  box-shadow: var(--shadow);
-  font-size: 16px;
-  line-height: 1;
-  transition: transform 0.15s ease, background 0.15s ease;
+@media (prefers-reduced-motion: reduce) {
+  .map-pin-enter {
+    animation: none;
+  }
 }
-
-.map-pin-tail {
-  position: absolute;
-  bottom: 0;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 0;
-  height: 0;
-  border-left: 6px solid transparent;
-  border-right: 6px solid transparent;
-  border-top: 9px solid var(--accent);
-  transition: border-top-color 0.15s ease;
-}
-
-.map-pin-badge {
-  position: absolute;
-  top: -4px;
-  right: -2px;
-  min-width: 17px;
-  height: 17px;
-  padding: 0 3px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 999px;
-  background: var(--text-h);
-  color: var(--bg);
-  font-family: var(--sans);
-  font-weight: 800;
-  font-size: 10px;
-  border: 1.5px solid var(--surface);
-}
-
-.map-pin.map-pin-active .map-pin-circle {
-  background: var(--gold);
-  transform: translateX(-50%) scale(1.2);
-}
-
-.map-pin.map-pin-active .map-pin-tail {
-  border-top-color: var(--gold);
-}
-
-.map-user-pin {
-  width: 22px;
-  height: 22px;
-}
-
-.map-user-pin-dot {
-  width: 100%;
-  height: 100%;
-  border-radius: 50%;
-  background: var(--gold);
-  border: 3px solid var(--surface);
-  box-shadow: 0 0 0 2px var(--gold), var(--shadow);
-}
-
-/* ---------- Expanded map modal ---------- */
 
 .map-modal-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(30, 18, 12, 0.6);
-  backdrop-filter: blur(2px);
+  z-index: 150;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: var(--space-3);
-  z-index: 150;
+  background: var(--scrim);
 }
 
 .map-modal-panel {
@@ -922,11 +1203,10 @@
   max-height: 900px;
   display: flex;
   flex-direction: column;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow);
   overflow: hidden;
+  background: var(--bg);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-sm);
   text-align: left;
 
   @media (min-width: 860px) {
@@ -942,426 +1222,126 @@
 
 .map-modal-close {
   position: absolute;
-  top: var(--space-3);
-  right: var(--space-3);
+  top: var(--space-2);
+  right: var(--space-2);
+  z-index: 20;
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  width: var(--tap);
+  height: var(--tap);
   padding: 0;
-  border-radius: 50%;
-  border: 1px solid var(--border);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-sm);
   background: var(--surface);
-  color: var(--text-h);
-  box-shadow: var(--shadow);
+  color: var(--text);
   cursor: pointer;
-  z-index: 20;
 }
 
-.map-modal-list.restaurant-list {
+.map-modal-list {
   flex: 1 1 45%;
   min-height: 0;
   overflow-y: auto;
-  padding: var(--space-4);
-  border-top: 1px solid var(--border);
+  padding: var(--space-3);
+  border-top: 1px solid var(--rule-strong);
 
   @media (min-width: 860px) {
-    flex: 0 0 420px;
-    border-top: none;
-    border-left: 1px solid var(--border);
+    flex: 0 0 400px;
+    border-top: 0;
+    border-left: 1px solid var(--rule-strong);
   }
 }
 
-.radius-control {
-  margin-bottom: var(--space-4);
-}
+/* ---------- Adjust search area ---------- */
 
-.radius-label {
-  font-size: 14px;
-  color: var(--text-muted);
-  margin: 0 0 var(--space-2);
-}
-
-.pill-tabs {
+.adjust-search-tab {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin-bottom: var(--space-4);
+  flex-direction: column;
+  gap: var(--space-4);
+  margin-top: var(--space-4);
 }
 
-.pill-tab {
-  font: inherit;
-  font-size: 14px;
-  font-weight: 700;
-  padding: 7px 16px;
-  border-radius: var(--radius-md);
-  border: 1.5px solid var(--border);
-  background: var(--surface);
-  color: var(--text);
-  cursor: pointer;
-  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+.adjust-search-map {
+  width: 100%;
+  height: 240px;
+  background: var(--map-land);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
 }
 
-.pill-tab:disabled,
-.pill-tab[aria-disabled='true'] {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
-.pill-tab-active {
-  border-color: var(--accent);
-  background: var(--accent-bg);
-  color: var(--accent);
-}
-
-/* ---------- Results tab bar (Restaurants / Delivery) ----------
-   Deliberately not built from .pill-tab(s) — this is page-level navigation for the results
-   screen, not another filter row like radius/travel-mode/sort below it, so it needs a
-   visibly different treatment: an underline indicator instead of a pill/border, larger type,
-   and more breathing room. */
-
-.results-tabbar {
-  position: relative;
-  display: inline-flex;
-  gap: var(--space-6);
-  margin-bottom: var(--space-4);
-  border-bottom: 1.5px solid var(--border);
-}
-
-.results-tabbar-item {
-  font: inherit;
-  font-family: var(--sans);
-  font-size: 18px;
-  font-weight: 600;
-  color: var(--text-muted);
-  background: none;
-  border: none;
-  padding: var(--space-2) 2px var(--space-3);
-  margin: 0;
-  cursor: pointer;
-  transition: color 0.15s ease;
-}
-
-.results-tabbar-item:hover:not(.results-tabbar-item-active, [aria-disabled='true']) {
-  color: var(--text);
-}
-
-.results-tabbar-item[aria-disabled='true'] {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
-.results-tabbar-item-active {
-  color: var(--text-h);
-  font-weight: 800;
-}
-
-.results-tabbar-indicator {
-  position: absolute;
-  bottom: -1.5px;
-  height: 3px;
-  border-radius: 2px;
-  background: var(--accent);
-  transition: left 0.25s ease, width 0.25s ease;
-}
-
-.restaurant-list {
+.autocomplete-list {
   list-style: none;
-  padding: 0;
   margin: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  text-align: left;
-}
-
-.restaurant-item {
-  display: flex;
-  align-items: stretch;
-  gap: var(--space-3);
-  border: 1.5px solid var(--border);
-  border-radius: var(--radius-md);
-  overflow: hidden;
-  text-decoration: none;
-  color: inherit;
-  background: var(--surface);
-  cursor: pointer;
-  touch-action: manipulation;
-  transition: border-color 0.15s ease;
-}
-
-.restaurant-item:hover {
-  border-color: var(--accent-border);
-}
-
-.restaurant-item-active {
-  border-color: var(--accent);
-  background: var(--accent-bg);
-}
-
-.restaurant-index {
-  flex: 0 0 auto;
-  align-self: center;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 22px;
-  height: 22px;
-  margin: var(--space-2) 0 var(--space-2) var(--space-2);
-  border-radius: 50%;
-  background: var(--accent);
-  color: #fff8f0;
-  font-family: var(--sans);
-  font-weight: 800;
-  font-size: 12px;
-}
-
-.restaurant-photo {
-  flex: 0 0 92px;
-  width: 92px;
-  height: 92px;
-  background: var(--code-bg);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-}
-
-.restaurant-photo img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-
-.restaurant-photo-fallback {
-  font-size: 30px;
-  opacity: 0.6;
-}
-
-.restaurant-actions {
-  flex: 0 0 auto;
-  align-self: center;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  margin-right: var(--space-3);
-}
-
-.restaurant-directions,
-.restaurant-view-maps {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
   padding: 0;
-  font: inherit;
-  border-radius: 50%;
-  cursor: pointer;
-  touch-action: manipulation;
-  transition: background 0.15s ease, color 0.15s ease;
-}
-
-.restaurant-directions {
-  border: 1.5px solid var(--accent-border);
-  background: var(--accent-bg);
-  color: var(--accent);
-}
-
-.restaurant-directions:hover {
-  background: var(--accent);
-  color: #fff8f0;
-}
-
-.restaurant-view-maps {
-  border: 1.5px solid var(--border);
-  background: var(--gold-bg);
-  color: var(--gold);
-  text-decoration: none;
-}
-
-.restaurant-view-maps:hover {
-  background: var(--gold);
-  color: #fff8f0;
-}
-
-.restaurant-info {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 3px;
-  padding: var(--space-2) var(--space-4) var(--space-2) 0;
-  min-width: 0;
-  flex: 1;
-}
-
-.restaurant-name {
-  font-weight: 700;
-  color: var(--text-h);
-}
-
-.restaurant-stats {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3);
-  font-size: 13px;
-  color: var(--text-muted);
-}
-
-.restaurant-stat {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  white-space: nowrap;
-}
-
-.restaurant-stat svg {
-  flex: 0 0 auto;
-  opacity: 0.8;
-}
-
-.restaurant-review-count {
-  font-size: 12px;
-  opacity: 0.8;
-}
-
-.restaurant-rating {
-  font-size: 13px;
-  color: var(--text-muted);
-}
-
-.restaurant-address {
-  font-size: 13px;
-  color: var(--text-muted);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
-/* ---------- Delivery results (sibling of the eat-in restaurant card) ---------- */
-
-/* No separate icon-button column here (no directions/map to link to) — the order button and
-   fallback links live inside .restaurant-info instead, as an extra row under the address. */
-.restaurant-item-delivery {
-  align-items: flex-start;
-}
-
-.delivery-actions {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
-  margin-top: var(--space-2);
-}
-
-.btn-order-food {
-  padding: 8px 18px;
-  font-size: 14px;
-}
-
-.delivery-fallback {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-  font-size: 12px;
-}
-
-.delivery-fallback-label {
-  color: var(--text-muted);
-}
-
-.delivery-fallback a {
-  color: var(--accent);
-  font-weight: 700;
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-
-.delivery-fallback a:hover {
-  color: var(--accent-h);
-}
-
-/* ---------- Home / join / lobby shells ---------- */
-
-.home-screen,
-.join-screen,
-.lobby-screen {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-2);
-  width: min(360px, 92vw);
-  margin-top: var(--space-7);
-}
-
-.home-subtitle {
-  color: var(--text-muted);
-  margin-bottom: var(--space-4);
-  font-size: 17px;
-}
-
-.home-actions {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
+.autocomplete-list button {
   width: 100%;
+  min-height: var(--tap);
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-top: 1px solid var(--rule);
+  background: transparent;
+  text-align: left;
+  font-size: 15px;
+  cursor: pointer;
 }
 
-.home-help-link {
-  margin-top: var(--space-5);
-  font-size: 15px;
+.autocomplete-list li:first-child button {
+  border-top: 0;
+}
+
+.location-fallback {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
 }
 
 /* ---------- How it works ---------- */
 
 .help-screen {
-  width: min(560px, 100%);
-  text-align: left;
-}
-
-.help-screen .app-title {
-  text-align: center;
-  outline: none;
-}
-
-.help-back {
-  margin: 0 auto var(--space-4);
-  display: block;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
 }
 
 .help-intro {
-  font-size: 17px;
+  font-size: 16px;
 }
 
 .help-screen h2 {
-  font-size: 22px;
-  margin: var(--space-6) 0 var(--space-3);
+  margin-top: var(--space-4);
 }
 
-.help-steps {
+.help-steps,
+.help-notes {
+  margin: 0;
   padding-left: var(--space-5);
   display: flex;
   flex-direction: column;
-  gap: var(--space-6);
+}
+
+.help-steps {
+  gap: var(--space-7);
+}
+
+.help-notes {
+  gap: var(--space-2);
 }
 
 .help-steps h3 {
-  margin: 0 0 var(--space-1);
-}
-
-.help-steps p {
-  margin: 0;
+  font-size: 17px;
+  margin-bottom: var(--space-1);
 }
 
 .help-shots {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
   /* Not stretch: each frame must be exactly its image's height, as the highlights are
      positioned in percent of the frame. */
   align-items: flex-start;
@@ -1379,133 +1359,35 @@
   display: block;
   width: 100%;
   height: auto;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-sm);
 }
 
 .help-shot-mark {
   position: absolute;
-  border: 3px solid var(--accent);
-  border-radius: 12px;
-  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.7);
+  border: 3px solid var(--yes);
+  border-radius: var(--radius-sm);
   pointer-events: none;
 }
 
-.help-notes {
-  padding-left: var(--space-5);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  margin-bottom: var(--space-6);
-}
-
-.join-form {
-  display: flex;
-  gap: var(--space-2);
-  width: 100%;
-  margin-top: var(--space-4);
-}
-
-.room-code-input {
-  flex: 1;
-  min-width: 0;
-  font: inherit;
-  font-weight: 700;
-  font-size: 16px;
-  padding: 11px 16px;
-  border-radius: var(--radius-md);
-  border: 1.5px solid var(--border);
-  background: var(--surface);
-  color: var(--text-h);
-  text-transform: uppercase;
-}
-
-.room-code-input::placeholder {
-  font-weight: 500;
-  text-transform: none;
-  color: var(--text-muted);
-}
-
-.lobby-label {
-  color: var(--text-muted);
-  margin: var(--space-6) 0 0;
-  font-size: 14px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-}
-
-.room-code-display {
-  font-family: var(--heading);
-  font-size: 44px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  color: var(--accent);
-}
-
-.lobby-hint {
-  color: var(--text-muted);
-  font-size: 14px;
-  margin-bottom: var(--space-2);
-}
-
-.history-section {
-  width: 100%;
-  margin-top: var(--space-5);
-}
-
-.member-list-section {
-  width: 100%;
-  margin-top: var(--space-6);
-  padding-top: var(--space-5);
-  border-top: 1px solid var(--border);
-  text-align: left;
-}
-
-.member-list-header {
+.member-skeleton {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  margin-bottom: var(--space-3);
+  gap: var(--space-3);
+  min-height: var(--tap);
 }
 
-.member-list-header h3 {
-  margin: 0;
+/* The results' primary action stays in reach while scrolling the list. */
+.sticky-cta {
+  position: sticky;
+  bottom: var(--space-4);
+  z-index: 5;
 }
 
-.btn-refresh {
-  padding: 6px 14px;
-  font-size: 13px;
-}
-
-.member-list {
-  list-style: none;
-  padding: 0;
-  margin: 0;
+.restaurant-stats {
   display: flex;
-  flex-direction: column;
-}
-
-.member-list li {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  padding: var(--space-3) var(--space-1);
-  border-bottom: 1px solid var(--border);
-  font-weight: 600;
-  color: var(--text-h);
-}
-
-.member-list li:last-child {
-  border-bottom: none;
-}
-
-.btn-kick {
-  padding: 4px 12px;
-  font-size: 12px;
-  color: var(--dislike);
-  border-color: var(--dislike);
+  flex-wrap: wrap;
+  gap: 0 var(--space-3);
+  font-size: 14px;
+  color: var(--text-muted);
 }

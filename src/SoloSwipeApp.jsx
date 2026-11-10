@@ -6,6 +6,7 @@ import SwipeSettings from './components/SwipeSettings'
 import Modal from './components/Modal'
 import SoundToggle from './components/SoundToggle'
 import { GearIcon } from './components/icons'
+import { LoadingBar } from './components/Loading'
 
 function SoloSwipeApp({ onExit }) {
   const [phase, setPhase] = useState('settings') // settings | swiping
@@ -52,7 +53,8 @@ function SoloSwipeApp({ onExit }) {
 
   if (phase === 'settings') {
     return (
-      <div className="app">
+      <div className="screen">
+        {building && <LoadingBar label="Building your deck" />}
         <button
           type="button"
           className="settings-trigger"
@@ -62,17 +64,21 @@ function SoloSwipeApp({ onExit }) {
           <GearIcon />
         </button>
 
-        <h1 className="app-title">Meal Match</h1>
+        <h1>Swipe on your own.</h1>
+        <p className="subline">Say yes or pass to each cuisine, then see places near you for your favourite.</p>
         {deckError && <p className="form-error">{deckError}</p>}
-        <button type="button" className="btn btn-primary" onClick={handleStart} disabled={building}>
-          {building ? 'Starting…' : 'Start swiping'}
-        </button>
-        <button type="button" className="btn btn-restart" onClick={onExit}>
-          Back to home
-        </button>
+
+        <div className="actions">
+          <button type="button" className="btn btn-primary" onClick={handleStart} disabled={building}>
+            {building ? 'Starting…' : 'Start swiping'}
+          </button>
+          <button type="button" className="btn-text" onClick={onExit}>
+            Back to home
+          </button>
+        </div>
 
         {settingsOpen && (
-          <Modal title="Session settings" onClose={() => setSettingsOpen(false)}>
+          <Modal title="Settings" onClose={() => setSettingsOpen(false)}>
             <SwipeSettings settings={settings} onChange={setSettings} disabled={building} />
           </Modal>
         )}
@@ -80,26 +86,26 @@ function SoloSwipeApp({ onExit }) {
     )
   }
 
-  return (
-    <div className="app">
-      {!isFinished && <SoundToggle />}
-      <h1 className="app-title">Meal Match</h1>
+  if (isFinished) {
+    return (
+      <ResultScreen
+        cuisines={deck}
+        answers={answers}
+        onRestart={handleRestart}
+        secondaryAction={{ label: 'Back to home', onClick: onExit }}
+      />
+    )
+  }
 
-      {isFinished ? (
-        <ResultScreen
-          cuisines={deck}
-          answers={answers}
-          onRestart={handleRestart}
-          secondaryAction={{ label: 'Back to home', onClick: onExit }}
-        />
-      ) : (
-        <>
-          <SwipeDeck deck={deck} index={index} onSwipe={handleSwipe} />
-          <button type="button" className="btn btn-restart" onClick={onExit}>
-            Back to home
-          </button>
-        </>
-      )}
+  return (
+    <div className="swipe-screen">
+      <SoundToggle />
+      <SwipeDeck deck={deck} index={index} onSwipe={handleSwipe} />
+      <div className="actions">
+        <button type="button" className="btn-text" onClick={onExit}>
+          Back to home
+        </button>
+      </div>
     </div>
   )
 }

@@ -5,9 +5,9 @@ import { centroidOf } from '../lib/distance'
 import { getAppMapStyles } from '../lib/mapStyle'
 
 const TABS = [
-  { id: 'manual', label: 'Enter an address' },
-  { id: 'anchor', label: 'Anchor to a person' },
-  { id: 'visual', label: 'Adjust on map' },
+  { id: 'manual', label: 'Address' },
+  { id: 'anchor', label: 'A person' },
+  { id: 'visual', label: 'On the map' },
 ]
 
 function ManualTab({ onApply, applying }) {
@@ -64,7 +64,8 @@ function ManualTab({ onApply, applying }) {
       <input
         type="text"
         className="room-code-input"
-        placeholder="Address, neighborhood, or landmark"
+        aria-label="Address"
+        placeholder="Address, neighbourhood or landmark"
         value={input}
         onChange={(event) => setInput(event.target.value)}
         disabled={applying}
@@ -98,10 +99,10 @@ function AnchorTab({ members, currentAnchorId, onApply, applying }) {
         <ul className="member-list">
           {withLocation.map((m) => (
             <li key={m.id}>
-              <span>{m.display_name}</span>
+              <span className="member-name">{m.display_name}</span>
               <button
                 type="button"
-                className="btn btn-restart"
+                className="btn-text"
                 disabled={applying || m.id === currentAnchorId}
                 onClick={() => onApply({ mode: 'anchor', anchorMemberId: m.id, label: m.display_name })}
               >
@@ -170,8 +171,8 @@ function VisualTab({ members, onApply, applying }) {
         title: 'Suggested midpoint — drag to adjust',
         icon: {
           url: buildPinIconDataUri(),
-          scaledSize: new window.google.maps.Size(34, 42),
-          anchor: new window.google.maps.Point(17, 42),
+          scaledSize: new window.google.maps.Size(24, 24),
+          anchor: new window.google.maps.Point(12, 12),
         },
       })
       midpointMarker.addListener('dragend', (event) => {
@@ -208,12 +209,12 @@ function getToken(name) {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim()
 }
 
+// The draggable search point: a mustard square, matching the midpoint marker elsewhere.
 function buildPinIconDataUri() {
-  const accent = getToken('--accent')
-  const surface = getToken('--surface')
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="34" height="42" viewBox="0 0 34 42">
-    <path d="M17 41C17 41 33 24.6 33 17C33 7.6 25.9 1 17 1C8.1 1 1 7.6 1 17C1 24.6 17 41 17 41Z" fill="${accent}" stroke="${surface}" stroke-width="2"/>
-    <circle cx="17" cy="17" r="6" fill="${surface}"/>
+  const select = getToken('--select')
+  const ruleStrong = getToken('--rule-strong')
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+    <rect x="1" y="1" width="22" height="22" rx="2" fill="${select}" stroke="${ruleStrong}" stroke-width="2"/>
   </svg>`
   return `data:image/svg+xml;base64,${btoa(svg)}`
 }
@@ -232,6 +233,7 @@ function AdjustSearchAreaPanel({ members, currentAnchorId = null, applying, appl
             key={tab.id}
             type="button"
             className={`pill-tab${activeTab === tab.id ? ' pill-tab-active' : ''}`}
+            aria-pressed={activeTab === tab.id}
             onClick={() => setActiveTab(tab.id)}
           >
             {tab.label}

@@ -1,18 +1,18 @@
 import { useEffect, useState } from 'react'
 import RestaurantResults from './RestaurantResults'
 import TieBreakScreen from './TieBreakScreen'
-import Confetti from './Confetti'
+import { ResultsLoading } from './Loading'
 
 // However the winner got decided — auto (only one liked), tie-break tap, or a group majority/
 // rematch resolving elsewhere and flowing in via props — this is the one place they all land,
-// so the celebration only needs to live here once.
+// so the short pause before restaurants load only needs to live here once.
 const CELEBRATION_MS = 1100
 
 // `predeterminedWinner` is how group mode hands in a winner that's already been decided (by
 // its own majority/tiebreak system, before this component ever mounts) — when set, the
 // liked/tie-break logic below is only used to derive "also in the running" runner-ups, never
 // to decide the winner itself or to prompt a redundant tie-break screen.
-function ResultScreen({ cuisines, answers, onRestart, secondaryAction, renderResults, predeterminedWinner }) {
+function ResultScreen({ cuisines, answers, onRestart, restartLabel = 'Restart', secondaryAction, renderResults, predeterminedWinner }) {
   const liked = cuisines.filter((c) => answers[c.id])
   const [selectedWinner, setSelectedWinner] = useState(null)
   const [activeCuisine, setActiveCuisine] = useState(null)
@@ -40,15 +40,18 @@ function ResultScreen({ cuisines, answers, onRestart, secondaryAction, renderRes
   if (liked.length === 0) {
     return (
       <div className="results">
-        <h2>You swiped no on everything. Try again?</h2>
-        <button type="button" className="btn btn-restart" onClick={onRestart}>
-          Restart
-        </button>
-        {secondaryAction && (
-          <button type="button" className="btn btn-primary" onClick={secondaryAction.onClick}>
-            {secondaryAction.label}
+        <h1>Nothing got a yes.</h1>
+        <p className="subline">Try another round.</p>
+        <div className="actions">
+          {secondaryAction && (
+            <button type="button" className="btn btn-primary" onClick={secondaryAction.onClick}>
+              {secondaryAction.label}
+            </button>
+          )}
+          <button type="button" className="btn-text" onClick={onRestart}>
+            {restartLabel}
           </button>
-        )}
+        </div>
       </div>
     )
   }
@@ -57,73 +60,78 @@ function ResultScreen({ cuisines, answers, onRestart, secondaryAction, renderRes
     return (
       <div className="results">
         <TieBreakScreen cuisines={liked} onPick={setSelectedWinner} />
-        <button type="button" className="btn btn-restart" onClick={onRestart}>
-          Restart
-        </button>
+        <div className="actions">
+          <button type="button" className="btn-text" onClick={onRestart}>
+            {restartLabel}
+          </button>
+        </div>
       </div>
     )
   }
 
   const others = liked.filter((c) => c.id !== winner.id)
   const displayedCuisine = activeCuisine ?? winner
+  const loadingHeadline = renderResults
+    ? `Everyone's voted. Finding ${winner.name} near the midpoint…`
+    : `Finding ${winner.name} near you…`
 
   return (
     <div className="results">
-      <p className="results-label">Tonight's winner:</p>
-      <div className="winner-celebrate">
-        {celebrating && <Confetti />}
-        <div className="winner-emoji">{winner.emoji}</div>
+      <div>
+        <h1 className="result-headline">{winner.name} it is.</h1>
+        {others.length > 0 && (
+          <p className="subline">Also in the running: {formatList(others.map((c) => c.name))}.</p>
+        )}
       </div>
-      <h1>{winner.name}</h1>
 
-      {others.length > 0 && (
+      {others.length > 0 && !celebrating && (
         <div className="also-liked">
-          <p>Also in the running — tap one to see its restaurants instead:</p>
-          <div className="cuisine-chip-row">
-            <button
-              type="button"
-              className={`pill-tab${displayedCuisine.id === winner.id ? ' pill-tab-active' : ''}`}
-              onClick={() => setActiveCuisine(winner)}
-            >
-              {winner.emoji} {winner.name}
-            </button>
-            {others.map((c) => (
+          <p className="settings-label" id="see-restaurants-for">
+            See restaurants for
+          </p>
+          <div className="cuisine-chip-row" role="group" aria-labelledby="see-restaurants-for">
+            {[winner, ...others].map((c) => (
               <button
                 key={c.id}
                 type="button"
                 className={`pill-tab${displayedCuisine.id === c.id ? ' pill-tab-active' : ''}`}
+                aria-pressed={displayedCuisine.id === c.id}
                 onClick={() => setActiveCuisine(c)}
               >
-                {c.emoji} {c.name}
+                {c.name}
               </button>
             ))}
           </div>
         </div>
       )}
 
-      <div className="restaurants-section">
+      <section className="restaurants-section" aria-label={`${displayedCuisine.name} restaurants`}>
         {celebrating ? (
-          <p className="restaurant-status">🎉 Locking in {winner.name}…</p>
+          <ResultsLoading headline={loadingHeadline} />
         ) : renderResults ? (
           renderResults(displayedCuisine)
         ) : (
-          <>
-            <h3>Nearby {displayedCuisine.name} spots</h3>
-            <RestaurantResults cuisine={displayedCuisine} />
-          </>
+          <RestaurantResults cuisine={displayedCuisine} />
         )}
-      </div>
+      </section>
 
-      <button type="button" className="btn btn-restart" onClick={onRestart}>
-        Restart
-      </button>
-      {secondaryAction && (
-        <button type="button" className="btn btn-primary" onClick={secondaryAction.onClick}>
-          {secondaryAction.label}
+      <div className="text-actions">
+        {secondaryAction && (
+          <button type="button" className="btn-text" onClick={secondaryAction.onClick}>
+            {secondaryAction.label}
+          </button>
+        )}
+        <button type="button" className="btn-text" onClick={onRestart}>
+          {restartLabel}
         </button>
-      )}
+      </div>
     </div>
   )
+}
+
+function formatList(names) {
+  if (names.length <= 1) return names.join('')
+  return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
 }
 
 export default ResultScreen

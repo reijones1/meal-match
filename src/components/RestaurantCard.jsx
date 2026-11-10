@@ -2,13 +2,14 @@ import { useState } from 'react'
 import { formatDistance } from '../lib/distance'
 import { directionsUrl, placeMapsUrl } from '../lib/mapsUrl'
 import { formatPrice } from '../lib/priceLevel'
-import { formatOpenStatus } from '../lib/openingHours'
-import { CarIcon, ClockIcon, DirectionsIcon, MapPinIcon, TransitIcon, WalkIcon } from './icons'
+import { describeOpenStatus } from '../lib/openingHours'
+import { DirectionsIcon, MapPinIcon } from './icons'
 
-function RestaurantCard({ restaurant, index, active, onSelect, userLocation, travelMode }) {
+const TRAVEL_WORD = { WALKING: 'walk', TRANSIT: 'by transit', DRIVING: 'drive' }
+
+function RestaurantCard({ restaurant, index, active, onSelect, userLocation, travelMode, groupMode = false }) {
   const [imageFailed, setImageFailed] = useState(false)
   const showPhoto = restaurant.photoUrl && !imageFailed
-  const TravelIcon = travelMode === 'WALKING' ? WalkIcon : travelMode === 'TRANSIT' ? TransitIcon : CarIcon
   // Transit specifically has real routes that just don't exist in some areas — a missing
   // duration there means "no transit option," not "we don't know the distance," so it gets
   // its own message instead of quietly falling back to a straight-line-miles reading that
@@ -36,57 +37,39 @@ function RestaurantCard({ restaurant, index, active, onSelect, userLocation, tra
     event.stopPropagation()
   }
 
+  // "9–14 min for everyone" in a group; "12 min walk" on your own.
+  const travelLine =
+    groupMode && restaurant.minMinutes != null && restaurant.maxMinutes != null
+      ? `${restaurant.minMinutes === restaurant.maxMinutes ? restaurant.minMinutes : `${restaurant.minMinutes}–${restaurant.maxMinutes}`} min for everyone`
+      : restaurant.durationText
+        ? `${restaurant.durationText} ${TRAVEL_WORD[travelMode] ?? ''}`.trim()
+        : travelReading
+  const price = formatPrice(restaurant.priceLevel, restaurant.priceRange)
+  const details = [
+    restaurant.rating != null &&
+      `Rated ${restaurant.rating}${restaurant.reviewCount != null ? ` (${restaurant.reviewCount.toLocaleString()})` : ''}`,
+    restaurant.openStatus && describeOpenStatus(restaurant.openStatus),
+  ].filter(Boolean)
+
   return (
     <div
       className={`restaurant-item${active ? ' restaurant-item-active' : ''}`}
       role="button"
       tabIndex={0}
+      aria-pressed={Boolean(active)}
       onClick={handleSelect}
       onKeyDown={handleKeyDown}
     >
       {index != null && <span className="restaurant-index">{index + 1}</span>}
 
       <div className="restaurant-photo">
-        {showPhoto ? (
-          <img
-            src={restaurant.photoUrl}
-            alt=""
-            loading="lazy"
-            onError={() => setImageFailed(true)}
-          />
-        ) : (
-          <span className="restaurant-photo-fallback" aria-hidden="true">
-            🍽️
-          </span>
-        )}
+        {showPhoto && <img src={restaurant.photoUrl} alt="" loading="lazy" onError={() => setImageFailed(true)} />}
       </div>
 
       <div className="restaurant-info">
         <span className="restaurant-name">{restaurant.name}</span>
-
-        <span className="restaurant-stats">
-          <span className="restaurant-stat">
-            <TravelIcon />
-            {travelReading}
-          </span>
-          <span className="restaurant-stat">{formatPrice(restaurant.priceLevel, restaurant.priceRange)}</span>
-          {restaurant.openStatus && (
-            <span className="restaurant-stat">
-              <ClockIcon />
-              {formatOpenStatus(restaurant.openStatus)}
-            </span>
-          )}
-        </span>
-
-        {restaurant.rating != null && (
-          <span className="restaurant-rating">
-            ★ {restaurant.rating}
-            {restaurant.reviewCount != null && (
-              <span className="restaurant-review-count"> ({restaurant.reviewCount})</span>
-            )}
-          </span>
-        )}
-
+        <span className="restaurant-meta">{[travelLine, price].filter(Boolean).join(' · ')}</span>
+        {details.length > 0 && <span className="restaurant-rating">{details.join(' · ')}</span>}
         <span className="restaurant-address">{restaurant.address}</span>
       </div>
 

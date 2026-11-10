@@ -1,5 +1,6 @@
 import { CARD_TYPES, DECK_SIZE_OPTIONS } from '../lib/deck'
 import { DISHES_ENABLED } from '../lib/features'
+import ThemeToggle from './ThemeToggle'
 
 function SwipeSettings({ settings, onChange, disabled }) {
   function update(patch) {
@@ -56,6 +57,14 @@ function SwipeSettings({ settings, onChange, disabled }) {
             </button>
           ))}
         </div>
+      </div>
+
+      <div className="settings-row settings-row-inline">
+        <div>
+          <span className="settings-label">Appearance</span>
+          <p className="settings-hint">Light or dark. Starts with your device's setting.</p>
+        </div>
+        <ThemeToggle />
       </div>
     </div>
   )

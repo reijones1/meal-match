@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from 'react'
 import RestaurantCard from './RestaurantCard'
 import RestaurantMap from './RestaurantMap'
 import RestaurantMapModal from './RestaurantMapModal'
+import { ResultsLoading } from './Loading'
+import DirectionsButton from './DirectionsButton'
 import AdjustSearchAreaPanel from './AdjustSearchAreaPanel'
 import { milesBetween } from '../lib/distance'
 import { getCurrentPosition } from '../lib/geolocation'
@@ -17,9 +19,9 @@ const SORT_OPTIONS = [
 ]
 
 const TRAVEL_MODE_OPTIONS = [
-  { id: 'WALKING', label: 'Walking' },
-  { id: 'TRANSIT', label: 'Public Transport' },
-  { id: 'DRIVING', label: 'Driving' },
+  { id: 'WALKING', label: 'Walk' },
+  { id: 'TRANSIT', label: 'Transit' },
+  { id: 'DRIVING', label: 'Drive' },
 ]
 
 const RADIUS_OPTIONS_MILES = [1, 3, 5, 10]
@@ -210,23 +212,25 @@ function RestaurantResults({ cuisine }) {
   }, [restaurants, sortMode, metricKey])
 
   if (locationStatus === 'locating') {
-    return <p className="restaurant-status">Finding your location…</p>
+    return <ResultsLoading headline="Finding your location…" />
   }
 
   if (locationStatus === 'denied' && !coords) {
     return (
       <div className="location-fallback">
-        <p className="restaurant-status restaurant-error">
-          {locationErrorMessage} Enter a location instead to see nearby restaurants.
-        </p>
+        <p className="restaurant-status">{locationErrorMessage} Enter a location instead to see nearby restaurants.</p>
         <form className="location-fallback-form" onSubmit={handleManualLocationSubmit}>
-          <input
-            type="text"
-            className="room-code-input"
-            placeholder="City, neighborhood, or address"
-            value={manualLocationInput}
-            onChange={(event) => setManualLocationInput(event.target.value)}
-          />
+          <label className="field">
+            <span className="field-label">Location</span>
+            <input
+              type="text"
+              className="room-code-input"
+              placeholder="City, neighbourhood or address"
+              value={manualLocationInput}
+              onChange={(event) => setManualLocationInput(event.target.value)}
+            />
+          </label>
+          {manualLocationError && <p className="form-error">{manualLocationError}</p>}
           <button
             type="submit"
             className="btn btn-primary"
@@ -235,7 +239,6 @@ function RestaurantResults({ cuisine }) {
             {manualLocationChecking ? 'Searching…' : 'Use this location'}
           </button>
         </form>
-        {manualLocationError && <p className="form-error">{manualLocationError}</p>}
       </div>
     )
   }
@@ -243,11 +246,14 @@ function RestaurantResults({ cuisine }) {
   // VisualTab (shared with group mode) expects a `members` list with lat/lng to show pins
   // and seed the initial midpoint — a solo session is just "one member": yourself.
   const soloMembers = coords ? [{ id: 'me', display_name: 'You', lat: coords.lat, lng: coords.lng }] : []
+  const selectedRestaurant = sortedRestaurants.find((r) => r.id === activeId) ?? sortedRestaurants[0]
 
   return (
     <>
       <div className="adjust-search-row">
-        {areaLabel && <p className="lobby-hint">{areaLabel}</p>}
+        <p className="radius-label">
+          {areaLabel ?? 'Near you'} · within {radiusMiles} mi
+        </p>
         <button type="button" className="btn-link" onClick={() => setPanelOpen(true)}>
           Adjust search area
         </button>
@@ -264,25 +270,21 @@ function RestaurantResults({ cuisine }) {
         />
       )}
 
-      <div className="radius-control">
-        <p className="radius-label">Showing results within {radiusMiles} mi</p>
-        <div className="pill-tabs" role="group" aria-label="Search radius">
-          {RADIUS_OPTIONS_MILES.map((r) => (
-            <button
-              key={r}
-              type="button"
-              className={`pill-tab${radiusMiles === r ? ' pill-tab-active' : ''}`}
-              onClick={() => setRadiusMiles(r)}
-            >
-              {r} mi
-            </button>
-          ))}
-        </div>
+      <div className="pill-tabs" role="group" aria-label="Search radius">
+        {RADIUS_OPTIONS_MILES.map((r) => (
+          <button
+            key={r}
+            type="button"
+            className={`pill-tab${radiusMiles === r ? ' pill-tab-active' : ''}`}
+            aria-pressed={radiusMiles === r}
+            onClick={() => setRadiusMiles(r)}
+          >
+            {r} mi
+          </button>
+        ))}
       </div>
 
-      {searchStatus === 'searching' && (
-        <p className="restaurant-status">Looking for {cuisine.name} restaurants nearby…</p>
-      )}
+      {searchStatus === 'searching' && <ResultsLoading headline={`Finding ${cuisine.name} near you…`} />}
       {searchStatus === 'error' && <p className="restaurant-status restaurant-error">{searchError}</p>}
       {searchStatus === 'success' && restaurants.length === 0 && allClosedRightNow && (
         <p className="restaurant-status">No matching restaurants are open right now.</p>
@@ -293,14 +295,13 @@ function RestaurantResults({ cuisine }) {
         </p>
       )}
 
-      {(searchStatus === 'searching' || searchStatus === 'success') && restaurants.length > 0 && (
+      {searchStatus === 'success' && restaurants.length > 0 && (
         <RestaurantMap
           variant="preview"
           userLocation={coords}
           restaurants={sortedRestaurants}
           activeId={activeId}
           onMarkerClick={setActiveId}
-          cuisineEmoji={cuisine.emoji}
           onExpandRequest={() => setMapExpanded(true)}
         />
       )}
@@ -311,7 +312,6 @@ function RestaurantResults({ cuisine }) {
           restaurants={sortedRestaurants}
           activeId={activeId}
           onSelect={setActiveId}
-          cuisineEmoji={cuisine.emoji}
           travelMode={travelMode}
           onClose={() => setMapExpanded(false)}
         />
@@ -325,6 +325,7 @@ function RestaurantResults({ cuisine }) {
                 key={option.id}
                 type="button"
                 className={`pill-tab${travelMode === option.id ? ' pill-tab-active' : ''}`}
+                aria-pressed={travelMode === option.id}
                 onClick={() => setTravelMode(option.id)}
               >
                 {option.label}
@@ -339,6 +340,7 @@ function RestaurantResults({ cuisine }) {
                 key={option.id}
                 type="button"
                 className={`pill-tab${sortMode === option.id ? ' pill-tab-active' : ''}`}
+                aria-pressed={sortMode === option.id}
                 onClick={() => setSortMode(option.id)}
               >
                 {option.label}
@@ -346,7 +348,7 @@ function RestaurantResults({ cuisine }) {
             ))}
           </div>
 
-          <ul className="restaurant-list">
+          <ol className="restaurant-list">
             {sortedRestaurants.map((r, index) => (
               <li key={r.id}>
                 <RestaurantCard
@@ -359,7 +361,9 @@ function RestaurantResults({ cuisine }) {
                 />
               </li>
             ))}
-          </ul>
+          </ol>
+
+          <DirectionsButton restaurant={selectedRestaurant} origin={coords} travelMode={travelMode} />
         </>
       )}
     </>

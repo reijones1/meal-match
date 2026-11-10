@@ -11,7 +11,7 @@ const MAX_ROTATION_DEG = 18
 // parent SwipeDeck, since they sit outside the card stack) can trigger the exact same exit
 // sequence a drag-release does, instead of a separate instant/no-animation path.
 const SwipeCard = forwardRef(function SwipeCard(
-  { cuisine, onSwipe, teaseText, rightBadgeText = 'YUM', leftBadgeText = 'NAH' },
+  { cuisine, onSwipe, teaseText, rightBadgeText = 'Yes', leftBadgeText = 'Pass' },
   ref,
 ) {
   const [dragX, setDragX] = useState(0)

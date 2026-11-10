@@ -7,6 +7,8 @@ import { buildDeck, DEFAULT_SETTINGS, normalizeSettings } from '../lib/deck'
 import SwipeSettings from './SwipeSettings'
 import Modal from './Modal'
 import { GearIcon } from './icons'
+import { SkeletonRows } from './Loading'
+import { initialOf } from '../lib/initials'
 import { supabase } from '../lib/supabase'
 
 const MAX_HISTORY_ITEMS = 5
@@ -247,17 +249,19 @@ function LobbyScreen({ group, memberId, isHost, onLeave, onStart, onQuickResult 
 
   if (kickedOut) {
     return (
-      <div className="lobby-screen">
-        <h2>You've been removed from this group.</h2>
-        <button type="button" className="btn btn-primary" onClick={onLeave}>
-          Back to home
-        </button>
+      <div className="screen">
+        <h1>You've been removed from this group.</h1>
+        <div className="actions">
+          <button type="button" className="btn btn-primary" onClick={onLeave}>
+            Back to home
+          </button>
+        </div>
       </div>
     )
   }
 
   return (
-    <div className="lobby-screen">
+    <div className="screen">
       {isHost && (
         <button
           type="button"
@@ -269,19 +273,18 @@ function LobbyScreen({ group, memberId, isHost, onLeave, onStart, onQuickResult 
         </button>
       )}
 
-      <p className="lobby-label">Room code</p>
-      <div className="room-code-display">{group.room_code}</div>
-      <p className="lobby-hint">Share this code so others can join.</p>
-
-      <div className="member-list-section">
-        <div className="member-list-header">
-          <h3>Who's here</h3>
-          <button type="button" className="btn btn-refresh" onClick={loadMembers} disabled={membersStatus === 'loading'}>
-            {membersStatus === 'loading' ? 'Refreshing…' : 'Refresh'}
-          </button>
+      <div>
+        <div className="lobby-header">
+          <h1>Your group</h1>
+          <p className="room-code-display" aria-label={`Join code ${group.room_code.split('').join(' ')}`}>
+            {group.room_code}
+          </p>
         </div>
+        <p className="lobby-hint">Share the code so others can join.</p>
+      </div>
 
-        {membersStatus === 'loading' && <p className="restaurant-status">Loading members…</p>}
+      <section className="member-list-section" aria-label="Members">
+        {membersStatus === 'loading' && <SkeletonRows avatars />}
         {membersStatus === 'error' && <p className="restaurant-status restaurant-error">{membersError}</p>}
         {membersStatus === 'ready' && members.length === 0 && (
           <p className="restaurant-status">No one has joined yet.</p>
@@ -290,18 +293,23 @@ function LobbyScreen({ group, memberId, isHost, onLeave, onStart, onQuickResult 
           <ul className="member-list">
             {members.map((m) => (
               <li key={m.id}>
-                <span>
+                <span className={`avatar${m.id === memberId ? ' avatar-self' : ''}`} aria-hidden="true">
+                  {initialOf(m.display_name)}
+                </span>
+                <span className="member-name">
                   {m.display_name}
-                  {m.is_host ? ' (host)' : ''}
+                  {m.id === memberId && <span className="member-role"> (you)</span>}
+                  {m.is_host && <span className="member-role"> · host</span>}
                 </span>
                 {isHost && m.id !== memberId && (
                   <button
                     type="button"
-                    className="btn btn-kick"
+                    className="btn-kick"
                     onClick={() => handleKickMember(m.id)}
                     disabled={kickingId === m.id}
+                    aria-label={`Remove ${m.display_name}`}
                   >
-                    {kickingId === m.id ? 'Kicking…' : 'Kick'}
+                    {kickingId === m.id ? 'Removing…' : 'Remove'}
                   </button>
                 )}
               </li>
@@ -309,10 +317,13 @@ function LobbyScreen({ group, memberId, isHost, onLeave, onStart, onQuickResult 
           </ul>
         )}
         {kickError && <p className="form-error">{kickError}</p>}
-      </div>
+        <button type="button" className="btn-refresh" onClick={loadMembers} disabled={membersStatus === 'loading'}>
+          {membersStatus === 'loading' ? 'Refreshing…' : 'Refresh list'}
+        </button>
+      </section>
 
       {isHost && history.length > 0 && (
-        <div className="history-section">
+        <section className="history-section">
           <p className="lobby-hint">Or pick something you've had before:</p>
           <div className="cuisine-chip-row">
             {history.map(({ cuisine, count }) => (
@@ -323,34 +334,34 @@ function LobbyScreen({ group, memberId, isHost, onLeave, onStart, onQuickResult 
                 onClick={() => handleQuickPick(cuisine.name)}
                 disabled={quickPicking || starting}
               >
-                {cuisine.emoji} {cuisine.name}
+                {cuisine.name}
                 {count > 1 ? ` (won ${count} times)` : ''}
               </button>
             ))}
           </div>
           {quickPickError && <p className="form-error">{quickPickError}</p>}
-        </div>
+        </section>
       )}
 
       {settingsOpen && (
-        <Modal title="Session settings" onClose={() => setSettingsOpen(false)}>
+        <Modal title="Settings" onClose={() => setSettingsOpen(false)}>
           <SwipeSettings settings={settings} onChange={setSettings} disabled={starting || quickPicking} />
         </Modal>
       )}
 
-      {isHost && (
-        <button type="button" className="btn btn-primary" onClick={handleStartSwiping} disabled={starting || quickPicking}>
-          {starting ? 'Starting…' : 'Start swiping'}
+      <div className="actions">
+        {isHost ? (
+          <button type="button" className="btn btn-primary" onClick={handleStartSwiping} disabled={starting || quickPicking}>
+            {starting ? 'Starting…' : 'Start swiping'}
+          </button>
+        ) : (
+          <p className="restaurant-status">Waiting for the host to start swiping…</p>
+        )}
+        {startError && <p className="form-error">{startError}</p>}
+        <button type="button" className="btn-text" onClick={handleLeaveGroup} disabled={leaving}>
+          {leaving ? 'Leaving…' : 'Leave group'}
         </button>
-      )}
-      {!isHost && (
-        <p className="restaurant-status">Waiting for the host to start swiping…</p>
-      )}
-      {startError && <p className="form-error">{startError}</p>}
-
-      <button type="button" className="btn btn-restart" onClick={handleLeaveGroup} disabled={leaving}>
-        {leaving ? 'Leaving…' : 'Leave group'}
-      </button>
+      </div>
     </div>
   )
 }

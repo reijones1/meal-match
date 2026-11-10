@@ -6,6 +6,8 @@ import { fetchGroup, fetchGroupMembers, updateMemberLocation } from '../lib/grou
 import { fetchGroupSwipes, recordSwipe } from '../lib/swipes'
 import { getCurrentPosition } from '../lib/geolocation'
 import { supabase } from '../lib/supabase'
+import { LoadingBar } from './Loading'
+import { initialOf } from '../lib/initials'
 
 function GroupSwipeScreen({ group, memberId, onAllFinished }) {
   // The host already picked the exact set of items when they started the session (see
@@ -17,6 +19,7 @@ function GroupSwipeScreen({ group, memberId, onAllFinished }) {
   const isFinished = deck != null && index >= deck.length
 
   const [totalMembers, setTotalMembers] = useState(null)
+  const [members, setMembers] = useState([]) // for the avatar row only
   const memberIdsRef = useRef(new Set())
   // { [memberId]: Set(cuisine_name) } — a member has "finished" once their set covers
   // every cuisine in the deck.
@@ -52,6 +55,7 @@ function GroupSwipeScreen({ group, memberId, onAllFinished }) {
     fetchGroupMembers(group.id)
       .then((members) => {
         memberIdsRef.current = new Set(members.map((m) => m.id))
+        setMembers(members)
         setTotalMembers(members.length)
       })
       .catch(() => {
@@ -178,7 +182,7 @@ function GroupSwipeScreen({ group, memberId, onAllFinished }) {
     if (!likers) return null
     const count = [...likers].filter((id) => id !== memberId).length
     if (count === 0) return null
-    return `${count} other${count === 1 ? '' : 's'} already said yum!`
+    return `${count} other${count === 1 ? '' : 's'} said yes`
   }, [isFinished, deck, index, likesByCuisine, memberId])
 
   function handleSwipe(direction, swipedItem) {
@@ -196,22 +200,45 @@ function GroupSwipeScreen({ group, memberId, onAllFinished }) {
   }
 
   if (deck == null) {
-    return <p className="restaurant-status">Loading deck…</p>
+    return (
+      <div className="swipe-screen">
+        <LoadingBar label="Loading the cards" />
+        <div className="card-stack skeleton" aria-hidden="true" />
+      </div>
+    )
+  }
+
+  // Members still in the group, filled in once they've swiped every card.
+  const present = members.filter((m) => memberIdsRef.current.has(m.id))
+  const isDone = (m) => (swipesByMember[m.id]?.size ?? 0) >= deck.length
+  const avatarRow = (
+    <ul className="avatar-row" aria-label={`${finishedCount} of ${totalMembers ?? present.length} finished`}>
+      {present.map((m) => (
+        <li key={m.id} className={`avatar avatar-small${isDone(m) ? ' avatar-done' : ' avatar-waiting'}`} title={m.display_name}>
+          {initialOf(m.display_name)}
+        </li>
+      ))}
+    </ul>
+  )
+
+  if (isFinished) {
+    const waiting = Math.max((totalMembers ?? 0) - finishedCount, 0)
+    return (
+      <div className="swipe-screen">
+        <div className="swipe-top">{avatarRow}</div>
+        <h1>You're done.</h1>
+        <p className="subline">
+          {waiting > 0 ? `Waiting for ${waiting} more ${waiting === 1 ? 'person' : 'people'} to finish…` : 'Counting the votes…'}
+        </p>
+      </div>
+    )
   }
 
   return (
-    <div className="app">
-      {!isFinished && <SoundToggle />}
-      <h1 className="app-title">Meal Match</h1>
-      <p className="group-progress">
-        {totalMembers == null ? 'Loading group…' : `${finishedCount} of ${totalMembers} have finished`}
-      </p>
-
-      {isFinished ? (
-        <p className="restaurant-status">You're all done! Waiting on the rest of the group…</p>
-      ) : (
-        <SwipeDeck deck={deck} index={index} onSwipe={handleSwipe} teaseText={teaseText} />
-      )}
+    <div className="swipe-screen">
+      <SoundToggle />
+      <SwipeDeck deck={deck} index={index} onSwipe={handleSwipe} teaseText={teaseText} topLeft={avatarRow} />
+      <p className="swipe-footer">Majority wins. Ties get one rematch round.</p>
     </div>
   )
 }

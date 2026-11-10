@@ -1,8 +1,7 @@
 import { useState } from 'react'
 import { deliverooSearchUrl, justEatSearchUrl, placeMapsUrl, ubereatsSearchUrl } from '../lib/mapsUrl'
 import { formatPrice } from '../lib/priceLevel'
-import { formatOpenStatus } from '../lib/openingHours'
-import { ClockIcon } from './icons'
+import { describeOpenStatus } from '../lib/openingHours'
 
 // A sibling of RestaurantCard for delivery mode — same photo/name/rating/price/address
 // treatment, but no distance/travel-time (nobody's traveling) and no map-related buttons.
@@ -18,13 +17,7 @@ function DeliveryRestaurantCard({ restaurant, index }) {
       {index != null && <span className="restaurant-index">{index + 1}</span>}
 
       <div className="restaurant-photo">
-        {showPhoto ? (
-          <img src={restaurant.photoUrl} alt="" loading="lazy" onError={() => setImageFailed(true)} />
-        ) : (
-          <span className="restaurant-photo-fallback" aria-hidden="true">
-            🍽️
-          </span>
-        )}
+        {showPhoto && <img src={restaurant.photoUrl} alt="" loading="lazy" onError={() => setImageFailed(true)} />}
       </div>
 
       <div className="restaurant-info">
@@ -33,16 +26,13 @@ function DeliveryRestaurantCard({ restaurant, index }) {
         <span className="restaurant-stats">
           <span className="restaurant-stat">{formatPrice(restaurant.priceLevel, restaurant.priceRange)}</span>
           {restaurant.openStatus && (
-            <span className="restaurant-stat">
-              <ClockIcon />
-              {formatOpenStatus(restaurant.openStatus)}
-            </span>
+            <span className="restaurant-stat">{describeOpenStatus(restaurant.openStatus)}</span>
           )}
         </span>
 
         {restaurant.rating != null && (
           <span className="restaurant-rating">
-            ★ {restaurant.rating}
+            Rated {restaurant.rating}
             {restaurant.reviewCount != null && (
               <span className="restaurant-review-count"> ({restaurant.reviewCount})</span>
             )}

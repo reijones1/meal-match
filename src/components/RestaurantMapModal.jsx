@@ -4,7 +4,7 @@ import RestaurantMap from './RestaurantMap'
 import { CloseIcon } from './icons'
 import { useDialogFocus } from '../lib/useDialogFocus'
 
-function RestaurantMapModal({ userLocation, restaurants, activeId, onSelect, cuisineEmoji, travelMode, onClose }) {
+function RestaurantMapModal({ userLocation, restaurants, activeId, onSelect, muted, travelMode, groupMode = false, onClose }) {
   const itemRefs = useRef({})
 
   const panelRef = useDialogFocus(onClose)
@@ -32,7 +32,7 @@ function RestaurantMapModal({ userLocation, restaurants, activeId, onSelect, cui
             restaurants={restaurants}
             activeId={activeId}
             onMarkerClick={onSelect}
-            cuisineEmoji={cuisineEmoji}
+            muted={muted}
           />
           <button type="button" className="map-modal-close" onClick={onClose} aria-label="Close map">
             <CloseIcon />
@@ -49,6 +49,7 @@ function RestaurantMapModal({ userLocation, restaurants, activeId, onSelect, cui
                 onSelect={onSelect}
                 userLocation={userLocation}
                 travelMode={travelMode}
+                groupMode={groupMode}
               />
             </li>
           ))}

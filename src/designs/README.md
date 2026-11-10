@@ -46,6 +46,7 @@ half-swiped deck), because the hooks live in the containers, not in the screens.
 |---|----|------------|
 | 1 | `original` | The app before the redesign (main's look, with the security work underneath) |
 | 2 | `meal-match` | The service-flow redesign: Izakaya light / Supper Club dark |
+| 3 | `delivery-riso` | Delivery-app style: floating risograph food on a colour per cuisine, map + bottom sheet results. Cuisine colours and images: `delivery-riso/cuisineThemes.js`; images in `public/cuisines/` (make new ones with `scripts/riso.py`) |
 
 Numbers are permanent. Never renumber or reuse one, so "bring back 2" always means the same
 design.

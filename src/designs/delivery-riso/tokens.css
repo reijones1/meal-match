@@ -1,0 +1,111 @@
+/* Delivery Riso tokens. Neutral screens (Home, Lobby, anything not tied to one cuisine) use
+   these; the Swipe and Result screens add a cuisine's colours as --c-* (cuisineThemes.js). */
+:root {
+  --bg: #ffffff;
+  --surface: #f1f1ef;
+  --text: #111111;
+  --text-muted: #545454;
+  --rule: #e6e6e3;
+  --map-land: #e9e7e1;
+  --action: #111111;
+  --on-action: #ffffff;
+  --accent: #d6402b;
+  --on-accent: #ffffff;
+  --skeleton: #f1f1ef;
+  --scrim: rgba(17, 17, 17, 0.45);
+
+  --display: 'Inter Tight', 'Inter', system-ui, -apple-system, sans-serif;
+  --sans: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --mono: ui-monospace, 'SF Mono', Menlo, monospace;
+
+  --radius-chip: 6px;
+  --radius-button: 8px;
+  --radius-sheet: 16px;
+  --radius-pin: 6px;
+  --radius-full: 9999px;
+
+  /* No shadows, except the floating food's floor shadow (per cuisine) and the yes button. */
+  --shadow-yes: 0 6px 16px rgba(0, 0, 0, 0.18);
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 32px;
+  --space-8: 40px;
+  --space-9: 56px;
+
+  --tap: 44px;
+  --cta-height: 56px;
+
+  color-scheme: light;
+  font: 400 16px/1.5 var(--sans);
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+/* No background on body: the root's white shows through, and the cuisine colour layer
+   (.cuisine-backdrop, behind the content) can then sit above it. */
+body {
+  margin: 0;
+}
+
+#root {
+  width: 100%;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  color: inherit;
+  font-family: var(--display);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+}
+
+h1 {
+  font-size: 30px;
+}
+
+h2 {
+  font-size: 22px;
+}
+
+h3 {
+  font-size: 17px;
+  font-weight: 700;
+}
+
+p {
+  margin: 0;
+}
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+a {
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}

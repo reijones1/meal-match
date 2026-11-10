@@ -11,6 +11,8 @@ export function useGroupSwipe({ group, memberId, onAllFinished }) {
   // shuffles the *order* locally, so every member votes on the same deck.
   const [deck, setDeck] = useState(null)
   const [deckError, setDeckError] = useState('')
+  // True in the one rematch round after a draw, so designs can show which round this is.
+  const [isRematch, setIsRematch] = useState(false)
   const [index, setIndex] = useState(0)
   const isFinished = deck != null && index >= deck.length
 
@@ -35,6 +37,7 @@ export function useGroupSwipe({ group, memberId, onAllFinished }) {
         const resolved = await resolveDeckItems(cardType, names)
         if (cancelled) return
 
+        setIsRematch(Boolean(groupRow?.is_rematch))
         setDeck(resolved)
       } catch (err) {
         if (!cancelled) setDeckError(err.message || 'Could not load the deck. Please try again.')
@@ -205,6 +208,7 @@ export function useGroupSwipe({ group, memberId, onAllFinished }) {
     hasFinished,
     finishedCount,
     teaseCount,
+    isRematch,
     handleSwipe,
   }
 }

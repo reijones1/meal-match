@@ -1,7 +1,11 @@
 // Captures the screenshots used on the "How it works" page.
 //
 //   1. Point .env.local at the DEV Supabase project and run `npm run dev`.
-//   2. In another terminal: npm run capture-help  (or pass a different URL: npm run capture-help -- http://localhost:5174)
+//   2. In another terminal: npm run capture-help
+//      Options: npm run capture-help -- <url> <design id>  (defaults: http://localhost:5173 meal-match)
+//
+// The steps below use meal-match's wording (Start a group, Join code, Pass/Yes), so it works for
+// meal-match and its token-only variants. A design with different labels needs its own copy.
 //
 // It plays one real group round with three made-up people (Alex hosts, Sam and Jordan join)
 // in separate browser profiles, at a fixed public location, then saves compressed WebP files
@@ -13,7 +17,8 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { chromium } from 'playwright'
 
 const BASE_URL = process.argv[2] ?? 'http://localhost:5173'
-const OUT_DIR = new URL('../src/assets/help/', import.meta.url)
+const DESIGN = process.argv[3] ?? 'meal-match'
+const OUT_DIR = new URL(`../src/designs/${DESIGN}/help/`, import.meta.url)
 // A generic public spot (Trafalgar Square, London), never anyone's real location.
 const LOCATION = { latitude: 51.508, longitude: -0.128 }
 const WINNER = 'Italian'
@@ -42,7 +47,9 @@ async function newPerson() {
   page.on('console', (message) => {
     if (message.type() === 'error') console.error('  page error:', message.text())
   })
-  await page.goto(BASE_URL)
+  await page.goto(`${BASE_URL}/?design=${DESIGN}`)
+  // The design lab's switcher isn't part of the app.
+  await page.addStyleTag({ content: '.lab-toggle,.lab-panel{display:none!important}' })
   return page
 }
 

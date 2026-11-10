@@ -1,0 +1,65 @@
+# Design lab
+
+This branch (`design-lab`) is for trying designs side by side on the local dev server. It is
+never merged into `main` or deployed. Run `npm run dev`; the switcher is the button in the
+bottom-left corner (it shows the current design's number). **Shift+D** cycles designs, and
+`?design=<number or id>` in the address bar opens one directly.
+
+## How it fits together
+
+```
+src/
+  core/                    shared by every design — behaviour lives here only
+    hooks/                 all logic: state, Supabase, realtime, voting, timers, API calls
+    containers.jsx         runs a hook and renders the selected design's screen of the same name
+    Router.jsx             which screen is showing; renders the design's version of it
+    components/            shared behaviour with design-supplied looks:
+                           SwipeCard (drag physics, haptics), Modal (focus trap),
+                           RestaurantMap and RestaurantMapModal (Google Maps)
+  designs/
+    index.js               the registry: every design, listed by its number
+    <id>/
+      meta.js              number, id, name, description, whether it has a light/dark toggle
+      tokens.css           colours, fonts, type scale, spacing, radii, borders, shadows
+      styles.css           the design's component styles (optional for token-only variants)
+      fonts.js             Google Fonts URLs, loaded only while the design is selected
+      map.js               map colours, pin look, search-point icon, "expand map" label
+      screens/             its own screens; index.js lists them by the names Router expects
+      help/                screenshots for its How it works page (if it has its own)
+      index.js             puts the above together for the registry
+  lab/                     the switcher and the code that loads a design's CSS and fonts
+```
+
+Screens are presentational: they receive data and callbacks as props and never talk to
+Supabase or Google directly. Switching designs keeps the app's state (the group you're in, a
+half-swiped deck), because the hooks live in the containers, not in the screens.
+
+## Designs
+
+| # | id | What it is |
+|---|----|------------|
+| 1 | `original` | The app before the redesign (main's look, with the security work underneath) |
+| 2 | `meal-match` | The service-flow redesign: Izakaya light / Supper Club dark |
+
+Numbers are permanent. Never renumber or reuse one, so "bring back 2" always means the same
+design.
+
+## Adding a design
+
+**Token-only variant** (same screens, different colours, fonts, radii, borders, shadows):
+
+1. Copy `designs/meal-match/meta.js`, `fonts.js` and `index.js` into `designs/<new-id>/`.
+2. Give it the next unused `number`, its own `id`, `name` and `description`.
+3. Write `tokens.css` overriding only what changes (`:root` for light,
+   `:root[data-theme='dark']` for dark). Border width and shadows are tokens too:
+   `--border-width`, `--shadow-card`, `--shadow-control`.
+4. In its `index.js`, reuse meal-match and add the new tokens last so they win:
+   `export default { ...mealMatch, ...meta, fonts, css: [...mealMatch.css, tokens] }`
+   (with `import mealMatch from '../meal-match'` and `import tokens from './tokens.css?inline'`).
+   If the variant has no dark version, set every token in both `:root` and
+   `:root[data-theme='dark']` to the same values.
+5. List it in `designs/index.js`.
+
+**A completely different design:** copy a whole design folder, then change anything in
+`screens/`, `styles.css` and `tokens.css`. Keep the screen names in `screens/index.js` and use
+the props each screen receives. Reuse another design's screen by importing it.

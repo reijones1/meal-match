@@ -1,0 +1,121 @@
+/* Room under every design so its bottom-left buttons can always be scrolled clear of the
+   switcher. */
+body {
+  padding-bottom: 64px;
+}
+
+/* The design lab's own controls. Fixed neutral colours and system fonts so they look the same
+   whichever design is selected. Everything is prefixed .lab- to stay out of designs' way. */
+.lab-toggle,
+.lab-panel {
+  position: fixed;
+  left: 12px;
+  bottom: 12px;
+  z-index: 10000;
+  font: 500 13px/1.4 system-ui, -apple-system, 'Segoe UI', sans-serif;
+  color: #111;
+  background: #fff;
+  border: 1px solid #111;
+  border-radius: 6px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+}
+
+.lab-toggle {
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+}
+
+.lab-number {
+  font-size: 18px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.lab-panel {
+  width: 248px;
+  padding: 10px 12px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.lab-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.lab-label {
+  font-weight: 600;
+}
+
+.lab-close {
+  width: 32px;
+  height: 32px;
+  border: 0;
+  background: transparent;
+  font-size: 20px;
+  line-height: 1;
+  color: #111;
+  cursor: pointer;
+}
+
+.lab-select {
+  width: 100%;
+  min-height: 36px;
+  padding: 0 8px;
+  font: inherit;
+  color: #111;
+  background: #fff;
+  border: 1px solid #111;
+  border-radius: 4px;
+}
+
+.lab-hint code {
+  font: 12px ui-monospace, Menlo, monospace;
+}
+
+.lab-description,
+.lab-hint {
+  margin: 0;
+  color: #444;
+  font-size: 12px;
+}
+
+.lab-segment {
+  display: flex;
+  border: 1px solid #111;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.lab-segment button {
+  min-height: 32px;
+  padding: 0 12px;
+  border: 0;
+  font: inherit;
+  color: #111;
+  background: #fff;
+  cursor: pointer;
+}
+
+.lab-segment button + button {
+  border-left: 1px solid #111;
+}
+
+.lab-segment button[aria-pressed='true'] {
+  background: #111;
+  color: #fff;
+}
+
+.lab-toggle:focus-visible,
+.lab-panel :focus-visible {
+  outline: 2px solid #1a5cff;
+  outline-offset: 2px;
+}

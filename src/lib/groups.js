@@ -67,7 +67,7 @@ export async function fetchGroupMembersWithLocations(groupId) {
 // storing the resolved names (not just the settings) means every member's client looks
 // up the same set instead of each independently re-sampling from the same pool, which
 // would give different members different subsets when deckSize is smaller than the pool.
-export async function startSwipeSession(groupId, { cardType, deckItemNames }) {
+export async function startSwipeSession(groupId, { cardType, deckItemNames, travelMode }) {
   // Clear anything left over from a previous round before this one begins.
   await clearGroupTally(groupId)
   await clearGroupSwipes(groupId)
@@ -94,7 +94,8 @@ export async function startSwipeSession(groupId, { cardType, deckItemNames }) {
       search_anchor_member_id: null,
       // Same reasoning as the search area reset above — a fresh game starts back at the
       // default radius/travel mode rather than quietly inheriting a previous round's pick.
-      travel_mode: 'WALKING',
+      // LAB ONLY: `travelMode` is the mode picked on Home in design 4, when there is one.
+      travel_mode: travelMode ?? 'WALKING',
       radius_miles: DEFAULT_RADIUS_MILES,
     })
     .eq('id', groupId)

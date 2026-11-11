@@ -197,6 +197,8 @@ export function useGroupSwipe({ group, memberId, onAllFinished }) {
   // swiped every card.
   const presentMembers = members.filter((m) => memberIdsRef.current.has(m.id))
   const hasFinished = (id) => deck != null && (swipesByMember[id]?.size ?? 0) >= deck.length
+  // Whether a member has already voted on the cuisine on screen (decks are shuffled per person).
+  const hasVotedOnCurrent = (id) => deck != null && !isFinished && Boolean(swipesByMember[id]?.has(deck[index].name))
 
   return {
     deck,
@@ -206,6 +208,7 @@ export function useGroupSwipe({ group, memberId, onAllFinished }) {
     totalMembers,
     presentMembers,
     hasFinished,
+    hasVotedOnCurrent,
     finishedCount,
     teaseCount,
     isRematch,

@@ -5,6 +5,7 @@ import { fetchGroupSessionResults, recordSessionResult } from '../../lib/session
 import { clearGroupTally, createGroupTally } from '../../lib/groupTallies'
 import { buildDeck, DEFAULT_SETTINGS, normalizeSettings } from '../../lib/deck'
 import { supabase } from '../../lib/supabase'
+import { getTravelPreference } from '../../lib/travelPreference'
 
 const MAX_HISTORY_ITEMS = 5
 
@@ -216,7 +217,12 @@ export function useLobby({ group, memberId, isHost, onLeave, onStart, onQuickRes
         setStarting(false)
         return
       }
-      await startSwipeSession(group.id, { cardType: deckSettings.cardType, deckItemNames: deck.map((item) => item.name) })
+      await startSwipeSession(group.id, {
+        cardType: deckSettings.cardType,
+        deckItemNames: deck.map((item) => item.name),
+        // LAB ONLY: the travel mode picked on Home (design 4), if one was picked.
+        travelMode: getTravelPreference() ?? undefined,
+      })
       // Everyone else moves on once the `groups` UPDATE broadcasts; do it immediately
       // for the clicker too rather than waiting on our own round-trip.
       onStart(memberId)

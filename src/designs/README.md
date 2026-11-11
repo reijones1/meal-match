@@ -47,6 +47,25 @@ half-swiped deck), because the hooks live in the containers, not in the screens.
 | 1 | `original` | The app before the redesign (main's look, with the security work underneath) |
 | 2 | `meal-match` | The service-flow redesign: Izakaya light / Supper Club dark |
 | 3 | `delivery-riso` | Delivery-app style: floating risograph food on a colour per cuisine, map + bottom sheet results. Cuisine colours and images: `delivery-riso/cuisineThemes.js`; images in `public/cuisines/` (make new ones with `scripts/riso.py`) |
+| 4 | `delivery-riso-v2` | Delivery Riso rebuilt strictly on tokens, plus lab-only features: Home location row and travel chips, live lobby map, per-cuisine "voted" avatars, "3 of 4 said yes". Shares design 3's cuisine colours and images |
+
+### Lab-only logic (design 4)
+
+These exist only on this branch, in `core/hooks/lab/` and `lib/travelPreference.js`, and only
+design 4 renders them:
+
+- `useAreaName`: the area name on Home. Needs the **Geocoding API** enabled for the Google key;
+  until then it shows "Near you".
+- `useTravelPreference`: Home's travel chips. A round the host starts (and solo play) begins on
+  the chosen mode. Once chosen, it also applies to rounds started from other designs.
+- `useLobbyMap`: shares your location from the lobby. The host's map shows everyone and the
+  midpoint; others see only themselves (the security rules).
+- `useVoteSummary`, `useGroupTravelMode`: "3 of 4 said yes · Thai came second", and the travel
+  chips on the Swipe screen (host can change).
+
+Placeholders for things that don't exist yet: the location row's chevron (no location picker),
+the Delivery chip "(soon)", "Waiting for more" and the open progress segment (the app doesn't
+know how many are coming), and "Your group" (groups have no names).
 
 Numbers are permanent. Never renumber or reuse one, so "bring back 2" always means the same
 design.

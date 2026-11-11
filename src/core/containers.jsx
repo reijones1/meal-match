@@ -9,6 +9,11 @@ import { useSoloRestaurants } from './hooks/useSoloRestaurants'
 import { useSoloSession } from './hooks/useSoloSession'
 import { useAddressSearch } from './hooks/useAddressSearch'
 import { useMapPicker } from './hooks/useMapPicker'
+import { useAreaName } from './hooks/lab/useAreaName'
+import { useTravelPreference } from './hooks/lab/useTravelPreference'
+import { useLobbyMap } from './hooks/lab/useLobbyMap'
+import { useVoteSummary } from './hooks/lab/useVoteSummary'
+import { useGroupTravelMode } from './hooks/lab/useGroupTravelMode'
 
 // A container runs a shared hook (all the logic: state, Supabase, timers, API calls) and hands
 // its result to the selected design's screen of the same name. The hook lives in the container,
@@ -34,3 +39,11 @@ export const SoloRestaurantsContainer = connect(useSoloRestaurants, 'SoloRestaur
 export const SoloContainer = connect(useSoloSession, 'Solo')
 export const AddressSearchContainer = connect(useAddressSearch, 'AddressSearchTab')
 export const MapPickerContainer = connect(useMapPicker, 'MapPickerTab')
+
+// LAB ONLY: extras a design can render if it wants them (design 4 does). A design that doesn't
+// render these containers never runs their hooks.
+export const AreaNameContainer = connect(useAreaName, 'HomeLocation')
+export const TravelPreferenceContainer = connect(useTravelPreference, 'TravelPreferenceChips')
+export const LobbyMapContainer = connect(useLobbyMap, 'LobbyMap')
+export const VoteSummaryContainer = connect(useVoteSummary, 'VoteSummary')
+export const GroupTravelModeContainer = connect(useGroupTravelMode, 'GroupTravelChips')

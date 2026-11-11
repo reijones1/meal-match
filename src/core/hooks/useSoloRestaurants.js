@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { milesBetween } from '../../lib/distance'
 import { getCurrentPosition } from '../../lib/geolocation'
+import { getTravelPreference } from '../../lib/travelPreference'
 import { geocodeLocationText } from '../../lib/geocode'
 import { searchRestaurantsByCuisine } from '../../lib/places'
 import { getTravelTimes } from '../../lib/distanceMatrix'
@@ -37,7 +38,8 @@ export function useSoloRestaurants({ cuisine }) {
   const [restaurants, setRestaurants] = useState([])
   const [allClosedRightNow, setAllClosedRightNow] = useState(false)
 
-  const [travelMode, setTravelMode] = useState('WALKING')
+  // LAB ONLY: starts on the travel mode picked on Home (design 4), if any.
+  const [travelMode, setTravelMode] = useState(() => getTravelPreference() ?? 'WALKING')
   const [travelTimeError, setTravelTimeError] = useState('')
 
   const [sortMode, setSortMode] = useState('best')

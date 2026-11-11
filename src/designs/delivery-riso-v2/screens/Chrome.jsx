@@ -1,0 +1,28 @@
+// What this design puts at the top of every screen (inside the shared <div className="app">):
+// just the "you're now the host" notice. Light only, so no theme toggle.
+function Chrome({ showHostNotice }) {
+  return showHostNotice ? (
+    <p className="notice" role="status">
+      The host left, so you're now the host.
+    </p>
+  ) : null
+}
+
+export function RemovedFromGroup({ onHome }) {
+  return (
+    <div className="screen">
+      <h1>You're no longer in this group.</h1>
+      <div className="bottom-bar">
+        <button type="button" className="btn btn-primary" onClick={onHome}>
+          Back to home
+        </button>
+      </div>
+    </div>
+  )
+}
+
+export function HelpFallback() {
+  return <div className="loading-bar" role="progressbar" aria-label="Loading" />
+}
+
+export default Chrome

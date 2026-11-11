@@ -80,7 +80,7 @@ function Router() {
         />
       )}
       {screen === 'swipe' && inGroup && (
-        <GroupSwipeContainer group={activeGroup} memberId={activeMemberId} onAllFinished={handleAllFinished} />
+        <GroupSwipeContainer group={activeGroup} memberId={activeMemberId} isHost={isHost} onAllFinished={handleAllFinished} />
       )}
       {screen === 'results' && inGroup && (
         <GroupResultContainer

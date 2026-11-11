@@ -1,0 +1,66 @@
+import { useRef } from 'react'
+import SwipeCard from '../../../core/components/SwipeCard'
+import CardFace from './CardFace'
+import DeckProgress from './DeckProgress'
+import { CheckIcon, CloseIcon } from './icons'
+import { themeFor } from '../../delivery-riso/cuisineThemes'
+
+// The current cuisine floating on its colour, with Pass / Yes please underneath. The drag and
+// fling come from the shared SwipeCard; the buttons trigger the same fling through its ref.
+function SwipeDeck({ deck, index, onSwipe, teaseText, topLeft = null, roundLabel = null, chips = null, footer = null }) {
+  const cardRef = useRef(null)
+  const current = deck[index]
+  const nextImage = deck[index + 1] ? themeFor(deck[index + 1]).image : null
+
+  return (
+    <div className="card-wrap">
+      <div className="swipe-top">
+        {topLeft}
+        <DeckProgress total={deck.length} index={index} />
+      </div>
+      <div className="progress-track" aria-hidden="true">
+        <span style={{ width: `${(index / deck.length) * 100}%` }} />
+      </div>
+      {roundLabel && <p className="round-label">{roundLabel}</p>}
+      {chips}
+
+      <div className="float-stage">
+        <SwipeCard
+          key={current.id}
+          ref={cardRef}
+          className="float-card"
+          cuisine={current}
+          onSwipe={onSwipe}
+          teaseText={teaseText}
+          Face={CardFace}
+          rightBadgeText="Yes please"
+          leftBadgeText="Pass"
+        />
+      </div>
+      {/* Fetch the next cuisine's image early so it's ready when its colour fades in. */}
+      {nextImage && <img className="preload" src={nextImage} alt="" aria-hidden="true" />}
+
+      <div className="buttons">
+        <button type="button" className="swipe-btn swipe-btn-no" onClick={() => cardRef.current?.swipe('left')} aria-label="Pass">
+          <span className="swipe-circle">
+            <CloseIcon size={28} />
+          </span>
+          <span className="swipe-label" aria-hidden="true">
+            Pass
+          </span>
+        </button>
+        <button type="button" className="swipe-btn swipe-btn-yes" onClick={() => cardRef.current?.swipe('right')} aria-label="Yes please">
+          <span className="swipe-circle">
+            <CheckIcon size={28} />
+          </span>
+          <span className="swipe-label" aria-hidden="true">
+            Yes please
+          </span>
+        </button>
+      </div>
+      {footer}
+    </div>
+  )
+}
+
+export default SwipeDeck

@@ -953,13 +953,16 @@ button.cuisine-row {
   left: 50%;
   z-index: 1;
   width: min(480px, 100%);
-  height: 52svh;
+  /* Ends where the sheet starts, so Google's logo and credits stay visible. */
+  height: 46svh;
   transform: translateX(-50%);
   background: var(--map-land);
 }
 
 .result-layout {
   position: relative;
+  /* Behind the sheet's rounded corners: the map's colour, so the map seems to continue. */
+  background: var(--map-land);
   z-index: 2;
   margin: calc(46svh - 56px) calc(-1 * var(--space-4)) 0;
   flex: 1;

@@ -15,6 +15,9 @@ Do the dev steps first. Don't touch production until every test passes.
    4. `migrations/20261115000001_data_limits.sql` (size and value limits; votes only for cards on
       the deck during a round; at most 200 results per group). Undo: `rollback/undo_data_limits.sql`.
       Applied and tested on dev only so far.
+   5. `migrations/20261115000002_harden_create_and_join.sql` (6-character room codes, at most 10
+      groups per person in 24 hours and 20 people per group, invisible characters removed from names).
+      Undo: `rollback/undo_harden_create_and_join.sql`. Applied and tested on dev only so far.
 4. Use a **normal window (A)** and a **private window (B)**. Allow location in both.
 
 **Each person needs a separate identity.** Two tabs in one window count as one person. In Chrome,

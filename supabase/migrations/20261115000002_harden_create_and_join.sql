@@ -8,13 +8,15 @@
 --   * New room codes are 6 characters instead of 5: 887 million possible codes instead of 29
 --     million, so guessing takes 31 times longer. The join box already accepts 6 characters.
 --   * One person can be in at most 10 groups at once, and a group can hold at most 20 people.
+--     "At once" means groups made in the last 24 hours, the same window join_group allows. An
+--     old group someone never left (closed tab, phone killed the page) doesn't count, because
+--     nobody can see or leave it, so it would lock them out for good.
 --   * Names lose invisible and control characters, and runs of spaces become one space.
 --
 -- Run on: the dev project, then production AFTER 20261106000003_lockdown.sql.
 -- Undo:   supabase/rollback/undo_harden_create_and_join.sql
 --
--- The app shows its general "Something went wrong" message for the two new errors
--- (TOO_MANY_GROUPS, GROUP_FULL) until friendly wording is added to FRIENDLY_ERRORS in
+-- The two new errors (TOO_MANY_GROUPS, GROUP_FULL) have friendly wording in FRIENDLY_ERRORS in
 -- src/lib/groups.js.
 
 begin;
@@ -28,11 +30,20 @@ as $$
 declare
   v_name text;
 begin
-  -- Control characters, zero-width characters and text-direction overrides: none of them show
-  -- on screen, and they let one name pass itself off as another.
+  -- Tabs and line breaks become ordinary spaces first, so "a<tab>b" stays two words.
+  v_name := regexp_replace(coalesce(p_display_name, ''), '\s+', ' ', 'g');
+  -- Then remove control characters, the soft hyphen, zero-width characters and text-direction
+  -- overrides: none of them show on screen, and they let one name pass itself off as another.
+  -- Written as \u escapes (not pasted characters) so a copy and paste can't lose them.
+  --   0001-001F, 007F-009F  control characters
+  --   00AD                  soft hyphen
+  --   200B-200F             zero-width spaces and joiners, left-to-right and right-to-left marks
+  --   202A-202E             text-direction embeddings and overrides
+  --   2060-2069             word joiner and direction isolates
+  --   FEFF                  zero-width no-break space
   v_name := regexp_replace(
-    coalesce(p_display_name, ''),
-    '[\u0001-\u001F\u007F-\u009F­​-‏‪-‮⁠-⁩﻿]',
+    v_name,
+    '[\u0001-\u001F\u007F-\u009F\u00AD\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]',
     '',
     'g'
   );
@@ -69,7 +80,12 @@ begin
   end if;
   v_name := private.clean_display_name(p_display_name);
 
-  if (select count(*) from public.group_members m where m.user_id = v_user) >= c_max_groups_per_person then
+  if (
+       select count(*)
+       from public.group_members m
+       join public.groups g on g.id = m.group_id
+       where m.user_id = v_user and g.created_at > now() - interval '24 hours'
+     ) >= c_max_groups_per_person then
     raise exception 'TOO_MANY_GROUPS' using errcode = 'P0001';
   end if;
 
@@ -147,7 +163,12 @@ begin
     if (select count(*) from public.group_members m where m.group_id = v_group.id) >= c_max_members_per_group then
       raise exception 'GROUP_FULL' using errcode = 'P0001';
     end if;
-    if (select count(*) from public.group_members m where m.user_id = v_user) >= c_max_groups_per_person then
+    if (
+       select count(*)
+       from public.group_members m
+       join public.groups g on g.id = m.group_id
+       where m.user_id = v_user and g.created_at > now() - interval '24 hours'
+     ) >= c_max_groups_per_person then
       raise exception 'TOO_MANY_GROUPS' using errcode = 'P0001';
     end if;
 

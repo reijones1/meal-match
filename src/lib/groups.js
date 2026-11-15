@@ -14,6 +14,8 @@ const FRIENDLY_ERRORS = {
   GROUP_ALREADY_STARTED: 'This group already started — ask them to start a new session.',
   INVALID_NAME: 'Please enter a name of up to 40 characters.',
   NO_ROOM_CODE: 'Could not generate a unique room code. Please try again.',
+  TOO_MANY_GROUPS: "You're already in several groups. Leave one of them first, then try again.",
+  GROUP_FULL: 'This group is full. Ask the host to start a new one.',
 }
 
 function friendlyError(error) {

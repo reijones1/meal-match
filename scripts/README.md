@@ -35,3 +35,14 @@ app shows). Keep raw source photos out of `public/` so they aren't published wit
 ## `capture-help-screenshots.mjs`
 
 Re-takes the How it works screenshots. See the comment at the top of the file.
+
+## `db-attack.mjs`: database rules check
+
+Plays the attacker against the **dev** Supabase project using only the public anon key and
+anonymous sign-ins, and prints what the database sent back for each attempt. It refuses to run
+if `.env.local` points at the live site's project, and it deletes the groups it creates.
+Findings are written up in `docs/db-review.md`.
+
+```bash
+DB_REVIEW_DEV=yes node scripts/db-attack.mjs
+```

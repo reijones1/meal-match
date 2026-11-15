@@ -1,0 +1,88 @@
+// Shared helpers for the end-to-end tests. They drive the real app in real browsers against
+// whichever Supabase project .env.local points at, so that MUST be the dev project.
+import { chromium } from 'playwright'
+
+export const BASE_URL = process.env.E2E_BASE_URL ?? 'http://localhost:5173'
+// A generic public spot (Trafalgar Square, London), never anyone's real location.
+const LOCATION = { latitude: 51.508, longitude: -0.128 }
+const VIEWPORT = { width: 390, height: 844 }
+
+// Every test creates real groups, members and swipes. Refuse to run unless the person running
+// it has confirmed the app is pointed at the dev database.
+export function requireDevDatabase() {
+  if (process.env.E2E_DEV_DB !== 'yes') {
+    throw new Error('Set E2E_DEV_DB=yes to confirm .env.local points at the DEV Supabase project, then run again.')
+  }
+}
+
+export const launch = () => chromium.launch()
+
+// One browser context per person, because each context gets its own anonymous Supabase identity.
+export async function newPerson(browser) {
+  const context = await browser.newContext({
+    viewport: VIEWPORT,
+    isMobile: true,
+    hasTouch: true,
+    geolocation: LOCATION,
+    permissions: ['geolocation'],
+    colorScheme: 'light',
+  })
+  const page = await context.newPage()
+  page.on('console', (m) => m.type() === 'error' && console.error('  page error:', m.text()))
+  await page.goto(`${BASE_URL}/?design=${process.env.E2E_DESIGN ?? 'meal-match'}`)
+  await page.addStyleTag({ content: '.lab-toggle,.lab-panel{display:none!important}' })
+  return page
+}
+
+export async function createGroup(page, name) {
+  await page.getByRole('button', { name: 'Start a group' }).click()
+  await page.getByLabel('Your name').fill(name)
+  await page.getByLabel('Your name').press('Enter')
+  const code = (await page.locator('.room-code-display').textContent()).trim()
+  return code
+}
+
+export async function joinGroup(page, name, code) {
+  await page.getByRole('button', { name: 'Have a code? Join a group' }).click()
+  await page.getByLabel('Your name').fill(name)
+  await page.getByLabel('Join code').fill(code)
+  await page.getByLabel('Join code').press('Enter')
+}
+
+// Hosts a group with the given guests, ready in the lobby. Returns { host, guests, code }.
+export async function lobbyOf(browser, hostName, guestNames) {
+  const host = await newPerson(browser)
+  const code = await createGroup(host, hostName)
+  const guests = []
+  for (const name of guestNames) {
+    const guest = await newPerson(browser)
+    await joinGroup(guest, name, code)
+    await guest.locator('.member-list').waitFor()
+    guests.push(guest)
+  }
+  await host.locator('.member-list li').nth(guestNames.length).waitFor()
+  return { host, guests, code }
+}
+
+export async function startSwiping(host, everyone) {
+  await host.getByRole('button', { name: 'Start swiping' }).click()
+  await Promise.all(everyone.map((p) => p.locator('.card-stack .card').first().waitFor({ timeout: 30_000 })))
+}
+
+// Swipes through the whole deck. Decks are the same set of cuisines but shuffled per person, so
+// each person says Yes by cuisine name, never by position.
+export async function swipeAll(page, likes) {
+  const wanted = new Set(likes)
+  for (;;) {
+    const card = page.locator('.card-stack > .card:not(.card-peek)')
+    if (!(await card.count())) return
+    const name = await card.locator('h2').textContent()
+    await page.getByRole('button', { name: wanted.has(name) ? 'Yes' : 'Pass', exact: true }).click()
+    await page.waitForFunction(
+      (previous) => document.querySelector('.card-stack > .card:not(.card-peek) h2')?.textContent !== previous,
+      name,
+    )
+  }
+}
+
+export const headline = (page, text) => page.getByRole('heading', { name: text })

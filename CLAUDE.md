@@ -1,0 +1,74 @@
+# Meal Match
+
+A group food-decision app. Friends join a group, swipe on cuisines, and the group gets a winning cuisine plus nearby restaurants. Solo mode exists too. Live at meal-match-reijones1.vercel.app.
+
+Owner: Rei (not a professional developer). Explain changes in plain words and say what you ran and what you didn't.
+
+## Stack
+
+React 19 + Vite 8, plain JS (no TypeScript), Supabase (Postgres, Realtime, anonymous auth), Google Maps / Places (New) / Distance Matrix, Vercel. **There is no server code**: every API call comes from the browser, so anything in `VITE_*` is public.
+
+Commands: `npm run dev` (port 5173), `npm run build`, `npm run lint` (oxlint), `npm run test:e2e`, `npm run capture-help`.
+
+## Hard rules
+
+1. **Two Supabase projects: dev and production.** `.env.local` must point at **dev** while working. Never run tests, scripts or experiments against production. Don't print or commit keys; `.env*` is gitignored.
+2. **One branch per change.** Build and test it on dev first. `main` is what Vercel deploys.
+3. **Never merge to `main`, push, deploy, or run SQL on production without asking Rei first.** Say exactly what will happen and what the undo is.
+4. **Database changes only as new files in `supabase/migrations/`**, named `YYYYMMDDHHMMSS_what.sql`, each with a matching undo in `supabase/rollback/` when it's destructive. Never edit an applied migration. Never run `supabase/legacy/` files; they're history and some reopen public access.
+5. **Finish going live before adding or removing features.** The secure-access and lockdown migrations and the checklist in `supabase/TEST_CHECKLIST.md` come first. Don't start new features on top of an unfinished rollout.
+6. **Don't remove or change features** unless asked. Switched-off features live in `src/lib/features.js` (`DISHES_ENABLED`, `DELIVERY_ENABLED`); leave them as they are.
+7. **Run `npm run lint` and `npm run build` before saying something is done.** For anything touching the group flow, run `npm run test:e2e` too (see Testing).
+
+## Architecture
+
+```
+src/core/        all behaviour (hooks, containers, Router, shared components). Logic lives here only.
+src/designs/<id> visual designs: tokens.css, styles.css, screens/. Screens are presentational:
+                 they get props and never call Supabase or Google.
+src/lab/         design switcher (dev only: Shift+D, ?design=<id>). The `design-lab` branch is never merged.
+src/lib/         Supabase and Google API wrappers (groups, swipes, groupTallies, places, distanceMatrix ...)
+src/data/        cuisines.js, the 15 cuisines
+supabase/        migrations/, rollback/, TEST_CHECKLIST.md
+```
+
+- **Visual-only work** (new look, fonts, colours, layout) touches `src/designs/<id>/` only. Don't change `src/core/` or `src/lib/`, and don't change Supabase. If a design needs data it doesn't get, say so instead of reaching into logic.
+- Design tokens are CSS custom properties in each design's `tokens.css`. Use tokens, not hard-coded colours.
+- `src/designs/README.md` explains how to add a design.
+- Default design is `meal-match` (`DEFAULT_DESIGN_ID`).
+
+## Group flow (what the tests protect)
+
+Home → Start a group / Join → **Lobby** (room code, host starts) → **Swipe** (everyone swipes the same 15 cuisines, shuffled per person) → **Results**:
+
+- Strict most-liked cuisine wins: "X it is."
+- Nobody liked anything: "Nothing got a yes."
+- Tie: **"It's a draw."** → host can **Start a rematch round** (sudden death with only the tied cuisines) or **Skip and decide now**.
+- Still tied after the rematch, or skipped: **"It's a tie."** → host picks one, or **Just pick for us** (random among the tied).
+- Then restaurants near the group's midpoint (host runs the search). Only the host sees radius/travel/area controls.
+
+Rules the code relies on: joining after swiping starts is refused; the host's actions broadcast to everyone through Supabase Realtime (`group_tallies`, `groups`); each browser context is a separate anonymous identity (two tabs in one browser are one person).
+
+## Testing
+
+`tests/e2e/` has Playwright tests that play real rounds with two or three simulated people (separate browser contexts, fixed London location). They use the real Supabase project in `.env.local`, so they create real rows.
+
+```
+# 1. .env.local points at DEV. Anonymous sign-ins on, migrations applied (see TEST_CHECKLIST.md).
+npm run dev                          # terminal 1
+E2E_DEV_DB=yes npm run test:e2e      # terminal 2
+```
+
+- `E2E_DEV_DB=yes` is a deliberate confirmation that you're on dev; the tests refuse to run without it.
+- Optional: `E2E_BASE_URL` (default `http://localhost:5173`), `E2E_DESIGN` (default `meal-match`). Selectors use the `meal-match` design's wording; another design with different labels needs its own run.
+- Covered: create and join (wrong code refused), join-after-start refused, single winner, nobody likes anything, draw, sudden-death rematch, tie → "Just pick for us" (same winner for host and guest), skip → manual tiebreak, three-person majority.
+- Not covered yet: solo mode, kick/leave/host handover, radius and travel-mode changes, anchoring to a member, the restaurant list itself (needs Google; costs money per session). `supabase/TEST_CHECKLIST.md` is the manual list for those.
+- If a test fails, don't loosen the assertion to make it pass; work out whether the app or the test is wrong, and tell Rei which.
+
+## Costs and privacy
+
+Google Places and Distance Matrix are billed per call and are called from the browser, so avoid loops or extra calls. `AUDIT.md` (local, gitignored) records the findings on exposed data, retention and cost; check it before changing what gets stored or sent. Don't add analytics, tracking, ads or affiliate parameters without asking.
+
+## Style
+
+British English in user-facing text. Short, plain, friendly copy. Keep changes small and say what you changed and why.

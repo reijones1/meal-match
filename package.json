@@ -8,7 +8,8 @@
     "build": "vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "capture-help": "node scripts/capture-help-screenshots.mjs"
+    "capture-help": "node scripts/capture-help-screenshots.mjs",
+    "test:e2e": "node --test --test-concurrency=1 --test-timeout=240000 tests/e2e/*.test.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.110.8",

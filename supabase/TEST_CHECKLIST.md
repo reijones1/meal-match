@@ -18,6 +18,13 @@ Do the dev steps first. Don't touch production until every test passes.
    5. `migrations/20261115000002_harden_create_and_join.sql` (6-character room codes, at most 10
       groups per person in 24 hours and 20 people per group, invisible characters removed from names).
       Undo: `rollback/undo_harden_create_and_join.sql`. Applied and tested on dev only so far.
+   6. `migrations/20261115000003_purge_stale_groups.sql` (needs pg_cron: **Database** > **Extensions**).
+      Deletes groups with no activity for 48 hours, with everything in them, once an hour. **Deletes
+      data.** Before running, look at what it would delete with `checks/stale_groups_dry_run.sql`
+      (read-only). Undo: `rollback/undo_purge_stale_groups.sql` (stops it; deleted rows stay deleted).
+   7. `migrations/20261116000001_fix_stale_groups_future_dates.sql` (fixes migration 3 ignoring groups
+      with a start date in the future). Run it straight after 6. Undo:
+      `rollback/undo_fix_stale_groups_future_dates.sql`.
 4. Use a **normal window (A)** and a **private window (B)**. Allow location in both.
 
 **Each person needs a separate identity.** Two tabs in one window count as one person. In Chrome,
@@ -129,3 +136,16 @@ Anything marked **(bad)** is a failure, so tell me straight away.
 **If something breaks after step 5:** run `rollback/undo_lockdown.sql` on production to get the app
 working, then fix the problem and lock down again. It makes the database public again and doesn't
 bring back deleted data.
+
+## Checking and switching off the hourly clean-up
+
+Run these in the **SQL Editor** of the project (dev or production).
+
+- **Is it scheduled?** `select jobname, schedule, active from cron.job where jobname = 'purge-stale-groups';`
+  should show one row, `active` true, schedule `17 * * * *`.
+- **Is it running?** `select status, return_message, start_time from cron.job_run_details order by start_time desc limit 5;`
+  Each hourly run should say `succeeded`.
+- **What would it delete right now?** `select * from private.stale_groups();` (read-only).
+- **Switch it off** (keeps the job, stops it running): `update cron.job set active = false where jobname = 'purge-stale-groups';`
+  Switch back on with `active = true`. To remove it completely, run `rollback/undo_purge_stale_groups.sql`.
+

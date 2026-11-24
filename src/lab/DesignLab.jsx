@@ -6,6 +6,7 @@ import { useDesignChoice } from './useDesignChoice'
 import Switcher from './Switcher'
 import PhonePreview from './PhonePreview'
 import { IS_EMBEDDED, onLabMessage, PHONE_SIZES } from './embed'
+import { LAB_ENABLED } from './labEnabled'
 import { setTheme } from '../lib/theme'
 import './lab.css'
 
@@ -78,7 +79,7 @@ function DesignLab() {
 
   // Inside the phone preview: follow the main window's design and theme.
   useEffect(() => {
-    if (!IS_EMBEDDED) return undefined
+    if (!LAB_ENABLED || !IS_EMBEDDED) return undefined
     document.documentElement.classList.add('lab-embedded')
     return onLabMessage((message) => {
       if (message.designId) setDesignId(message.designId)
@@ -100,7 +101,7 @@ function DesignLab() {
 
   // Shift+D cycles designs (not while typing, and not inside the phone preview).
   useEffect(() => {
-    if (IS_EMBEDDED) return undefined
+    if (!LAB_ENABLED || IS_EMBEDDED) return undefined
     function handleKeyDown(event) {
       if (!event.shiftKey || event.key.toLowerCase() !== 'd' || event.metaKey || event.ctrlKey || event.altKey) return
       const target = event.target
@@ -117,7 +118,7 @@ function DesignLab() {
       <DesignContext.Provider value={design}>
         <Router />
       </DesignContext.Provider>
-      {!IS_EMBEDDED && (
+      {LAB_ENABLED && !IS_EMBEDDED && (
         <>
           <Switcher
             designs={designs}

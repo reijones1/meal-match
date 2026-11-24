@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { designs, DEFAULT_DESIGN_ID } from '../designs'
+import { LAB_ENABLED } from './labEnabled'
 
 const STORAGE_KEY = 'mealmatch-design'
 
@@ -17,6 +18,7 @@ function resolve(value) {
 // ?design=<id or number> in the URL wins, then the last choice saved in this browser, then the
 // default.
 function initialDesignId() {
+  if (!LAB_ENABLED) return DEFAULT_DESIGN_ID
   const fromUrl = resolve(new URLSearchParams(window.location.search).get('design'))
   if (fromUrl) return fromUrl
   try {
@@ -32,6 +34,7 @@ export function useDesignChoice() {
   const [designId, setDesignId] = useState(initialDesignId)
 
   useEffect(() => {
+    if (!LAB_ENABLED) return
     try {
       localStorage.setItem(STORAGE_KEY, designId)
     } catch {

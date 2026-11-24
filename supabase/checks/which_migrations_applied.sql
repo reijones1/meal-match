@@ -1,0 +1,38 @@
+-- READ-ONLY. Tells you which migrations are already applied on the project you run it in.
+-- Paste into the SQL Editor of the DEV project. Every value should be true or false; nothing is changed.
+
+select * from (values
+  ('1 baseline',
+     to_regclass('public.groups') is not null and to_regclass('public.food_items') is not null),
+  ('2 secure_access (20261106000002)',
+     to_regclass('public.member_locations') is not null
+     and to_regprocedure('public.create_group(text)') is not null
+     and to_regprocedure('public.join_group(text,text)') is not null),
+  ('3 lockdown (20261106000003)',
+     not exists (select 1 from pg_policies where schemaname = 'public' and policyname like 'Allow all access%')
+     and exists (select 1 from pg_constraint where conname = 'swipes_member_id_cuisine_name_key')
+     and not exists (select 1 from information_schema.columns
+                     where table_schema = 'public' and table_name = 'group_members' and column_name = 'lat')),
+  ('4 data_limits (20261115000001)',
+     exists (select 1 from pg_constraint where conname = 'groups_radius_miles_range')
+     and to_regprocedure('private.check_swipe()') is not null
+     and to_regprocedure('private.limit_session_results()') is not null),
+  ('5 harden_create_and_join (20261115000002)',
+     coalesce(pg_get_functiondef(to_regprocedure('public.create_group(text)')) like '%TOO_MANY_GROUPS%', false)
+     and coalesce(pg_get_functiondef(to_regprocedure('public.join_group(text,text)')) like '%GROUP_FULL%', false)),
+  ('6 purge_stale_groups, functions (20261115000003)',
+     to_regprocedure('private.purge_stale_groups()') is not null
+     and to_regprocedure('private.stale_groups()') is not null),
+  ('7 future-dates fix (20261116000001)',
+     coalesce(pg_get_functiondef(to_regprocedure('private.stale_groups()')) like '%started_at <= now()%', false)),
+  ('8 hide_member_user_id (20261115000004), optional',
+     not has_table_privilege('authenticated', 'public.group_members', 'select')
+     and has_column_privilege('authenticated', 'public.group_members', 'id', 'select')
+     and not has_column_privilege('authenticated', 'public.group_members', 'user_id', 'select')),
+  ('pg_cron switched on',
+     exists (select 1 from pg_extension where extname = 'pg_cron'))
+) as t(what, applied);
+
+-- SECOND QUERY. Run it separately, and only if the last row above says pg_cron is on
+-- (otherwise it errors, which is harmless). Shows whether the hourly job exists:
+-- select jobname, schedule, active from cron.job where jobname = 'purge-stale-groups';

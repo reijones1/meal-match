@@ -1,9 +1,9 @@
 const PRICE_LEVEL_LABELS = {
   FREE: 'Free',
-  INEXPENSIVE: '$',
-  MODERATE: '$$',
-  EXPENSIVE: '$$$',
-  VERY_EXPENSIVE: '$$$$',
+  INEXPENSIVE: '£',
+  MODERATE: '££',
+  EXPENSIVE: '£££',
+  VERY_EXPENSIVE: '££££',
 }
 
 function moneyToNumber(money) {
@@ -15,17 +15,17 @@ function formatMoney(money) {
   const amount = moneyToNumber(money)
   if (amount == null) return null
   try {
-    return new Intl.NumberFormat('en-US', {
+    return new Intl.NumberFormat('en-GB', {
       style: 'currency',
-      currency: money.currencyCode || 'USD',
+      currency: money.currencyCode || 'GBP',
       maximumFractionDigits: 0,
     }).format(amount)
   } catch {
-    return `$${Math.round(amount)}`
+    return `£${Math.round(amount)}`
   }
 }
 
-// priceLevel is a coarse $ tier; priceRange is an actual dollar range Google sometimes
+// priceLevel is a coarse £ tier; priceRange is an actual price range Google sometimes
 // has on file even when it hasn't assigned a tier, so it's the fallback, not the primary source.
 export function formatPrice(priceLevel, priceRange) {
   const tierLabel = PRICE_LEVEL_LABELS[priceLevel]

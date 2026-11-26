@@ -277,7 +277,7 @@ export const cuisines = [
     tags: ['spicy'],
     moods: ['spicy-bold'],
     placesType: null,
-    matchNames: 'sichuan|szechuan|chuan',
+    matchNames: 'sichuan|szechuan|chuan|chengdu|chongqing|dan ?dan|barshu|\\bma ?la\\b',
     taglines: [
       'Silky mapo tofu, tingling with Sichuan pepper.',
       'Dan dan noodles slicked in chilli oil and crunchy pork.',
@@ -378,7 +378,7 @@ export const cuisines = [
     tags: ['spicy'],
     moods: ['spicy-bold', 'something-different'],
     placesType: null,
-    matchNames: 'nigeria|west african',
+    matchNames: 'nigeria|west african|jollof|suya|enish|naija|lagos|calabar|egusi',
     taglines: [
       'Smoky party jollof rice, sweet fried plantain.',
       'Peppery suya skewers, charred and crumbly with yaji.',

@@ -65,6 +65,15 @@ export async function fetchGroupMembersWithLocations(groupId) {
   return members.map((m) => ({ ...m, lat: byMember.get(m.id)?.lat ?? null, lng: byMember.get(m.id)?.lng ?? null }))
 }
 
+// Where the people in this group are, for the lobby map. The database decides how exact: the
+// host gets the ~100 m points, everyone else gets points rounded to about 1 km, and anyone who
+// isn't in the group gets nothing. Members who haven't shared a location have no row.
+export async function fetchLobbyLocations(groupId) {
+  const { data, error } = await supabase.rpc('get_group_member_locations', { p_group_id: groupId })
+  if (error) throw error
+  return data ?? []
+}
+
 // `deckItemNames` is the *exact* set of items the host's buildDeck() already picked —
 // storing the resolved names (not just the settings) means every member's client looks
 // up the same set instead of each independently re-sampling from the same pool, which

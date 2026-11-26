@@ -43,9 +43,9 @@ const STEPS = [
   },
   {
     title: 'Wait in the lobby',
-    text: "The lobby shows the join code and who's joined. The host can open settings with the gear icon, then taps Start swiping when everyone's in.",
+    text: "The lobby shows the join code, who's joined and a map of where everyone is, with the midpoint. Everyone in the group can see roughly where you are (about a kilometre; only the host sees closer). If someone's location is off, it says so by their name. The host can open settings with the gear icon, then taps Start swiping when everyone's in.",
     shots: [
-      { name: 'lobby', alt: 'Lobby showing the join code and three members, with the host marked' },
+      { name: 'lobby', alt: 'Lobby showing the join code, a map of the group with a midpoint, and three members, with the host marked' },
       { name: 'settings', alt: 'Settings with card type, deck size and appearance' },
     ],
   },

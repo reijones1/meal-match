@@ -81,9 +81,9 @@ export function GroupTravelChips({ travelMode, chooseTravelMode, canChange }) {
   )
 }
 
-// The lobby map (logic: core/hooks/lab/useLobbyMap). Only the host can see everyone's location,
-// so for everyone else it shows just them, with the midpoint left for the host's view.
-export function LobbyMap({ mapStatus, points, midpoint, seesEveryone }) {
+// The lobby map (logic: core/hooks/useLobbyMap). Everyone sees everyone; the database makes
+// non-hosts' points approximate.
+export function LobbyMap({ mapStatus, points, midpoint }) {
   return (
     <div className="lobby-map">
       {mapStatus === 'ready' && points.length > 0 ? (
@@ -92,9 +92,6 @@ export function LobbyMap({ mapStatus, points, midpoint, seesEveryone }) {
         <div className="lobby-map-canvas skeleton" aria-hidden="true" />
       )}
       {mapStatus === 'denied' && <p className="map-caption">Turn on location to see yourself on the map.</p>}
-      {mapStatus === 'ready' && !seesEveryone && (
-        <p className="map-caption">Only the host's map shows everyone and the midpoint.</p>
-      )}
     </div>
   )
 }

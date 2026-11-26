@@ -46,6 +46,44 @@ export async function mealMatchCheck() {
   }
   console.table(reads)
 
+  // The lobby map's function. A host should get ~100 m points (3 decimals at most); a member who
+  // isn't the host should get points rounded to 2 decimals, for their own group only; asking
+  // about a group this window isn't in should return nothing.
+  const lobby = []
+  if (userId) {
+    const decimals = (n) => (String(n).split('.')[1] ?? '').length
+    for (const g of groups) {
+      const isHost = myMemberships.some((m) => m.group_id === g.id && m.is_host)
+      const { data, error } = await supabase.rpc('get_group_member_locations', { p_group_id: g.id })
+      if (error) {
+        lobby.push({ test: `Lobby locations for ${g.room_code}`, result: `refused (${error.code})` })
+        continue
+      }
+      const maxDecimals = Math.max(0, ...data.flatMap((r) => [decimals(r.lat), decimals(r.lng)]))
+      const limit = isHost ? 3 : 2
+      lobby.push({
+        test: `Lobby locations for ${g.room_code} (${isHost ? 'host' : 'not host'})`,
+        result: `${data.length} points, up to ${maxDecimals} decimals`,
+        verdict: maxDecimals <= limit ? 'ok' : `TOO PRECISE (bad): ${isHost ? 'host' : 'non-host'} should get at most ${limit}`,
+      })
+    }
+    const stranger = '00000000-0000-4000-8000-000000000000'
+    const { data: other, error: otherError } = await supabase.rpc('get_group_member_locations', { p_group_id: stranger })
+    lobby.push({
+      test: 'Lobby locations for a group I am not in',
+      result: otherError ? `refused (${otherError.code})` : `${other.length} points`,
+      verdict: otherError || other.length === 0 ? 'ok' : 'LEAK (bad)',
+    })
+  } else {
+    const { data, error } = await supabase.rpc('get_group_member_locations', { p_group_id: '00000000-0000-4000-8000-000000000000' })
+    lobby.push({
+      test: 'Lobby locations, not signed in',
+      result: error ? `refused (${error.code})` : `${data.length} points`,
+      verdict: error || data.length === 0 ? 'ok' : 'LEAK (bad)',
+    })
+  }
+  console.table(lobby)
+
   const writes = []
   if (userId) {
     const { error: hostError } = await supabase.from('group_members').update({ is_host: true }).eq('user_id', userId)

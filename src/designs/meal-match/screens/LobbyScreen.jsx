@@ -1,4 +1,5 @@
 import Modal from '../../../core/components/Modal'
+import { LobbyMapContainer } from '../../../core/containers'
 import { initialOf } from '../../../lib/initials'
 import SwipeSettings from './SwipeSettings'
 import { GearIcon } from './icons'
@@ -44,6 +45,48 @@ function LobbyScreen({
     )
   }
 
+  const renderMembers = (locationStates) => (
+      <section className="member-list-section" aria-label="Members">
+        {membersStatus === 'loading' && <SkeletonRows avatars />}
+        {membersStatus === 'error' && <p className="restaurant-status restaurant-error">{membersError}</p>}
+        {membersStatus === 'ready' && members.length === 0 && (
+          <p className="restaurant-status">No one has joined yet.</p>
+        )}
+        {membersStatus === 'ready' && members.length > 0 && (
+          <ul className="member-list">
+            {members.map((m) => (
+              <li key={m.id}>
+                <span className={`avatar${m.id === memberId ? ' avatar-self' : ''}`} aria-hidden="true">
+                  {initialOf(m.display_name)}
+                </span>
+                <span className="member-name">
+                  {m.display_name}
+                  {m.id === memberId && <span className="member-role"> (you)</span>}
+                  {m.is_host && <span className="member-role"> · host</span>}
+                  {locationStates[m.id] === 'off' && <span className="member-role"> · Location off</span>}
+                </span>
+                {isHost && m.id !== memberId && (
+                  <button
+                    type="button"
+                    className="btn-kick"
+                    onClick={() => handleKickMember(m.id)}
+                    disabled={kickingId === m.id}
+                    aria-label={`Remove ${m.display_name}`}
+                  >
+                    {kickingId === m.id ? 'Removing…' : 'Remove'}
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+        {kickError && <p className="form-error">{kickError}</p>}
+        <button type="button" className="btn-refresh" onClick={loadMembers} disabled={membersStatus === 'loading'}>
+          {membersStatus === 'loading' ? 'Refreshing…' : 'Refresh list'}
+        </button>
+      </section>
+  )
+
   return (
     <div className="screen">
       {isHost && (
@@ -67,44 +110,9 @@ function LobbyScreen({
         <p className="lobby-hint">Share the code so others can join.</p>
       </div>
 
-      <section className="member-list-section" aria-label="Members">
-        {membersStatus === 'loading' && <SkeletonRows avatars />}
-        {membersStatus === 'error' && <p className="restaurant-status restaurant-error">{membersError}</p>}
-        {membersStatus === 'ready' && members.length === 0 && (
-          <p className="restaurant-status">No one has joined yet.</p>
-        )}
-        {membersStatus === 'ready' && members.length > 0 && (
-          <ul className="member-list">
-            {members.map((m) => (
-              <li key={m.id}>
-                <span className={`avatar${m.id === memberId ? ' avatar-self' : ''}`} aria-hidden="true">
-                  {initialOf(m.display_name)}
-                </span>
-                <span className="member-name">
-                  {m.display_name}
-                  {m.id === memberId && <span className="member-role"> (you)</span>}
-                  {m.is_host && <span className="member-role"> · host</span>}
-                </span>
-                {isHost && m.id !== memberId && (
-                  <button
-                    type="button"
-                    className="btn-kick"
-                    onClick={() => handleKickMember(m.id)}
-                    disabled={kickingId === m.id}
-                    aria-label={`Remove ${m.display_name}`}
-                  >
-                    {kickingId === m.id ? 'Removing…' : 'Remove'}
-                  </button>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-        {kickError && <p className="form-error">{kickError}</p>}
-        <button type="button" className="btn-refresh" onClick={loadMembers} disabled={membersStatus === 'loading'}>
-          {membersStatus === 'loading' ? 'Refreshing…' : 'Refresh list'}
-        </button>
-      </section>
+      <LobbyMapContainer group={group} memberId={memberId} isHost={isHost} members={members}>
+        {renderMembers}
+      </LobbyMapContainer>
 
       {isHost && history.length > 0 && (
         <section className="history-section">

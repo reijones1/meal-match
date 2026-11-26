@@ -132,6 +132,7 @@ for (const t of TABLES) {
 expectRefused('anon', 'not signed in', 'change a food item', await anon.from('food_items').update({ name: 'hacked' }).neq('name', '').select('id'))
 expectRefused('anon', 'not signed in', 'add a food item', await anon.from('food_items').insert({ name: 'junk', emoji: 'x' }).select('id'))
 expectRefused('anon', 'not signed in', 'delete food items', await anon.from('food_items').delete().neq('name', '').select('id'))
+await expectNoRows('anon', 'not signed in', 'lobby map locations of a group (function)', anon.rpc('get_group_member_locations', { p_group_id: '00000000-0000-4000-8000-000000000000' }))
 {
   const r1 = await anon.rpc('create_group', { p_display_name: 'x' })
   record('anon', 'not signed in', 'call create_group()', r1.error ? 'safe' : 'FINDING', r1.error ? errText(r1.error) : 'ALLOWED')
@@ -224,6 +225,7 @@ section('4. Outsider (signed in, not in the group)')
   await expectNoRows('outsider', 'outsider', 'read group G', c.from('groups').select('*').eq('id', G))
   await expectNoRows('outsider', 'outsider', 'read G\'s members', c.from('group_members').select('*').eq('group_id', G))
   await expectNoRows('outsider', 'outsider', 'read G\'s locations', c.from('member_locations').select('*').eq('group_id', G))
+  await expectNoRows('outsider', 'outsider', 'lobby map locations of group G (function)', c.rpc('get_group_member_locations', { p_group_id: G }))
   await expectNoRows('outsider', 'outsider', 'read G\'s swipes', c.from('swipes').select('*').eq('group_id', G))
   await expectNoRows('outsider', 'outsider', 'read G\'s tally', c.from('group_tallies').select('*').eq('group_id', G))
   await expectNoRows('outsider', 'outsider', 'read G\'s results', c.from('session_results').select('*').eq('group_id', G))
@@ -281,6 +283,17 @@ section('5. Member of the group, not the host')
     const { data } = await c.from('member_locations').select('*').eq('group_id', G)
     const others = (data ?? []).filter((r) => r.member_id !== memberMember)
     record('member', 'member', 'read other members\' locations', others.length ? 'FINDING' : 'safe', `sees ${data?.length ?? 0} location row(s), ${others.length} belonging to someone else`)
+  }
+  {
+    // The lobby map's function: a non-host sees their own group, rounded to 2 decimals, and never
+    // the ~100 m value the host can read.
+    const { data, error } = await c.rpc('get_group_member_locations', { p_group_id: G })
+    const decimals = (n) => (String(n).split('.')[1] ?? '').length
+    const tooPrecise = (data ?? []).filter((r) => decimals(r.lat) > 2 || decimals(r.lng) > 2)
+    record('member', 'member', 'lobby map locations: precision for a non-host', error || tooPrecise.length ? 'FINDING' : 'safe', error ? errText(error) : `sees ${data.length} point(s), ${tooPrecise.length} with more than 2 decimals: ${JSON.stringify(data)}`)
+    const { data: exact } = await H.client.from('member_locations').select('member_id, lat, lng').eq('group_id', G)
+    const sameAsExact = (data ?? []).filter((r) => exact?.some((e) => e.member_id === r.member_id && e.lat === r.lat && e.lng === r.lng && (decimals(e.lat) > 2 || decimals(e.lng) > 2)))
+    record('member', 'member', 'lobby map locations: any point equal to the host-visible ~100 m value', sameAsExact.length ? 'FINDING' : 'safe', `${sameAsExact.length} point(s) identical to the exact value`)
   }
   {
     const { data } = await c.from('group_members').select('*').eq('group_id', G)
@@ -399,6 +412,11 @@ section('8. Host of the group')
 
   const { data: locs } = await c.from('member_locations').select('member_id').eq('group_id', G)
   record('host', 'host', 'read every member\'s location (rounded)', 'info', `sees ${locs.length} of 2 locations: allowed on purpose, so the host can run the search`)
+  await expectNoRows('host', 'host', 'lobby map locations of someone else\'s group (G2, function)', c.rpc('get_group_member_locations', { p_group_id: G2 }))
+  {
+    const { data, error } = await c.rpc('get_group_member_locations', { p_group_id: G })
+    record('host', 'host', 'lobby map locations: host gets every member', 'info', error ? errText(error) : `sees ${data.length} of 2 points (3 decimals at most, same as the table)`)
+  }
 
   // Votes at this point: host yes Italian; member yes Thai (plus junk). Declare a winner nobody chose.
   const forged = await c.from('group_tallies').insert({ group_id: G, candidate_cuisines: ['Sushi'], winning_cuisine: 'Sushi', decided_at: new Date().toISOString() }).select('winning_cuisine')
@@ -494,6 +512,7 @@ section('10. Leaving and clean-up')
   record('leaving', 'member', 'host leaves: the remaining member becomes host', after?.length === 1 && after[0].is_host ? 'info' : 'FINDING', `members left: ${after?.length}, host flag on the remaining member: ${after?.[0]?.is_host}`)
   await expectNoRows('leaving', 'former host', 'read group G after leaving', H.client.from('groups').select('id').eq('id', G))
   await expectNoRows('leaving', 'former host', 'read G\'s locations after leaving', H.client.from('member_locations').select('*').eq('group_id', G))
+  await expectNoRows('leaving', 'former host', 'lobby map locations of G after leaving (function)', H.client.rpc('get_group_member_locations', { p_group_id: G }))
   expectRefused('leaving', 'former host', 'change G after leaving', await H.client.from('groups').update({ radius_miles: 9 }).eq('id', G).select('id'))
 
   await M.client.from('group_members').delete().eq('id', memberMember)

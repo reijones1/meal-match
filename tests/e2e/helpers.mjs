@@ -18,15 +18,18 @@ export function requireDevDatabase() {
 export const launch = () => chromium.launch()
 
 // One browser context per person, because each context gets its own anonymous Supabase identity.
-export async function newPerson(browser) {
+// `shareLocation: false` simulates someone who refuses the location prompt.
+// The Google Maps script is blocked in every test: nothing here checks the drawn map, and each
+// load of it is billed. The app has to cope without it (the lobby falls back to the member list).
+export async function newPerson(browser, { shareLocation = true } = {}) {
   const context = await browser.newContext({
     viewport: VIEWPORT,
     isMobile: true,
     hasTouch: true,
-    geolocation: LOCATION,
-    permissions: ['geolocation'],
+    ...(shareLocation ? { geolocation: LOCATION, permissions: ['geolocation'] } : {}),
     colorScheme: 'light',
   })
+  await context.route('**/maps.googleapis.com/maps/api/js*', (route) => route.abort())
   const page = await context.newPage()
   page.on('console', (m) => m.type() === 'error' && console.error('  page error:', m.text()))
   await page.goto(`${BASE_URL}/?design=${process.env.E2E_DESIGN ?? 'meal-match'}`)

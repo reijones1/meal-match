@@ -2,9 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import { createHtmlOverlayMarker } from '../../lib/htmlMarker'
 import { useDesign } from '../designContext'
 
-// LAB ONLY. A small map of group members and their midpoint, for designs with a lobby map.
+// A small map of group members and their midpoint, for designs with a lobby map.
 // Pin looks come from the design (map.decorateMemberPin / map.decorateMidpoint).
-function MembersMap({ points, midpoint, className = '' }) {
+function MembersMap({ points, midpoint, className = '', onError }) {
   const { map: designMap } = useDesign()
   const divRef = useRef(null)
   const mapRef = useRef(null)
@@ -24,6 +24,10 @@ function MembersMap({ points, midpoint, className = '' }) {
         clickableIcons: false,
       })
       setReady(true)
+    }).catch((err) => {
+      // The Google script didn't load (blocked, offline, bad key). The caller shows the list instead.
+      console.warn('Could not load the map:', err)
+      if (!cancelled) onError?.()
     })
     return () => {
       cancelled = true

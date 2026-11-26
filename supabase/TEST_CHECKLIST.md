@@ -46,6 +46,21 @@ is left, the group is deleted.
 - [ ] C: After the round, the **host** clicks Play again. C can now join. If only a non-host clicks
       Play again, the group stays closed until the host does too.
 
+**Lobby map** (needs `20261126000001_lobby_member_locations.sql` applied on dev; allow location in both windows)
+- [ ] A and B both see a map in the lobby with a pin for each person and a "Midpoint" label. B sees
+      A's pin too, not just their own.
+- [ ] Both see "Everyone in this group can see roughly where you are."
+- [ ] Pins are approximate for B (a kilometre or so out is expected) and closer for A (the host).
+      In DevTools > Network, the `get_group_member_locations` reply for B has 2 decimals at most;
+      A's has 3.
+- [ ] C joins with location blocked (site settings, or "Don't allow"). Within about 15 seconds
+      everyone's list shows "Location off" next to C, and nobody else gets that label.
+- [ ] Network tab, filter `maps/api/js`: one request per window for the lobby visit, no more.
+      No Places or Distance Matrix requests while in the lobby.
+- [ ] Block the Google Maps script (or turn off Wi-Fi's access to it): the lobby shows "The map
+      couldn't load" and still works.
+- [ ] A starts swiping and finishes: the lobby map doesn't reappear mid-round.
+
 **Swiping and results**
 - [ ] A: Start swiping. B moves to the deck too.
 - [ ] Both finish swiping. Both move to results and see the same winner and restaurants.
@@ -93,6 +108,8 @@ select search_lat, search_lng from public.groups where search_lat is not null;
 ```
 
 - [ ] No value has more than 3 decimal places.
+- [ ] The lobby map's function can't be tried in the SQL Editor (it isn't signed in as a member),
+      so its rounding is checked in section 4 and in the Network tab instead.
 
 ## 4. Outsider check
 
@@ -109,11 +126,17 @@ await mealMatchCheck()
 It prints two tables: what this window can **read**, and what it can **change**.
 
 - [ ] **Not signed in** (a fresh browser or Guest profile that hasn't created or joined anything):
-      every table says `refused`, except `food_items`, which shows rows.
+      every table says `refused`, except `food_items`, which shows rows. **Lobby locations** says
+      `ok` (refused or 0 points).
 - [ ] **Outsider, signed in** (in that same window, create a separate group, then run it again):
       `groups` lists only that window's own room code. A and B's room code doesn't appear.
+      **Lobby locations** shows only that window's own group, and `ok` for the group it isn't in.
+      Also run `DB_REVIEW_DEV=yes node scripts/db-attack.mjs`: every lobby-map line says `ok`.
+- [ ] **Host** (run it in A): **Lobby locations** shows 3 decimals at most, `ok`.
 - [ ] **Member, not host** (run it in B during a round):
-      - `member_locations` shows 1 row, "1 of them mine", so A's location isn't visible.
+      - `member_locations` shows 1 row, "1 of them mine", so A's exact location isn't readable.
+      - **Lobby locations** says `ok` for B's group (2 decimals at most), and `ok` for
+        "a group I am not in" (0 points).
       - `group_members` says "location columns: none".
       - **Make myself host** says `refused`.
       - **Change settings** says `refused` for the group.

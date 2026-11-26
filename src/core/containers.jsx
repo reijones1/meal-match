@@ -1,6 +1,7 @@
 import { useDesign } from './designContext'
 import { useJoinForm } from './hooks/useJoinForm'
 import { useLobby } from './hooks/useLobby'
+import { useLobbyMap } from './hooks/useLobbyMap'
 import { useGroupSwipe } from './hooks/useGroupSwipe'
 import { useGroupResult } from './hooks/useGroupResult'
 import { useResult } from './hooks/useResult'
@@ -11,7 +12,6 @@ import { useAddressSearch } from './hooks/useAddressSearch'
 import { useMapPicker } from './hooks/useMapPicker'
 import { useAreaName } from './hooks/lab/useAreaName'
 import { useTravelPreference } from './hooks/lab/useTravelPreference'
-import { useLobbyMap } from './hooks/lab/useLobbyMap'
 import { useVoteSummary } from './hooks/lab/useVoteSummary'
 import { useGroupTravelMode } from './hooks/lab/useGroupTravelMode'
 
@@ -31,6 +31,7 @@ function connect(useLogic, screenName) {
 
 export const JoinContainer = connect(useJoinForm, 'Join')
 export const LobbyContainer = connect(useLobby, 'Lobby')
+export const LobbyMapContainer = connect(useLobbyMap, 'LobbyMap')
 export const GroupSwipeContainer = connect(useGroupSwipe, 'GroupSwipe')
 export const GroupResultContainer = connect(useGroupResult, 'GroupResult')
 export const ResultContainer = connect(useResult, 'Result')
@@ -44,6 +45,5 @@ export const MapPickerContainer = connect(useMapPicker, 'MapPickerTab')
 // render these containers never runs their hooks.
 export const AreaNameContainer = connect(useAreaName, 'HomeLocation')
 export const TravelPreferenceContainer = connect(useTravelPreference, 'TravelPreferenceChips')
-export const LobbyMapContainer = connect(useLobbyMap, 'LobbyMap')
 export const VoteSummaryContainer = connect(useVoteSummary, 'VoteSummary')
 export const GroupTravelModeContainer = connect(useGroupTravelMode, 'GroupTravelChips')

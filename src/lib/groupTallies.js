@@ -68,10 +68,14 @@ export async function skipRematch(groupId) {
 // The exception: if only one item got any yes at all, there's nothing to choose between, so it
 // wins even without a majority.
 // Returns the tied top names (even if there's only one) and whether that's enough to win.
-export function computeMajorityResult(swipeRows, totalMembers) {
+// `deckNames` (the current deck) keeps any left-over vote that isn't on it, such as a step 1 mood
+// vote, out of the count.
+export function computeMajorityResult(swipeRows, totalMembers, deckNames = null) {
+  const onDeck = deckNames ? new Set(deckNames) : null
   const counts = {}
   for (const row of swipeRows) {
     if (!row.liked) continue
+    if (onDeck && !onDeck.has(row.cuisine_name)) continue
     counts[row.cuisine_name] = (counts[row.cuisine_name] ?? 0) + 1
   }
 

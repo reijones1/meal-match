@@ -789,6 +789,28 @@
   color: var(--on-yes);
 }
 
+.step-label {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.step-banner {
+  padding: var(--space-3);
+  border: var(--border-width) solid var(--rule-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  font-size: 15px;
+}
+
+.step-banner-note {
+  margin-top: var(--space-1);
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
 .swipe-footer {
   font-size: 14px;
   color: var(--text-muted);

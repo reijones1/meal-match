@@ -51,8 +51,8 @@ const STEPS = [
   },
   {
     title: 'Swipe',
-    text: 'Swipe right or tap the tick for food you fancy. Swipe left or tap the cross to pass. Everyone sees the same cards.',
-    shots: [{ name: 'swipe', alt: 'A cuisine card with the pass and yes buttons below it' }],
+    text: "There are two steps. Step 1 is six moods, like Spicy & bold or Noodles & rice. The moods most of the group liked decide step 2, which is the cuisines to match. Swipe right or tap the tick for what you fancy. Swipe left or tap the cross to pass. Everyone sees the same cards. Where we can tell, step 2 only has cuisines with good options open near the group.",
+    shots: [{ name: 'swipe', alt: 'A card with the pass and yes buttons below it' }],
   },
   {
     title: 'See the winner and places to eat',
@@ -69,7 +69,7 @@ const THINGS_TO_KNOW = [
   'If the host leaves, the next person to have joined becomes host.',
   'Join codes work for 24 hours, and not once a round has started.',
   "To let new people in after a round, the host taps Play again. That reopens the group.",
-  'The app asks for your location to find restaurants near the group. The host can search from one member’s location instead.',
+  'The app asks for your location to find restaurants near the group, and to check which cuisines have enough places open nearby. The host can search from one member’s location instead.',
   'Each browser counts as one person. To try it with several people, use different browsers or devices, not several private windows.',
 ]
 

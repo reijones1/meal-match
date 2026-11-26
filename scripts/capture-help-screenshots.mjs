@@ -21,7 +21,9 @@ const DESIGN = process.argv[3] ?? 'meal-match'
 const OUT_DIR = new URL(`../src/designs/${DESIGN}/help/`, import.meta.url)
 // A generic public spot (Trafalgar Square, London), never anyone's real location.
 const LOCATION = { latitude: 51.508, longitude: -0.128 }
-const WINNER = 'Italian'
+// Step 1 (six moods): everyone likes this mood, so step 2 is its nine cuisines, which include the winner.
+const MOOD = 'Noodles & rice'
+const WINNER = 'Thai'
 const VIEWPORT = { width: 390, height: 844 }
 const OUTPUT_WIDTH = 720
 const WEBP_QUALITY = 0.8
@@ -117,12 +119,12 @@ async function joinAs(page, name, code) {
   await page.getByLabel('Join code').fill(code)
 }
 
-async function swipeAll(page) {
+async function swipeAll(page, yes) {
   for (;;) {
     const card = page.locator('.card-stack > .card:not(.card-peek)')
     if (!(await card.count())) return
     const name = await card.locator('h2').textContent()
-    await page.getByRole('button', { name: name === WINNER ? 'Yes' : 'Pass', exact: true }).click()
+    await page.getByRole('button', { name: name === yes ? 'Yes' : 'Pass', exact: true }).click()
     await page.waitForFunction(
       (previous) => document.querySelector('.card-stack > .card:not(.card-peek) h2')?.textContent !== previous,
       name,
@@ -192,7 +194,10 @@ await Promise.all(people.map((p) => p.locator('.card-stack .card').first().waitF
 await shot(alex, 'swipe', {
   highlight: [alex.getByRole('button', { name: 'Pass', exact: true }), alex.getByRole('button', { name: 'Yes', exact: true })],
 })
-await Promise.all(people.map(swipeAll))
+await Promise.all(people.map((p) => swipeAll(p, MOOD)))
+await Promise.all(people.map((p) => p.getByText('Step 2 of 2').waitFor({ timeout: 60_000 })))
+await Promise.all(people.map((p) => p.locator('.card-stack .card').first().waitFor()))
+await Promise.all(people.map((p) => swipeAll(p, WINNER)))
 
 // Results and restaurants (the host's screen runs the search)
 await alex.locator('.restaurant-list li').first().waitFor({ timeout: 60_000 })

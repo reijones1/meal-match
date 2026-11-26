@@ -136,7 +136,7 @@ export function useGroupResult({ group, memberId, isHost, onLeave, onStart }) {
     async function computeAndWrite() {
       try {
         const rows = await fetchGroupSwipes(group.id)
-        const { topNames, winningCuisine } = computeMajorityResult(rows, totalMembers)
+        const { topNames, winningCuisine } = computeMajorityResult(rows, totalMembers, groupRow?.deck_items)
 
         const row = await createGroupTally(group.id, topNames, winningCuisine)
         setTally(row)
@@ -149,7 +149,7 @@ export function useGroupResult({ group, memberId, isHost, onLeave, onStart }) {
     }
 
     computeAndWrite()
-  }, [isHost, loading, tally, group.id, totalMembers])
+  }, [isHost, loading, tally, group.id, totalMembers, groupRow])
 
   async function handleDecide(cuisine) {
     setDeciding(true)

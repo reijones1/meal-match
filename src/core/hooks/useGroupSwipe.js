@@ -1,11 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { moods } from '../../data/moods'
+import { centroidOf } from '../../lib/distance'
 import { CARD_TYPES, resolveDeckItems } from '../../lib/deck'
-import { fetchGroup, fetchGroupMembers, updateMemberLocation } from '../../lib/groups'
+import { DEFAULT_RADIUS_MILES, fetchGroup, fetchGroupMembers, fetchLobbyLocations, startCuisineStage, updateMemberLocation } from '../../lib/groups'
+import { buildCuisineDeck, chooseKeptMoods, getStep2Size, resolveMoodItems } from '../../lib/moodDeck'
+import { getNearbyChecker, peekNearbyChecker } from '../../lib/nearbyCuisines'
 import { fetchGroupSwipes, recordSwipe } from '../../lib/swipes'
 import { getCurrentPosition } from '../../lib/geolocation'
 import { supabase } from '../../lib/supabase'
 
-export function useGroupSwipe({ group, memberId, onAllFinished }) {
+// How long the host's app waits for the nearby checks before building step 2 without them.
+const CHECK_WAIT_MS = 6000
+
+export function useGroupSwipe({ group, memberId, isHost, onAllFinished }) {
   // The host already picked the exact set of items when they started the session (see
   // LobbyScreen's handleStartSwiping) — this just looks up that same set by name and
   // shuffles the *order* locally, so every member votes on the same deck.
@@ -13,6 +20,19 @@ export function useGroupSwipe({ group, memberId, onAllFinished }) {
   const [deckError, setDeckError] = useState('')
   // True in the one rematch round after a draw, so designs can show which round this is.
   const [isRematch, setIsRematch] = useState(false)
+  // Group rounds have two steps: 'moods' (everyone swipes the six moods), then 'cuisines'. null
+  // for a single-deck round such as dishes.
+  const [stage, setStage] = useState(null)
+  const [keptMoodIds, setKeptMoodIds] = useState([])
+  const [nearbyFiltered, setNearbyFiltered] = useState(false)
+  // Bumped when the host starts step 2, to reload the deck and the votes for the new step.
+  const [roundKey, setRoundKey] = useState(0)
+  const startedAtRef = useRef(null)
+  const [building, setBuilding] = useState(false)
+  const [buildError, setBuildError] = useState('')
+  const [buildAttempt, setBuildAttempt] = useState(0)
+  const buildingRef = useRef(false)
+  const allFinishedRef = useRef(false)
   const [index, setIndex] = useState(0)
   const isFinished = deck != null && index >= deck.length
 
@@ -34,9 +54,14 @@ export function useGroupSwipe({ group, memberId, onAllFinished }) {
         const groupRow = await fetchGroup(group.id)
         const cardType = groupRow?.card_type || CARD_TYPES.CUISINES
         const names = groupRow?.deck_items ?? []
-        const resolved = await resolveDeckItems(cardType, names)
+        const resolved =
+          groupRow?.deck_stage === 'moods' ? resolveMoodItems(names) : await resolveDeckItems(cardType, names)
         if (cancelled) return
 
+        startedAtRef.current = groupRow?.started_at ?? null
+        setStage(groupRow?.deck_stage ?? null)
+        setKeptMoodIds(groupRow?.kept_moods ?? [])
+        setNearbyFiltered(Boolean(groupRow?.nearby_filtered))
         setIsRematch(Boolean(groupRow?.is_rematch))
         setDeck(resolved)
       } catch (err) {
@@ -47,6 +72,33 @@ export function useGroupSwipe({ group, memberId, onAllFinished }) {
     load()
     return () => {
       cancelled = true
+    }
+  }, [group.id, roundKey])
+
+  // The host starting step 2 changes started_at on the group row. Move to the new deck: forget
+  // step 1's votes and progress, then reload.
+  useEffect(() => {
+    const channel = supabase
+      .channel(`groups_swipe_${group.id}`)
+      .on(
+        'postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'groups', filter: `id=eq.${group.id}` },
+        (payload) => {
+          const next = payload.new
+          if (!startedAtRef.current || !next.started_at || next.started_at === startedAtRef.current) return
+          startedAtRef.current = next.started_at
+          setDeck(null)
+          setIndex(0)
+          setSwipesByMember({})
+          setLikesByCuisine({})
+          allFinishedRef.current = false
+          buildingRef.current = false
+          setRoundKey((k) => k + 1)
+        },
+      )
+      .subscribe()
+    return () => {
+      supabase.removeChannel(channel)
     }
   }, [group.id])
 
@@ -101,7 +153,7 @@ export function useGroupSwipe({ group, memberId, onAllFinished }) {
     return () => {
       cancelled = true
     }
-  }, [group.id])
+  }, [group.id, roundKey])
 
   useEffect(() => {
     const channel = supabase
@@ -165,13 +217,72 @@ export function useGroupSwipe({ group, memberId, onAllFinished }) {
   // Every member's client independently derives this from the same realtime-synced
   // swipe data, so there's no separate signal needed here — unlike "start swiping,"
   // this isn't a human decision, it's a fact that becomes true for everyone at once.
-  const allFinishedRef = useRef(false)
+  const everyoneDone = deck != null && totalMembers != null && totalMembers > 0 && finishedCount === totalMembers
   useEffect(() => {
-    if (totalMembers != null && totalMembers > 0 && finishedCount === totalMembers && !allFinishedRef.current) {
+    // Finishing step 1 doesn't go to the results: the host builds step 2 below.
+    if (everyoneDone && stage !== 'moods' && !allFinishedRef.current) {
       allFinishedRef.current = true
       onAllFinished()
     }
-  }, [finishedCount, totalMembers, onAllFinished])
+  }, [everyoneDone, stage, onAllFinished])
+
+  // Host only: count the mood votes, choose which moods the group keeps, pick step 2's cuisines
+  // and start it for everyone. Nobody else computes this, so everyone gets the same deck. If the
+  // host leaves meanwhile, whoever becomes host runs it. Fails open: with no search centre, or if
+  // Google can't be reached, the deck just isn't filtered by what's nearby.
+  useEffect(() => {
+    if (!everyoneDone || stage !== 'moods' || !isHost || buildingRef.current) return
+    buildingRef.current = true
+    let cancelled = false
+    setBuilding(true)
+    setBuildError('')
+    async function buildStep2() {
+      try {
+        const rows = await fetchGroupSwipes(group.id)
+        const { kept, others, mixed } = chooseKeptMoods(rows, totalMembers)
+
+        let checker = peekNearbyChecker(group.id)
+        if (!checker) {
+          // This browser has no checks yet (the host's tab was reloaded, or the host changed).
+          const locations = await fetchLobbyLocations(group.id).catch(() => [])
+          if (locations.length) checker = getNearbyChecker(group.id, { center: centroidOf(locations), radiusMiles: DEFAULT_RADIUS_MILES })
+        }
+        if (checker) await Promise.race([checker.ready, new Promise((resolve) => setTimeout(resolve, CHECK_WAIT_MS))])
+
+        const { deck: cuisineDeck, filtered } = await buildCuisineDeck({
+          kept,
+          others,
+          mixed,
+          size: getStep2Size(),
+          qualifies: checker?.usable ? (cuisine) => checker.qualifies(cuisine) : null,
+        })
+        await startCuisineStage(group.id, {
+          deckItemNames: cuisineDeck.map((c) => c.name),
+          keptMoods: kept,
+          nearbyFiltered: filtered,
+        })
+      } catch (err) {
+        console.error('Could not start step 2:', err)
+        if (!cancelled) {
+          setBuildError(err.message || 'Could not start step 2. Please try again.')
+          buildingRef.current = false
+        }
+      } finally {
+        if (!cancelled) setBuilding(false)
+      }
+    }
+    buildStep2()
+    return () => {
+      cancelled = true
+    }
+    // totalMembers is read once, when everyone has finished; a later change mustn't start a second build.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [everyoneDone, stage, isHost, group.id, buildAttempt])
+
+  function handleRetryStep2() {
+    buildingRef.current = false
+    setBuildAttempt((n) => n + 1)
+  }
 
   // How many others already said yes to the card on screen — a light nod to the fact this is a
   // group session. Null when there's nothing to say; each design words it its own way.
@@ -212,6 +323,16 @@ export function useGroupSwipe({ group, memberId, onAllFinished }) {
     finishedCount,
     teaseCount,
     isRematch,
+    // 1 or 2 while a group round has two steps (not in a rematch), otherwise null.
+    step: isRematch ? null : stage === 'moods' ? 1 : stage === 'cuisines' ? 2 : null,
+    keptMoods: keptMoodIds.map((id) => moods.find((m) => m.id === id)?.title).filter(Boolean),
+    // Step 2 with no moods kept: nobody liked any, so it's a mix of everything.
+    isMixedDeck: stage === 'cuisines' && keptMoodIds.length === 0,
+    nearbyFiltered,
+    choosingStep2: stage === 'moods' && everyoneDone,
+    building,
+    buildError,
+    handleRetryStep2,
     handleSwipe,
   }
 }

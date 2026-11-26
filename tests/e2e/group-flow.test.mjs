@@ -1,11 +1,11 @@
-// Core group flow: create, join, swipe, draw, sudden death (rematch), tiebreak,
+// Core group flow: create, join, swipe (moods, then cuisines), draw, sudden death (rematch), tiebreak,
 // "Just pick for us" and the result. Run with:  npm run test:e2e   (see CLAUDE.md)
 import { after, before, describe, test } from 'node:test'
 import assert from 'node:assert/strict'
-import { createGroup, headline, joinGroup, launch, lobbyOf, newPerson, requireDevDatabase, startSwiping, swipeAll } from './helpers.mjs'
+import { createGroup, headline, joinGroup, launch, lobbyOf, newPerson, requireDevDatabase, startSwiping, swipeAll, swipeStepOne } from './helpers.mjs'
 
-// All 15 cuisines are in every deck, so these two are always there to vote on.
-const A = 'Italian'
+// Step 2 is the nine cuisines tagged Noodles & rice (see swipeStepOne), so these two are always there.
+const A = 'Thai'
 const B = 'Japanese'
 const RESULT = { timeout: 60_000 }
 
@@ -73,6 +73,7 @@ describe('swiping and results', () => {
       const everyone = [host, ...guests]
       opened.push(...everyone)
       await startSwiping(host, everyone)
+      await swipeStepOne(everyone)
       await Promise.all([swipeAll(host, [A]), swipeAll(guests[0], [])])
       for (const p of everyone) await headline(p, `${A} it is.`).waitFor(RESULT)
     }))
@@ -83,6 +84,7 @@ describe('swiping and results', () => {
       const everyone = [host, ...guests]
       opened.push(...everyone)
       await startSwiping(host, everyone)
+      await swipeStepOne(everyone)
       await Promise.all(everyone.map((p) => swipeAll(p, [])))
       for (const p of everyone) await headline(p, 'Nothing got a yes.').waitFor(RESULT)
     }))
@@ -93,6 +95,7 @@ describe('swiping and results', () => {
       const everyone = [host, ...guests]
       opened.push(...everyone)
       await startSwiping(host, everyone)
+      await swipeStepOne(everyone)
       await Promise.all([swipeAll(host, [A]), swipeAll(guests[0], [B])])
       for (const p of everyone) await headline(p, "It's a draw.").waitFor(RESULT)
       await host.getByRole('button', { name: 'Start a rematch round' }).waitFor()
@@ -106,6 +109,7 @@ describe('swiping and results', () => {
       const everyone = [host, ...guests]
       opened.push(...everyone)
       await startSwiping(host, everyone)
+      await swipeStepOne(everyone)
       await Promise.all([swipeAll(host, [A]), swipeAll(guests[0], [B])])
       for (const p of everyone) await headline(p, "It's a draw.").waitFor(RESULT)
 
@@ -135,6 +139,7 @@ describe('swiping and results', () => {
       const everyone = [host, ...guests]
       opened.push(...everyone)
       await startSwiping(host, everyone)
+      await swipeStepOne(everyone)
       await Promise.all([swipeAll(host, [A]), swipeAll(guests[0], [B])])
       for (const p of everyone) await headline(p, "It's a draw.").waitFor(RESULT)
 
@@ -163,6 +168,7 @@ describe('swiping and results', () => {
       const everyone = [host, ...guests]
       opened.push(...everyone)
       await startSwiping(host, everyone)
+      await swipeStepOne(everyone)
       await Promise.all([swipeAll(host, [A]), swipeAll(guests[0], [B])])
       for (const p of everyone) await headline(p, "It's a draw.").waitFor(RESULT)
 
@@ -178,6 +184,7 @@ describe('swiping and results', () => {
       const everyone = [host, ...guests]
       opened.push(...everyone)
       await startSwiping(host, everyone)
+      await swipeStepOne(everyone)
       await Promise.all([swipeAll(host, [A, B]), swipeAll(guests[0], [A]), swipeAll(guests[1], [B, A])])
       for (const p of everyone) await headline(p, `${A} it is.`).waitFor(RESULT)
     }))

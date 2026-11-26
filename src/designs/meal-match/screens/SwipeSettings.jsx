@@ -2,7 +2,8 @@ import { CARD_TYPES, DECK_SIZE_OPTIONS } from '../../../lib/deck'
 import { DISHES_ENABLED } from '../../../lib/features'
 import ThemeToggle from './ThemeToggle'
 
-function SwipeSettings({ settings, onChange, disabled }) {
+// `twoStep`: group rounds, where everyone swipes six moods first and this sets the cuisine cards after.
+function SwipeSettings({ settings, onChange, disabled, twoStep = false }) {
   function update(patch) {
     onChange({ ...settings, ...patch })
   }
@@ -42,7 +43,11 @@ function SwipeSettings({ settings, onChange, disabled }) {
 
       <div className="settings-row">
         <span className="settings-label" id="settings-size-label">Deck size</span>
-        <p className="settings-hint">How many cards each person sees. Fewer cards means a quicker round.</p>
+        <p className="settings-hint">
+          {twoStep
+            ? 'How many cuisine cards each person sees in step 2, after the six moods. Fewer cards means a quicker round.'
+            : 'How many cards each person sees. Fewer cards means a quicker round.'}
+        </p>
         <div className="pill-tabs" role="group" aria-labelledby="settings-size-label">
           {DECK_SIZE_OPTIONS.map((size) => (
             <button

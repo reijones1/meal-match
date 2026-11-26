@@ -1,3 +1,4 @@
+import { cuisines } from '../data/cuisines'
 import { getOpenStatus } from './openingHours'
 
 const FIELDS = [
@@ -50,7 +51,8 @@ export async function searchRestaurantsByCuisine(cuisineName, { lat, lng }, radi
   const { Place } = await window.google.maps.importLibrary('places')
 
   const { places } = await Place.searchByText({
-    textQuery: `${cuisineName} restaurants`,
+    // Some cuisines search better under another name (e.g. Poke -> "poke bowl"): see searchTerm.
+    textQuery: `${cuisines.find((c) => c.name === cuisineName)?.searchTerm ?? cuisineName} restaurants`,
     fields: FIELDS,
     // locationBias only *biases* ranking toward this circle — Google can still return
     // results outside it, so callers additionally filter by real distance afterward.

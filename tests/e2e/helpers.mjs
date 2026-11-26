@@ -19,8 +19,9 @@ export const launch = () => chromium.launch()
 
 // One browser context per person, because each context gets its own anonymous Supabase identity.
 // `shareLocation: false` simulates someone who refuses the location prompt.
-// The Google Maps script is blocked in every test: nothing here checks the drawn map, and each
-// load of it is billed. The app has to cope without it (the lobby falls back to the member list).
+// Google is blocked in every test: nothing here checks the drawn map or real restaurants, and the
+// calls are billed (or use up the daily quota). The app has to cope without it: the lobby falls
+// back to the member list, and step 2 of a round is built without the "enough places nearby" filter.
 export async function newPerson(browser, { shareLocation = true } = {}) {
   const context = await browser.newContext({
     viewport: VIEWPORT,
@@ -30,6 +31,7 @@ export async function newPerson(browser, { shareLocation = true } = {}) {
     colorScheme: 'light',
   })
   await context.route('**/maps.googleapis.com/maps/api/js*', (route) => route.abort())
+  await context.route('**/places.googleapis.com/**', (route) => route.abort())
   const page = await context.newPage()
   page.on('console', (m) => m.type() === 'error' && console.error('  page error:', m.text()))
   await page.goto(`${BASE_URL}/?design=${process.env.E2E_DESIGN ?? 'meal-match'}`)
@@ -69,6 +71,18 @@ export async function lobbyOf(browser, hostName, guestNames) {
 
 export async function startSwiping(host, everyone) {
   await host.getByRole('button', { name: 'Start swiping' }).click()
+  await Promise.all(everyone.map((p) => p.locator('.card-stack .card').first().waitFor({ timeout: 30_000 })))
+}
+
+// Step 1 of every group round is the six moods. The tests like this one mood, which keeps exactly
+// that mood, so step 2 is always the same nine cuisines (everything tagged Noodles & rice) and the
+// tests can rely on Thai and Japanese being in it.
+export const MOOD = 'Noodles & rice'
+
+// Everyone swipes step 1 (liking `likes`), then waits until step 2's deck is on screen.
+export async function swipeStepOne(everyone, likes = [MOOD]) {
+  await Promise.all(everyone.map((p) => swipeAll(p, likes)))
+  await Promise.all(everyone.map((p) => p.getByText('Step 2 of 2').waitFor({ timeout: 60_000 })))
   await Promise.all(everyone.map((p) => p.locator('.card-stack .card').first().waitFor({ timeout: 30_000 })))
 }
 

@@ -4,7 +4,7 @@ import { clearGroupSwipes } from './swipes'
 import { clearGroupRestaurantResults } from './groupRestaurantResults'
 import { roundPoint } from './distance'
 
-const DEFAULT_RADIUS_MILES = 5
+export const DEFAULT_RADIUS_MILES = 5
 
 // `user_id` is left out on purpose: other members have no need for it.
 const MEMBER_COLUMNS = 'id, group_id, display_name, is_host, created_at'
@@ -78,7 +78,7 @@ export async function fetchLobbyLocations(groupId) {
 // storing the resolved names (not just the settings) means every member's client looks
 // up the same set instead of each independently re-sampling from the same pool, which
 // would give different members different subsets when deckSize is smaller than the pool.
-export async function startSwipeSession(groupId, { cardType, deckItemNames, travelMode }) {
+export async function startSwipeSession(groupId, { cardType, deckItemNames, travelMode, deckStage = null }) {
   // Clear anything left over from a previous round before this one begins.
   await clearGroupTally(groupId)
   await clearGroupSwipes(groupId)
@@ -92,6 +92,11 @@ export async function startSwipeSession(groupId, { cardType, deckItemNames, trav
       // A genuinely fresh session always gets its own rematch round if it draws —
       // this only stays true across the one rematch round started below.
       is_rematch: false,
+      // 'moods' when this is step 1 of the two-step round (deck_items then holds mood titles);
+      // null for a single-deck round such as dishes. Step 2 is written by startCuisineStage.
+      deck_stage: deckStage,
+      kept_moods: null,
+      nearby_filtered: null,
       // Locks the join screen out from this point on — see resetGroupRound, which is
       // what reopens it once the group is back in the lobby for another round.
       round_started: true,
@@ -136,6 +141,29 @@ export async function startRematchSession(groupId, { cardType, deckItemNames }) 
       card_type: cardType,
       deck_items: deckItemNames,
       is_rematch: true,
+      round_started: true,
+    })
+    .eq('id', groupId)
+  if (error) throw error
+}
+
+// Step 2 of a round: the host's app has counted the mood votes and picked the cuisines. Mood votes
+// are cleared with the rest (only step 2's votes are ever counted), and bumping started_at is what
+// tells everyone's swipe screen to load the new deck, the same way a rematch does.
+export async function startCuisineStage(groupId, { deckItemNames, keptMoods, nearbyFiltered }) {
+  await clearGroupTally(groupId)
+  await clearGroupSwipes(groupId)
+  await clearGroupRestaurantResults(groupId)
+  const { error } = await supabase
+    .from('groups')
+    .update({
+      started_at: new Date().toISOString(),
+      card_type: 'cuisines',
+      deck_items: deckItemNames,
+      deck_stage: 'cuisines',
+      kept_moods: keptMoods,
+      nearby_filtered: nearbyFiltered,
+      is_rematch: false,
       round_started: true,
     })
     .eq('id', groupId)

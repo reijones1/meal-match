@@ -3,11 +3,16 @@ import { cuisines } from '../../data/cuisines'
 import { fetchGroup, fetchGroupMembers, leaveGroup, startSwipeSession } from '../../lib/groups'
 import { fetchGroupSessionResults, recordSessionResult } from '../../lib/sessionResults'
 import { clearGroupTally, createGroupTally } from '../../lib/groupTallies'
-import { buildDeck, DEFAULT_SETTINGS, normalizeSettings } from '../../lib/deck'
+import { buildDeck, CARD_TYPES, GROUP_DEFAULT_SETTINGS, normalizeSettings } from '../../lib/deck'
+import { chooseVisibleMoods, moodCardsFor, rememberStep2Size } from '../../lib/moodDeck'
+import { peekNearbyChecker } from '../../lib/nearbyCuisines'
+import { useLobbyNearby } from './useLobbyNearby'
 import { supabase } from '../../lib/supabase'
 import { getTravelPreference } from '../../lib/travelPreference'
 
 const MAX_HISTORY_ITEMS = 5
+// How long Start swiping waits for the nearby checks before using all six moods.
+const CHECK_WAIT_MS = 4000
 
 export function useLobby({ group, memberId, isHost, onLeave, onStart, onQuickResult }) {
   const [members, setMembers] = useState([])
@@ -29,7 +34,7 @@ export function useLobby({ group, memberId, isHost, onLeave, onStart, onQuickRes
   const [kickError, setKickError] = useState('')
   const [kickedOut, setKickedOut] = useState(false)
 
-  const [settings, setSettings] = useState(DEFAULT_SETTINGS)
+  const [settings, setSettings] = useState(GROUP_DEFAULT_SETTINGS)
   const [settingsOpen, setSettingsOpen] = useState(false)
 
   // After "Play again", a member can get back here before the host does, while the last round's
@@ -74,6 +79,8 @@ export function useLobby({ group, memberId, isHost, onLeave, onStart, onQuickRes
       })
       .catch((err) => console.error('Could not load group history:', err))
   }, [group.id, isHost])
+
+  useLobbyNearby({ groupId: group.id, isHost, memberCount: members.length })
 
   async function loadMembers() {
     setMembersStatus('loading')
@@ -211,18 +218,34 @@ export function useLobby({ group, memberId, isHost, onLeave, onStart, onQuickRes
       // client independently re-sampled from settings instead, a deck size smaller than
       // the pool could give different members different subsets to vote on.
       const deckSettings = normalizeSettings(settings)
-      const deck = await buildDeck(deckSettings)
-      if (deck.length === 0) {
-        setStartError('No cards are available right now. Please try again.')
-        setStarting(false)
-        return
+      if (deckSettings.cardType === CARD_TYPES.DISHES) {
+        // Dishes (switched off for now) stay a single deck.
+        const deck = await buildDeck(deckSettings)
+        if (deck.length === 0) {
+          setStartError('No cards are available right now. Please try again.')
+          setStarting(false)
+          return
+        }
+        await startSwipeSession(group.id, {
+          cardType: deckSettings.cardType,
+          deckItemNames: deck.map((item) => item.name),
+          // LAB ONLY: the travel mode picked on Home (design 4), if one was picked.
+          travelMode: getTravelPreference() ?? undefined,
+        })
+      } else {
+        // Step 1 is the six moods (fewer if a mood has too few places nearby). The size setting
+        // is for step 2, which the host's app builds once everyone has swiped; remember it.
+        rememberStep2Size(deckSettings.deckSize)
+        const checker = peekNearbyChecker(group.id)
+        if (checker) await Promise.race([checker.ready, new Promise((resolve) => setTimeout(resolve, CHECK_WAIT_MS))])
+        const moodIds = chooseVisibleMoods(checker?.usable ? (id) => checker.qualifyingCount(id) : null)
+        await startSwipeSession(group.id, {
+          cardType: CARD_TYPES.CUISINES,
+          deckItemNames: moodCardsFor(moodIds).map((card) => card.name),
+          deckStage: 'moods',
+          travelMode: getTravelPreference() ?? undefined,
+        })
       }
-      await startSwipeSession(group.id, {
-        cardType: deckSettings.cardType,
-        deckItemNames: deck.map((item) => item.name),
-        // LAB ONLY: the travel mode picked on Home (design 4), if one was picked.
-        travelMode: getTravelPreference() ?? undefined,
-      })
       // Everyone else moves on once the `groups` UPDATE broadcasts; do it immediately
       // for the clicker too rather than waiting on our own round-trip.
       onStart(memberId)

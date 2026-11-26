@@ -13,6 +13,14 @@ function GroupSwipeScreen({
   hasFinished,
   finishedCount,
   teaseCount,
+  step,
+  keptMoods,
+  isMixedDeck,
+  nearbyFiltered,
+  choosingStep2,
+  buildError,
+  handleRetryStep2,
+  isHost,
   handleSwipe,
 }) {
   if (deckError) {
@@ -41,11 +49,35 @@ function GroupSwipeScreen({
     </ul>
   )
 
+  const stepLabel = step ? (
+    <p className="step-label">Step {step} of 2</p>
+  ) : null
+
+  if (isFinished && choosingStep2) {
+    return (
+      <div className="swipe-screen">
+        <div className="swipe-top">{avatarRow}</div>
+        {stepLabel}
+        <h1>Choosing what's on the menu…</h1>
+        <p className="subline">Everyone's voted. Picking the cuisines that fit your moods.</p>
+        {buildError && isHost && (
+          <>
+            <p className="form-error">{buildError}</p>
+            <button type="button" className="btn btn-primary" onClick={handleRetryStep2}>
+              Try again
+            </button>
+          </>
+        )}
+      </div>
+    )
+  }
+
   if (isFinished) {
     const waiting = Math.max((totalMembers ?? 0) - finishedCount, 0)
     return (
       <div className="swipe-screen">
         <div className="swipe-top">{avatarRow}</div>
+        {stepLabel}
         <h1>You're done.</h1>
         <p className="subline">
           {waiting > 0 ? `Waiting for ${waiting} more ${waiting === 1 ? 'person' : 'people'} to finish…` : 'Counting the votes…'}
@@ -57,8 +89,21 @@ function GroupSwipeScreen({
   return (
     <div className="swipe-screen">
       <SoundToggle />
+      {stepLabel}
+      {step === 2 && index === 0 && (
+        <div className="step-banner">
+          <p>
+            {isMixedDeck
+              ? "Nobody picked a mood, so here's a bit of everything."
+              : `You're all in the mood for: ${keptMoods.join(', ')}`}
+          </p>
+          {nearbyFiltered && <p className="step-banner-note">Only cuisines with good options near you.</p>}
+        </div>
+      )}
       <SwipeDeck deck={deck} index={index} onSwipe={handleSwipe} teaseText={teaseText} topLeft={avatarRow} />
-      <p className="swipe-footer">Majority wins. Ties get one rematch round.</p>
+      <p className="swipe-footer">
+        {step === 1 ? 'Pick the moods you fancy. Next, cuisines to match.' : 'Majority wins. Ties get one rematch round.'}
+      </p>
     </div>
   )
 }

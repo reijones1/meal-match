@@ -11,6 +11,10 @@ export const DEFAULT_SETTINGS = {
   deckSize: 15,
 }
 
+// Group rounds are two steps (six moods, then cuisines), so the size setting only counts the
+// step 2 cuisines. 10 keeps a whole round close to the old single deck of 15.
+export const GROUP_DEFAULT_SETTINGS = { ...DEFAULT_SETTINGS, deckSize: 10 }
+
 // Anything no longer offered (dishes while they're switched off, or a size outside 5 to 15)
 // falls back to the default instead of building an unexpected deck.
 export function normalizeSettings(settings) {
@@ -41,10 +45,22 @@ async function getPool(cardType) {
 // Computes a fresh, randomized deck from settings. Used by solo mode, and by the group
 // host at the moment they start a session — nobody else should call this for the same
 // round, since two independent calls could sample two different subsets from the same pool.
-export async function buildDeck(settings) {
+//
+// `qualifies(cuisine)` (solo mode, optional) is the nearby-restaurants check from
+// src/lib/nearbyCuisines.js: async, true / false / null (null = unknown, keep). The deck is filled
+// from the shuffled pool, skipping cuisines that come back false. If that would leave fewer than
+// 2 cards, the filter is ignored.
+export async function buildDeck(settings, { qualifies = null } = {}) {
   const { cardType, deckSize } = normalizeSettings(settings)
-  const pool = await getPool(cardType)
-  return shuffleArray(pool).slice(0, deckSize)
+  const pool = shuffleArray(await getPool(cardType))
+  if (!qualifies || cardType !== CARD_TYPES.CUISINES) return pool.slice(0, deckSize)
+
+  const deck = []
+  for (const item of pool) {
+    if (deck.length >= deckSize) break
+    if ((await qualifies(cuisines.find((c) => c.id === item.id))) !== false) deck.push(item)
+  }
+  return deck.length >= 2 ? deck : pool.slice(0, deckSize)
 }
 
 // Reconstructs the *exact* set of items the host's buildDeck() already chose (identified

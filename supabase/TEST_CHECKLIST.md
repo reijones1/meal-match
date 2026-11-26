@@ -61,6 +61,34 @@ is left, the group is deleted.
       couldn't load" and still works.
 - [ ] A starts swiping and finishes: the lobby map doesn't reappear mid-round.
 
+**Two steps: moods, then cuisines** (needs `20261126000002_mood_deck.sql` applied on dev)
+- [ ] A: Start swiping. A and B both see "Step 1 of 2" and six mood cards (Light & fresh, Warm &
+      comforting, Spicy & bold, Noodles & rice, Grill & smoke, Something different), in different orders.
+- [ ] Both finish. Both see "Choosing what's on the menu…", then "Step 2 of 2" and the line
+      "You're all in the mood for: ..." naming the moods most of you said yes to (at most 3).
+- [ ] Step 2's cards are all cuisines from those moods, and no more than the deck size in settings
+      (the gear, with "Cuisine cards in step 2"). The default is 10.
+- [ ] Everyone says no to every mood: step 2 says "Nobody picked a mood" and has a bit of everything.
+- [ ] Only one person likes moods (a 3-person group): you still get a step 2.
+- [ ] Moods liked in step 1 don't count towards the result: pass every cuisine in step 2 and the
+      result is "Nothing got a yes."
+- [ ] A rematch after a draw still works and doesn't say "Step 2 of 2".
+- [ ] A closes the app between steps (after everyone finishes step 1): B becomes host and step 2 still starts.
+- [ ] A is the host and reloads the browser tab during step 1: step 2 still starts for everyone.
+
+**Only cuisines with places nearby** (uses Google; needs the Places API (New) quota available)
+- [ ] Both windows allow location. In DevTools > Network, filter `searchText`: the host's window sends about 32
+      requests shortly after the lobby opens (nobody else sends any). Each asks only for `places.id`.
+- [ ] Cloud Console > Billing > Reports, group by SKU: those requests count as Text Search Essentials (IDs Only), not Pro.
+- [ ] Step 2 shows "Only cuisines with good options near you." and every cuisine on it has at least 3
+      restaurants open now within 5 miles of the group's midpoint (spot-check two in Google Maps).
+- [ ] A host in a place with few restaurants (move the test location, or pick a quiet spot) hides moods
+      with fewer than 2 cuisines nearby but always keeps at least 3.
+- [ ] Block `places.googleapis.com` in DevTools: the round still works, with no filter and no
+      "good options near you" line.
+- [ ] Solo mode: it asks for your location on the first screen, and the deck leaves out cuisines with few places nearby.
+- [ ] Georgian, Nepalese, Nigerian, Sichuan and Poke only appear in a deck when real places of that kind are open nearby.
+
 **Swiping and results**
 - [ ] A: Start swiping. B moves to the deck too.
 - [ ] Both finish swiping. Both move to results and see the same winner and restaurants.

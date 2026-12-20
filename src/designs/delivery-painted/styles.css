@@ -531,6 +531,45 @@
 
 /* ---------- Swipe (the cuisine's colours) ---------- */
 
+.reaction-buttons {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-3);
+}
+
+.btn-reaction {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  border: 0;
+  border-radius: var(--radius-chip);
+  background: var(--c-chip);
+  color: var(--c-text);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-reaction:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.settings-cuisines summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.settings-cuisines .cuisine-chip-row {
+  margin-bottom: var(--space-3);
+}
+
 .cuisine-screen {
   color: var(--c-text);
   transition: color 350ms ease;

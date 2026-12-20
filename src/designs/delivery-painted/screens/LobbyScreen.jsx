@@ -139,7 +139,7 @@ function LobbyScreen({
 
       {settingsOpen && (
         <Modal title="Settings" onClose={() => setSettingsOpen(false)}>
-          <SwipeSettings settings={settings} onChange={setSettings} disabled={starting || quickPicking} />
+          <SwipeSettings settings={settings} onChange={setSettings} disabled={starting || quickPicking} twoStep />
         </Modal>
       )}
 

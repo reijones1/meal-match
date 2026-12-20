@@ -2,12 +2,12 @@ import { useRef } from 'react'
 import SwipeCard from '../../../core/components/SwipeCard'
 import CardFace from './CardFace'
 import DeckProgress from './DeckProgress'
-import { CheckIcon, CloseIcon } from './icons'
+import { BanIcon, CheckIcon, CloseIcon, HeartIcon } from './icons'
 import { themeFor } from '../cuisineThemes'
 
 // The current cuisine floating on its colour, with Pass / Yes please underneath. The drag and
 // fling come from the shared SwipeCard; the buttons trigger the same fling through its ref.
-function SwipeDeck({ deck, index, onSwipe, teaseText, topLeft = null, roundLabel = null, footer = null }) {
+function SwipeDeck({ deck, index, onSwipe, teaseText, topLeft = null, roundLabel = null, footer = null, reactions = false, cravingAvailable = true }) {
   const cardRef = useRef(null)
   const current = deck[index]
   const nextImage = deck[index + 1] ? themeFor(deck[index + 1]).image : null
@@ -57,6 +57,16 @@ function SwipeDeck({ deck, index, onSwipe, teaseText, topLeft = null, roundLabel
           </span>
         </button>
       </div>
+      {reactions && (
+        <div className="reaction-buttons">
+          <button type="button" className="btn-reaction" onClick={() => cardRef.current?.swipe('right', 'craving')} disabled={!cravingAvailable}>
+            <HeartIcon size={18} /> {cravingAvailable ? 'Craving' : 'Craving used'}
+          </button>
+          <button type="button" className="btn-reaction" onClick={() => cardRef.current?.swipe('left', 'not_tonight')}>
+            <BanIcon size={18} /> Not tonight
+          </button>
+        </div>
+      )}
       {footer}
     </div>
   )

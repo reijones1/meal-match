@@ -19,6 +19,8 @@ function GroupSwipeScreen({
   teaseCount,
   isRematch,
   step,
+  reactionsEnabled,
+  cravingAvailable,
   handleSwipe,
 }) {
   if (deckError) {
@@ -85,7 +87,17 @@ function GroupSwipeScreen({
         teaseText={teaseText}
         topLeft={avatars}
         roundLabel={roundLabel}
-        footer={<p className="swipe-footer">Majority wins. Ties go to a sudden-death round.</p>}
+        reactions={reactionsEnabled}
+        cravingAvailable={cravingAvailable}
+        footer={
+          <p className="swipe-footer">
+            {step === 1
+              ? 'Pick the moods you fancy. Next, cuisines to match.'
+              : reactionsEnabled
+                ? 'Most yeses wins. You get one Craving (worth 1½ yeses). Not tonight rules a cuisine out for everyone.'
+                : 'Most yeses wins.'}
+          </p>
+        }
       />
     </div>
   )

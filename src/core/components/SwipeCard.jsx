@@ -1,10 +1,10 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react'
 import { playSwipeSound, vibrateShort } from '../../lib/feedback'
 
-const SWIPE_THRESHOLD = 100
+const SWIPE_THRESHOLD = 70
 // A quick flick counts as a swipe even if it is short: pixels per millisecond, and the least distance.
-const FLICK_SPEED = 0.5
-const FLICK_MIN_DISTANCE = 30
+const FLICK_SPEED = 0.4
+const FLICK_MIN_DISTANCE = 24
 const EXIT_DURATION_MS = 230
 const MAX_ROTATION_DEG = 18
 
@@ -69,21 +69,48 @@ const SwipeCard = forwardRef(function SwipeCard(
 
   useImperativeHandle(ref, () => ({ swipe: startExit }))
 
+  // While a finger or mouse is down, the move and release are listened for on the whole window, not
+  // only on the card. If the pointer slides off the card, or the phone drops the release (an edge
+  // gesture, a notification), the card still finishes the drag instead of being left stuck half way.
+  const stopListening = useRef(null)
+
   function handlePointerDown(e) {
-    if (exitingRef.current) return
+    if (exitingRef.current || draggingRef.current) return
+    if (e.pointerType === 'mouse' && e.button !== 0) return
     draggingRef.current = true
     setDragging(true)
     setSpringBack(false)
     startX.current = e.clientX
     dragXRef.current = 0
     lastMove.current = { x: e.clientX, t: performance.now(), speed: 0 }
+    const pointerId = e.pointerId
     try {
-      e.currentTarget.setPointerCapture(e.pointerId)
+      e.currentTarget.setPointerCapture(pointerId)
     } catch {
-      // Some browsers/input devices can reject capture for a given pointer id — the drag
-      // still works fine without it, so this is never worth failing the whole gesture over.
+      // Some browsers/input devices can reject capture for a given pointer id; the window
+      // listeners below still follow the drag, so this is never worth failing the gesture over.
+    }
+    const onMove = (ev) => {
+      if (ev.pointerId === pointerId) handlePointerMove(ev)
+    }
+    const onUp = (ev) => {
+      if (ev.pointerId !== pointerId) return
+      stopListening.current?.()
+      if (ev.type === 'pointercancel') cancelDrag()
+      else finishDrag()
+    }
+    window.addEventListener('pointermove', onMove)
+    window.addEventListener('pointerup', onUp)
+    window.addEventListener('pointercancel', onUp)
+    stopListening.current = () => {
+      window.removeEventListener('pointermove', onMove)
+      window.removeEventListener('pointerup', onUp)
+      window.removeEventListener('pointercancel', onUp)
+      stopListening.current = null
     }
   }
+
+  useEffect(() => () => stopListening.current?.(), [])
 
   function handlePointerMove(e) {
     if (!draggingRef.current) return
@@ -99,9 +126,11 @@ const SwipeCard = forwardRef(function SwipeCard(
   function finishDrag() {
     if (!draggingRef.current) return
     draggingRef.current = false
+    stopListening.current?.()
     setDragging(false)
     const dx = dragXRef.current
-    const { speed } = lastMove.current
+    // A finger that paused before letting go is not a flick.
+    const speed = performance.now() - lastMove.current.t > 100 ? 0 : lastMove.current.speed
     if (dx > SWIPE_THRESHOLD || (dx > FLICK_MIN_DISTANCE && speed > FLICK_SPEED)) {
       startExit('right')
     } else if (dx < -SWIPE_THRESHOLD || (dx < -FLICK_MIN_DISTANCE && speed < -FLICK_SPEED)) {
@@ -144,10 +173,7 @@ const SwipeCard = forwardRef(function SwipeCard(
       className={className}
       style={cardStyle}
       onPointerDown={handlePointerDown}
-      onPointerMove={handlePointerMove}
-      onPointerUp={finishDrag}
-      onPointerLeave={finishDrag}
-      onPointerCancel={cancelDrag}
+      onLostPointerCapture={finishDrag}
     >
       {teaseText && <div className="social-tease">{teaseText}</div>}
 

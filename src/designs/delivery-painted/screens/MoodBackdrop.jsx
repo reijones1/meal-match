@@ -3,13 +3,13 @@
 // The pictures live in ../moods/<mood id>.jpg (tall, phone-shaped paintings; the file name is the
 // mood id from src/data/moods.js). A mood with no picture simply gets no backdrop.
 //
-// The sharp painting is not here: it is on the swipe card itself (CardFace), so it moves with the
-// card when you swipe. This layer is only the soft, blurred copy that fills the screen behind it.
-// The small animated effect that suits the food (steam, smoke, embers, sparkles, drifting spice) is
-// on the card too. They are plain CSS (see "Mood backdrop" in styles.css) and are switched off for
-// people who ask their device for reduced motion.
+// On top of each painting sits a small animated effect that suits the food: steam or smoke rising,
+// embers, sparkles, drifting spice. They are plain CSS (see "Mood backdrop" in styles.css), sit
+// behind the card, and are switched off for people who ask their device for reduced motion.
 
+import { useRef } from 'react'
 import { moodIds, pictureFor } from './moodPictures'
+import { useMoodGeometry } from './moodGeometry'
 
 // Which effect each mood gets, and how many pieces it is made of.
 export const EFFECTS = {
@@ -49,12 +49,19 @@ export function Effect({ kind, count }) {
 }
 
 function MoodBackdrop({ moodId }) {
+  const ref = useRef(null)
+  useMoodGeometry(ref)
   return (
-    <div className="mood-backdrop" aria-hidden="true">
+    <div className="mood-backdrop" aria-hidden="true" ref={ref}>
       {moodIds.map((id) => {
+        const effect = EFFECTS[id]
         return (
           <div key={id} className={`mood-layer${id === moodId ? ' is-active' : ''}`}>
             <div className="mood-art" style={{ '--art': `url(${pictureFor(id)})` }} />
+            {/* The sharp painting, with a soft hole where the food is: the food itself rides on the
+                swipe card (CardFace), so it moves with the name when you swipe. */}
+            <div className="mood-sharp" style={{ '--art': `url(${pictureFor(id)})` }} />
+            {effect && <Effect kind={effect.kind} count={effect.count} />}
           </div>
         )
       })}

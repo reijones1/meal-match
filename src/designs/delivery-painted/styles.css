@@ -357,7 +357,13 @@
 }
 
 .home-hero .riso-large {
-  height: clamp(110px, calc(100svh - 570px), 300px);
+  height: clamp(100px, calc(100svh - 610px), 300px);
+}
+
+/* Room under the picture for its blurred floor shadow, so it never reaches the buttons. */
+.home-screen .home-hero {
+  padding-bottom: 40px;
+  overflow: visible;
 }
 
 .home-hero {
@@ -1689,39 +1695,68 @@ button.cuisine-row {
 .mood-art {
   position: absolute;
   inset: -3%;
-  animation: mood-drift 26s ease-in-out infinite alternate;
+  -webkit-mask-image: radial-gradient(ellipse var(--mo-hrx, 50%) var(--mo-hry, 30%) at var(--mo-hx, 50%) var(--mo-hy, 50%), transparent 35%, #000 100%);
+  mask-image: radial-gradient(ellipse var(--mo-hrx, 50%) var(--mo-hry, 30%) at var(--mo-hx, 50%) var(--mo-hy, 50%), transparent 35%, #000 100%);
 }
 
-.mood-art::before,
-.mood-art::after {
+/* The soft copy drifts slowly. */
+.mood-art::before {
   content: '';
   position: absolute;
   inset: 0;
   background-image: var(--art);
   background-position: center;
   background-repeat: no-repeat;
-}
-
-.mood-art::before {
   background-size: cover;
   filter: blur(30px);
   transform: scale(1.15);
+  animation: mood-drift 26s ease-in-out infinite alternate;
 }
 
-.mood-art::after {
-  display: none;
-  background-size: contain;
-  background-position: center 28%;
-  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 12%, #000 88%, transparent);
-  mask-image: linear-gradient(to bottom, transparent, #000 12%, #000 88%, transparent);
+/* The sharp painting, fitted to the screen so the food is never cropped. It is drawn by two things in
+   exactly the same place (see moodGeometry.js): this layer, which keeps the brushwork and has a
+   soft hole where the food is, and the swipe card, which carries just the food. */
+.mood-sharp {
+  position: absolute;
+  left: var(--mo-left, 0);
+  top: var(--mo-top, 0);
+  width: var(--mo-w, 100%);
+  height: var(--mo-h, 100%);
+  background-image: var(--art);
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  pointer-events: none;
+}
+
+.mood-layer > .mood-sharp {
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 12%, #000 88%, transparent),
+    radial-gradient(ellipse 56% 30% at 50% 52%, transparent 78%, #000 100%);
+  mask-image: linear-gradient(to bottom, transparent, #000 12%, #000 88%, transparent),
+    radial-gradient(ellipse 56% 30% at 50% 52%, transparent 78%, #000 100%);
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+}
+
+/* On the card: only the food, fading out softly at the edge of the same ellipse. */
+.mood-carry {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.mood-sharp-food {
+  left: calc(var(--mo-left, 0px) - var(--ox, 0px));
+  top: calc(var(--mo-top, 0px) - var(--oy, 0px));
+  -webkit-mask-image: radial-gradient(ellipse 56% 30% at 50% 52%, #000 78%, transparent 100%);
+  mask-image: radial-gradient(ellipse 56% 30% at 50% 52%, #000 78%, transparent 100%);
 }
 
 @keyframes mood-drift {
   from {
-    transform: scale(1) translate3d(0, 0, 0);
+    transform: scale(1.15) translate3d(0, 0, 0);
   }
   to {
-    transform: scale(1.05) translate3d(-0.8%, -1%, 0);
+    transform: scale(1.2) translate3d(-0.8%, -1%, 0);
   }
 }
 
@@ -1735,7 +1770,7 @@ button.cuisine-row {
 }
 
 .mood-layer:not(.is-active) .mood-fx span,
-.mood-layer:not(.is-active) .mood-art {
+.mood-layer:not(.is-active) .mood-art::before {
   animation-play-state: paused;
 }
 
@@ -1745,34 +1780,13 @@ body:has(.mood-screen) {
   background: transparent;
 }
 
-/* A mood is a painted card: the painting and the effect sit in the card and move with it, and the
-   name sits at the bottom, clear of the food, on a soft strip. */
-.mood-card {
-  position: relative;
-  flex: 1;
-  width: min(100%, 380px);
-  min-height: 0;
-  border-radius: 24px;
-  overflow: hidden;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.22);
-}
-
-.mood-card-art {
-  position: absolute;
-  inset: 0;
-  background-image: var(--art);
-  background-size: cover;
-  background-position: center 30%;
-}
-
-.mood-card .float-text-mood {
-  position: absolute;
-  left: 12px;
-  right: 12px;
-  bottom: 12px;
+/* A mood's name sits at the bottom of the stage, clear of the food in the painting, on a soft strip. */
+.mood-screen .float-card {
+  justify-content: flex-end;
 }
 
 .float-text-mood {
+  margin-bottom: 12px;
   padding: 12px 24px;
   background: color-mix(in srgb, var(--bg, #fff) 78%, transparent);
   -webkit-backdrop-filter: blur(6px);

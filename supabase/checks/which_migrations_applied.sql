@@ -29,6 +29,15 @@ select * from (values
      not has_table_privilege('authenticated', 'public.group_members', 'select')
      and has_column_privilege('authenticated', 'public.group_members', 'id', 'select')
      and not has_column_privilege('authenticated', 'public.group_members', 'user_id', 'select')),
+  ('lobby_member_locations (20261126000001)',
+     to_regprocedure('public.get_group_member_locations(uuid)') is not null),
+  ('mood_deck (20261126000002)',
+     exists (select 1 from information_schema.columns
+             where table_schema = 'public' and table_name = 'groups' and column_name = 'deck_stage')),
+  ('restaurant_tiebreak (20261126000003)',
+     to_regclass('public.tiebreak_votes') is not null and to_regclass('public.tiebreak_previews') is not null),
+  ('fix_tiebreak_preview_limit (20261126000004)',
+     coalesce(pg_get_functiondef(to_regprocedure('private.limit_tiebreak_previews()')) like '%new.cuisine_name%', false)),
   ('craving_and_veto (20261220000001)',
      exists (select 1 from information_schema.columns
              where table_schema = 'public' and table_name = 'swipes' and column_name = 'reaction')),

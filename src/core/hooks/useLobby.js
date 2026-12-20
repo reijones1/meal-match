@@ -228,6 +228,7 @@ export function useLobby({ group, memberId, isHost, onLeave, onStart, onQuickRes
         }
         await startSwipeSession(group.id, {
           cardType: deckSettings.cardType,
+          reactionsEnabled: false, // dishes stay plain yes or no
           deckItemNames: deck.map((item) => item.name),
           // LAB ONLY: the travel mode picked on Home (design 4), if one was picked.
           travelMode: getTravelPreference() ?? undefined,
@@ -247,6 +248,7 @@ export function useLobby({ group, memberId, isHost, onLeave, onStart, onQuickRes
           cardType: CARD_TYPES.CUISINES,
           deckItemNames: moodCardsFor(moodIds).map((card) => card.name),
           deckStage: 'moods',
+          reactionsEnabled: deckSettings.reactionsOn,
           travelMode: getTravelPreference() ?? undefined,
         })
       }

@@ -32,6 +32,9 @@ select * from (values
   ('craving_and_veto (20261220000001)',
      exists (select 1 from information_schema.columns
              where table_schema = 'public' and table_name = 'swipes' and column_name = 'reaction')),
+  ('reactions_setting (20261220000002)',
+     exists (select 1 from information_schema.columns
+             where table_schema = 'public' and table_name = 'groups' and column_name = 'reactions_enabled')),
   ('pg_cron switched on',
      exists (select 1 from pg_extension where extname = 'pg_cron'))
 ) as t(what, applied);

@@ -49,6 +49,21 @@ describe('Craving and Not tonight', () => {
       await host.getByRole('button', { name: 'Not tonight' }).waitFor()
     }))
 
+  test('the host can switch the extra buttons off in settings', () =>
+    withPeople(async (opened) => {
+      const { host, guests } = await lobbyOf(browser, 'Alex', ['Sam'])
+      opened.push(host, ...guests)
+      await host.getByRole('button', { name: 'Session settings' }).click()
+      await host.getByRole('group', { name: 'Craving and Not tonight' }).getByRole('button', { name: 'Off' }).click()
+      await host.getByRole('button', { name: 'Close' }).first().click()
+      await startSwiping(host, [host, ...guests])
+      await swipeStepOne([host, ...guests])
+      for (const p of [host, ...guests]) {
+        assert.equal(await p.getByRole('button', { name: 'Craving' }).count(), 0)
+        assert.equal(await p.getByRole('button', { name: 'Not tonight' }).count(), 0)
+      }
+    }))
+
   test('a Craving breaks what would be a draw', () =>
     withPeople(async (opened) => {
       const { everyone, host, guests } = await playTo(opened, ['Sam'])

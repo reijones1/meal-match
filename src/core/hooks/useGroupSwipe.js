@@ -47,6 +47,7 @@ export function useGroupSwipe({ group, memberId, isHost, onAllFinished }) {
   const [likesByCuisine, setLikesByCuisine] = useState({})
   // Each person gets one Craving per round.
   const [cravingUsed, setCravingUsed] = useState(false)
+  const [reactionsOn, setReactionsOn] = useState(true) // the host's setting
 
   useEffect(() => {
     let cancelled = false
@@ -64,6 +65,7 @@ export function useGroupSwipe({ group, memberId, isHost, onAllFinished }) {
         setStage(groupRow?.deck_stage ?? null)
         setKeptMoodIds(groupRow?.kept_moods ?? [])
         setNearbyFiltered(Boolean(groupRow?.nearby_filtered))
+        setReactionsOn(groupRow?.reactions_enabled !== false)
         setIsRematch(Boolean(groupRow?.is_rematch))
         setDeck(resolved)
       } catch (err) {
@@ -334,7 +336,7 @@ export function useGroupSwipe({ group, memberId, isHost, onAllFinished }) {
     finishedCount,
     teaseCount,
     // Step 1's moods are plain yes or no. Cuisines (step 2, or a single deck) can also be Craving or Not tonight.
-    reactionsEnabled: stage !== 'moods',
+    reactionsEnabled: stage !== 'moods' && reactionsOn,
     cravingAvailable: !cravingUsed,
     isRematch,
     // 1 or 2 while a group round has two steps (not in a rematch), otherwise null.

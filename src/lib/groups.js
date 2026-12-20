@@ -79,7 +79,7 @@ export async function fetchLobbyLocations(groupId) {
 // storing the resolved names (not just the settings) means every member's client looks
 // up the same set instead of each independently re-sampling from the same pool, which
 // would give different members different subsets when deckSize is smaller than the pool.
-export async function startSwipeSession(groupId, { cardType, deckItemNames, travelMode, deckStage = null }) {
+export async function startSwipeSession(groupId, { cardType, deckItemNames, travelMode, deckStage = null, reactionsEnabled = true }) {
   // Clear anything left over from a previous round before this one begins.
   await clearGroupTally(groupId)
   await clearGroupSwipes(groupId)
@@ -97,6 +97,8 @@ export async function startSwipeSession(groupId, { cardType, deckItemNames, trav
       // 'moods' when this is step 1 of the two-step round (deck_items then holds mood titles);
       // null for a single-deck round such as dishes. Step 2 is written by startCuisineStage.
       deck_stage: deckStage,
+      // Whether the Craving and Not tonight buttons are offered (a host setting).
+      reactions_enabled: reactionsEnabled,
       kept_moods: null,
       nearby_filtered: null,
       // Locks the join screen out from this point on — see resetGroupRound, which is

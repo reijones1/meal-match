@@ -17,7 +17,7 @@ export const DEFAULT_SETTINGS = {
 // step 2 cuisines. 10 keeps a whole round close to the old single deck of 15.
 // `offMoods` and `offCuisines` (ids) are what the host switched off in the group settings: nothing
 // by default, so a round is exactly as it always was.
-export const GROUP_DEFAULT_SETTINGS = { ...DEFAULT_SETTINGS, deckSize: 10, offMoods: [], offCuisines: [] }
+export const GROUP_DEFAULT_SETTINGS = { ...DEFAULT_SETTINGS, deckSize: 10, offMoods: [], offCuisines: [], reactionsOn: true }
 
 // Anything no longer offered (dishes while they're switched off, or a size outside 5 to 15)
 // falls back to the default instead of building an unexpected deck.
@@ -32,7 +32,7 @@ export function normalizeSettings(settings) {
   let offCuisines = (settings.offCuisines ?? []).filter((id) => knownCuisines.has(id))
   if (moods.length - offMoods.length < MIN_ENABLED_MOODS) offMoods = []
   if (cuisines.length - offCuisines.length < MIN_ENABLED_CUISINES) offCuisines = []
-  return { cardType, deckSize, offMoods, offCuisines }
+  return { cardType, deckSize, offMoods, offCuisines, reactionsOn: settings.reactionsOn !== false }
 }
 
 async function getPool(cardType) {

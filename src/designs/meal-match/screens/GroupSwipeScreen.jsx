@@ -106,7 +106,9 @@ function GroupSwipeScreen({
       <p className="swipe-footer">
         {step === 1
           ? 'Pick the moods you fancy. Next, cuisines to match.'
-          : 'Most yeses wins. You get one Craving (worth 1½ yeses). Not tonight rules a cuisine out for everyone.'}
+          : reactionsEnabled
+            ? 'Most yeses wins. You get one Craving (worth 1½ yeses). Not tonight rules a cuisine out for everyone.'
+            : 'Most yeses wins.'}
       </p>
     </div>
   )

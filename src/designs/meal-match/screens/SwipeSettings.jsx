@@ -77,6 +77,30 @@ function SwipeSettings({ settings, onChange, disabled, twoStep = false }) {
       {twoStep && settings.cardType === CARD_TYPES.CUISINES && (
         <>
           <div className="settings-row">
+            <span className="settings-label" id="settings-reactions-label">Craving and Not tonight</span>
+            <p className="settings-hint">
+              Extra buttons in step 2. Craving is a strong yes (worth 1½ yeses, one each). Not tonight rules a cuisine out for everyone.
+            </p>
+            <div className="pill-tabs" role="group" aria-labelledby="settings-reactions-label">
+              {[
+                ['On', true],
+                ['Off', false],
+              ].map(([label, value]) => (
+                <button
+                  key={label}
+                  type="button"
+                  className={`pill-tab${(settings.reactionsOn !== false) === value ? ' pill-tab-active' : ''}`}
+                  onClick={() => update({ reactionsOn: value })}
+                  aria-pressed={(settings.reactionsOn !== false) === value}
+                  disabled={disabled}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="settings-row">
             <span className="settings-label" id="settings-moods-label">Moods</span>
             <p className="settings-hint">
               Which of the six moods come up in step 1. Keep at least {MIN_ENABLED_MOODS}. {moodsOn} of {moods.length} on.

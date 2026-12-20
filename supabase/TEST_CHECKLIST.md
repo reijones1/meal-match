@@ -106,6 +106,7 @@ is left, the group is deleted.
 - [ ] A and B say Yes to Thai, C taps Not tonight on Thai, B says Yes to Japanese: Japanese wins.
 - [ ] Every cuisine anyone liked got a Not tonight: a winner is still picked (the one with the fewest vetoes, then most yeses).
 - [ ] A Craving also counts as "said yes" in the "N others said yes" tease on that card for the others.
+- [ ] Settings has "Craving and Not tonight" On/Off (needs `20261220000002_reactions_setting.sql`). On by default. Off: nobody sees the two buttons in step 2, and the footer just says "Most yeses wins."
 - [ ] Settings (gear, host only) shows Moods and Cuisines. Switch off "Spicy & bold" and start: step 1 has five moods.
 - [ ] You can't switch off so many that fewer than 3 moods (or 5 cuisines) remain: the last ones are greyed out.
 - [ ] Switch off three cuisines (open "Choose cuisines"), then play a full round a couple of times: none of them ever appears in step 2.

@@ -29,10 +29,13 @@ select * from (values
      not has_table_privilege('authenticated', 'public.group_members', 'select')
      and has_column_privilege('authenticated', 'public.group_members', 'id', 'select')
      and not has_column_privilege('authenticated', 'public.group_members', 'user_id', 'select')),
+  ('craving_and_veto (20261220000001)',
+     exists (select 1 from information_schema.columns
+             where table_schema = 'public' and table_name = 'swipes' and column_name = 'reaction')),
   ('pg_cron switched on',
      exists (select 1 from pg_extension where extname = 'pg_cron'))
 ) as t(what, applied);
 
 -- SECOND QUERY. Run it separately, and only if the last row above says pg_cron is on
 -- (otherwise it errors, which is harmless). Shows whether the hourly job exists:
--- select jobname, schedule, active from cron.job where jobname = 'purge-stale-groups';
+select jobname, schedule, active from cron.job where jobname = 'purge-stale-groups';

@@ -51,12 +51,12 @@ const STEPS = [
   },
   {
     title: 'Swipe',
-    text: "There are two steps. Step 1 is six moods, like Spicy & bold or Noodles & rice. The moods most of the group liked decide step 2, which is the cuisines to match. Swipe right or tap the tick for what you fancy. Swipe left or tap the cross to pass. Everyone sees the same cards. Where we can tell, step 2 only has cuisines with good options open near the group.",
+    text: "There are two steps. Step 1 is six moods, like Spicy & bold or Noodles & rice. The moods most of the group liked decide step 2, which is the cuisines to match. Swipe right or tap the tick for what you fancy. Swipe left or tap the cross to pass. In step 2 there are two extras: you get one Craving, which counts as one and a half yeses, and Not tonight rules a cuisine out for everyone (unless that would leave nothing). Everyone sees the same cards. Where we can tell, step 2 only has cuisines with good options open near the group.",
     shots: [{ name: 'swipe', alt: 'A card with the pass and yes buttons below it' }],
   },
   {
     title: 'See the winner and places to eat',
-    text: "When everyone's finished, the majority wins. If it's a draw, the host can play one rematch round or pick. Then you'll see restaurants near the group on a map, with travel times for everyone.",
+    text: "When everyone's finished, the cuisine with the most yeses wins. If it's a draw, everyone sees the tied cuisines side by side with real restaurants nearby and votes for one. If the votes tie too, the host picks. Then you'll see restaurants near the group on a map, with travel times for everyone.",
     shots: [
       { name: 'results', alt: 'Results screen showing the winning cuisine' },
       { name: 'restaurants', alt: 'Map and list of nearby restaurants for the winning cuisine' },

@@ -1,4 +1,6 @@
 import { cuisines } from '../data/cuisines'
+import { moods } from '../data/moods'
+import { MIN_ENABLED_CUISINES, MIN_ENABLED_MOODS } from './moodDeck'
 import { fetchFoodItems } from './foodItems'
 import { shuffleArray } from './shuffle'
 import { DISHES_ENABLED } from './features'
@@ -13,14 +15,24 @@ export const DEFAULT_SETTINGS = {
 
 // Group rounds are two steps (six moods, then cuisines), so the size setting only counts the
 // step 2 cuisines. 10 keeps a whole round close to the old single deck of 15.
-export const GROUP_DEFAULT_SETTINGS = { ...DEFAULT_SETTINGS, deckSize: 10 }
+// `offMoods` and `offCuisines` (ids) are what the host switched off in the group settings: nothing
+// by default, so a round is exactly as it always was.
+export const GROUP_DEFAULT_SETTINGS = { ...DEFAULT_SETTINGS, deckSize: 10, offMoods: [], offCuisines: [] }
 
 // Anything no longer offered (dishes while they're switched off, or a size outside 5 to 15)
 // falls back to the default instead of building an unexpected deck.
 export function normalizeSettings(settings) {
   const cardType = settings.cardType === CARD_TYPES.DISHES && DISHES_ENABLED ? CARD_TYPES.DISHES : CARD_TYPES.CUISINES
   const deckSize = DECK_SIZE_OPTIONS.includes(settings.deckSize) ? settings.deckSize : DEFAULT_SETTINGS.deckSize
-  return { cardType, deckSize }
+  // Group settings also carry what was switched off. Unknown ids are dropped, and a list that would
+  // leave too few moods or cuisines on is ignored, so a round can always be built.
+  const knownMoods = new Set(moods.map((m) => m.id))
+  const knownCuisines = new Set(cuisines.map((c) => c.id))
+  let offMoods = (settings.offMoods ?? []).filter((id) => knownMoods.has(id))
+  let offCuisines = (settings.offCuisines ?? []).filter((id) => knownCuisines.has(id))
+  if (moods.length - offMoods.length < MIN_ENABLED_MOODS) offMoods = []
+  if (cuisines.length - offCuisines.length < MIN_ENABLED_CUISINES) offCuisines = []
+  return { cardType, deckSize, offMoods, offCuisines }
 }
 
 async function getPool(cardType) {

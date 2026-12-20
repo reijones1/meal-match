@@ -10,7 +10,7 @@ const MAX_ROTATION_DEG = 18
 // card), the label wording and `className`; it never re-implements the physics.
 //
 // The interactive top card: drag physics, the YUM/NAH stamps, and the fling-off/spring-back
-// exit animation. Exposes `swipe(direction)` via ref so the Yes/No buttons (rendered by the
+// exit animation. Exposes `swipe(direction, reaction)` via ref so the Yes/No buttons (rendered by the
 // parent SwipeDeck, since they sit outside the card stack) can trigger the exact same exit
 // sequence a drag-release does, instead of a separate instant/no-animation path.
 const SwipeCard = forwardRef(function SwipeCard(
@@ -25,6 +25,8 @@ const SwipeCard = forwardRef(function SwipeCard(
   // A ref, not the `exit` state, so a second tap or drag-release landing before React re-renders
   // can't start a second exit. Two exits would record two votes and skip the next card.
   const exitingRef = useRef(false)
+  // Set when the exit came from the Craving / Not tonight buttons rather than a plain yes or no.
+  const reactionRef = useRef(null)
   const reportedRef = useRef(false)
   const onSwipeRef = useRef(onSwipe)
   onSwipeRef.current = onSwipe
@@ -37,14 +39,15 @@ const SwipeCard = forwardRef(function SwipeCard(
     const timer = setTimeout(() => {
       if (reportedRef.current) return
       reportedRef.current = true
-      onSwipeRef.current(exit.direction, cuisine)
+      onSwipeRef.current(exit.direction, cuisine, reactionRef.current)
     }, EXIT_DURATION_MS)
     return () => clearTimeout(timer)
   }, [exit, cuisine])
 
-  function startExit(direction) {
+  function startExit(direction, reaction = null) {
     if (exitingRef.current) return
     exitingRef.current = true
+    reactionRef.current = reaction
     playSwipeSound()
     vibrateShort()
     const flingX = direction === 'right' ? window.innerWidth + 200 : -(window.innerWidth + 200)

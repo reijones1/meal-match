@@ -63,26 +63,33 @@ export async function skipRematch(groupId) {
   return data
 }
 
-// A strict majority requires *more* than half the group, not just the most votes — a
-// three-way split where the top pick only got a third of the vote isn't a real winner.
-// The exception: if only one item got any yes at all, there's nothing to choose between, so it
-// wins even without a majority.
-// Returns the tied top names (even if there's only one) and whether that's enough to win.
-// `deckNames` (the current deck) keeps any left-over vote that isn't on it, such as a step 1 mood
-// vote, out of the count.
-export function computeMajorityResult(swipeRows, totalMembers, deckNames = null) {
-  const onDeck = deckNames ? new Set(deckNames) : null
-  const counts = {}
-  for (const row of swipeRows) {
-    if (!row.liked) continue
-    if (onDeck && !onDeck.has(row.cuisine_name)) continue
-    counts[row.cuisine_name] = (counts[row.cuisine_name] ?? 0) + 1
-  }
+// The head-to-head vote is over but still tied: narrow the candidates to the cuisines that tied on
+// votes and go to the host's pick. skip_rematch is what moves everyone from the vote to that
+// screen, the same flag "Skip and decide now" sets.
+export async function narrowTally(groupId, candidateCuisines) {
+  const { data, error } = await supabase
+    .from('group_tallies')
+    .update({ candidate_cuisines: candidateCuisines, skip_rematch: true })
+    .eq('group_id', groupId)
+    .select()
+    .single()
 
-  const maxVotes = Math.max(0, ...Object.values(counts))
-  const topNames = maxVotes === 0 ? [] : Object.keys(counts).filter((name) => counts[name] === maxVotes)
-  const onlyOneLiked = Object.keys(counts).length === 1
-  const hasMajority = topNames.length === 1 && (maxVotes > totalMembers / 2 || onlyOneLiked)
-
-  return { topNames, hasMajority, winningCuisine: hasMajority ? topNames[0] : null }
+  if (error) throw error
+  return data
 }
+
+// Before the head-to-head: more than 4 cuisines tied, so only 4 (chosen at random) go forward.
+export async function narrowCandidates(groupId, candidateCuisines) {
+  const { data, error } = await supabase
+    .from('group_tallies')
+    .update({ candidate_cuisines: candidateCuisines })
+    .eq('group_id', groupId)
+    .select()
+    .single()
+
+  if (error) throw error
+  return data
+}
+
+// The counting rules live in voteRules.js (no database, so they can be tested alone).
+export { computeMajorityResult, CRAVING_WEIGHT, rankCuisines } from './voteRules'

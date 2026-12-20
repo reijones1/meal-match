@@ -116,7 +116,7 @@ async function expectNoRows(area, who, attack, query) {
 const section = (t) => console.log(`\n=== ${t} ===`)
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
-const TABLES = ['groups', 'group_members', 'member_locations', 'swipes', 'group_tallies', 'session_results', 'group_restaurant_results', 'food_items']
+const TABLES = ['groups', 'group_members', 'member_locations', 'swipes', 'group_tallies', 'session_results', 'group_restaurant_results', 'tiebreak_previews', 'tiebreak_votes', 'food_items']
 
 // ---------------------------------------------------------------------------------------
 // 1. Not signed in (anon key only)
@@ -500,6 +500,62 @@ section('9. Functions, room codes and the API surface')
   const settings = await (await fetch(`${URL_}/auth/v1/settings`, { headers: { apikey: KEY } })).json()
   const providers = Object.entries(settings.external ?? {}).filter(([, on]) => on).map(([k]) => k)
   record('api', 'not signed in', 'read the public sign-in settings', 'info', `sign-in methods switched on: ${providers.join(', ') || 'none'}; new sign-ups disabled: ${settings.disable_signup}; emails auto-confirmed: ${settings.mailer_autoconfirm}`)
+}
+
+// ---------------------------------------------------------------------------------------
+// 9b. Restaurant head-to-head after a draw
+// ---------------------------------------------------------------------------------------
+
+section('9b. Restaurant head-to-head (tiebreak_previews and tiebreak_votes)')
+{
+  const preview = (name, extra = {}) => ({ group_id: G, cuisine_name: name, status: 'ok', tied_count: 2, search_center: { lat: 51.5081234, lng: -0.1284567 }, radius_miles: 5, travel_mode: 'WALKING', summary: { openCount: 3 }, restaurants: [], ...extra })
+
+  expectRefused('member', 'member', 'add a preview (not the host)', await M.client.from('tiebreak_previews').insert(preview('Italian')).select())
+  expectRefused('outsider', 'outsider', 'add a preview to G', await O.client.from('tiebreak_previews').insert(preview('Italian')).select())
+
+  const first = await H.client.from('tiebreak_previews').insert(preview('Italian')).select()
+  record('host', 'host', 'add a preview', first.error ? 'FINDING' : 'info', first.error ? errText(first.error) : 'allowed on purpose: the host\'s app saves one per tied cuisine')
+  record('rounding', 'host', 'preview search centre with 7 decimals', first.data?.[0]?.search_center?.lat === 51.508 ? 'safe' : 'FINDING', `stored as ${JSON.stringify(first.data?.[0]?.search_center)}`)
+  expectRefused('limits', 'host', 'store a preview with 6 restaurants', await H.client.from('tiebreak_previews').insert(preview('Thai', { restaurants: [1, 2, 3, 4, 5, 6] })).select())
+  expectRefused('limits', 'host', 'store a preview with a bad travel mode', await H.client.from('tiebreak_previews').insert(preview('Thai', { travel_mode: 'TELEPORT' })).select())
+  for (const name of ['Thai', 'Greek', 'Korean']) await H.client.from('tiebreak_previews').insert(preview(name))
+  expectRefused('limits', 'host', 'store a fifth preview (the limit is 4)', await H.client.from('tiebreak_previews').insert(preview('Mexican')).select())
+  {
+    // A retry replaces a preview that is already there, so it must still work with 4 saved.
+    const retry = await H.client.from('tiebreak_previews').upsert(preview('Thai', { status: 'error' }), { onConflict: 'group_id,cuisine_name' }).select()
+    record('limits', 'host', 'retry (re-save) an existing preview with 4 saved', retry.error ? 'FINDING' : 'safe', retry.error ? errText(retry.error) : 'allowed, as it should be')
+  }
+  expectRefused('member', 'member', 'change a preview (not the host)', await M.client.from('tiebreak_previews').update({ status: 'error' }).eq('group_id', G).select())
+  expectRefused('member', 'member', 'delete previews (not the host)', await M.client.from('tiebreak_previews').delete().eq('group_id', G).select())
+  await expectNoRows('outsider', 'outsider', 'read G\'s previews', O.client.from('tiebreak_previews').select('*').eq('group_id', G))
+  await expectNoRows('outsider', 'outsider', 'read G\'s votes', O.client.from('tiebreak_votes').select('*').eq('group_id', G))
+  await expectNoRows('anon', 'not signed in', 'read previews', anon.from('tiebreak_previews').select('*').limit(5))
+
+  // Votes only count while a draw is open: a tally with no winner and no skip.
+  await H.client.from('group_tallies').delete().eq('group_id', G)
+  await H.client.from('group_tallies').insert({ group_id: G, candidate_cuisines: ['Italian', 'Thai'], winning_cuisine: null })
+  const vote = (member, name, group = G) => ({ group_id: group, member_id: member, cuisine_name: name })
+
+  expectRefused('outsider', 'outsider', 'vote in G', await O.client.from('tiebreak_votes').insert(vote(outsiderMember, 'Italian')).select())
+  expectRefused('member', 'member', 'vote as the host', await M.client.from('tiebreak_votes').insert(vote(hostMember, 'Italian')).select())
+  expectRefused('member', 'member', 'vote for a cuisine with no preview', await M.client.from('tiebreak_votes').insert(vote(memberMember, 'Mexican')).select())
+  const mine = await M.client.from('tiebreak_votes').insert(vote(memberMember, 'Italian')).select()
+  record('member', 'member', 'cast own vote for a previewed cuisine', mine.error ? 'FINDING' : 'info', mine.error ? errText(mine.error) : 'allowed on purpose')
+  expectRefused('member', 'member', 'vote a second time', await M.client.from('tiebreak_votes').insert(vote(memberMember, 'Thai')).select())
+  expectRefused('member', 'member', 'change own vote', await M.client.from('tiebreak_votes').update({ cuisine_name: 'Thai' }).eq('member_id', memberMember).select())
+  expectRefused('member', 'member', 'delete own vote', await M.client.from('tiebreak_votes').delete().eq('member_id', memberMember).select())
+  expectRefused('member', 'member', 'clear everyone\'s votes (not the host)', await M.client.from('tiebreak_votes').delete().eq('group_id', G).select())
+  const seen = await M.client.from('tiebreak_votes').select('member_id, cuisine_name').eq('group_id', G)
+  record('member', 'member', 'read the votes in their own group', 'info', `sees ${seen.data?.length ?? 0} vote(s): readable by group members on purpose; the screen only shows a count`)
+
+  // Once the draw is decided (a winner, or the host moved on to picking), voting stops.
+  await H.client.from('group_tallies').update({ skip_rematch: true }).eq('group_id', G)
+  expectRefused('member', 'host', 'vote after the host moved on to picking', await H.client.from('tiebreak_votes').insert(vote(hostMember, 'Thai')).select())
+
+  const cleared = await H.client.from('tiebreak_votes').delete().eq('group_id', G).select()
+  record('host', 'host', 'clear the votes', cleared.error ? 'FINDING' : 'info', cleared.error ? errText(cleared.error) : `${cleared.data.length} vote(s) cleared`)
+  await H.client.from('tiebreak_previews').delete().eq('group_id', G)
+  await H.client.from('group_tallies').delete().eq('group_id', G)
 }
 
 // ---------------------------------------------------------------------------------------

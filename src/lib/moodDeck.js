@@ -11,10 +11,19 @@ export const MIXED_PER_MOOD = 2 // "nobody liked any mood": at most this many cu
 // The deck size the host picked in settings, for step 2. Kept in memory because the lobby (where it
 // is chosen) is gone by the time step 2 is built. Falls back to the group default.
 let step2Size = 10
+// What the host switched off in settings, for step 2: cuisines that must not come up.
+let offCuisineIds = []
 export const rememberStep2Size = (size) => {
   step2Size = size
 }
 export const getStep2Size = () => step2Size
+export const rememberOffCuisines = (ids) => {
+  offCuisineIds = [...ids]
+}
+export const getOffCuisines = () => offCuisineIds
+
+export const MIN_ENABLED_MOODS = MIN_VISIBLE_MOODS // the host can't switch off so many that fewer stay on
+export const MIN_ENABLED_CUISINES = 5 // same for cuisines (the smallest deck size)
 
 // Mood cards use the same shape as cuisine cards, so the same swipe screen draws both. The card's
 // `name` is the mood's title, which is what gets stored as the vote.
@@ -33,13 +42,22 @@ export function resolveMoodItems(titles) {
 // Which moods to show in step 1. A mood is hidden if fewer than MIN_MOOD_CUISINES of its cuisines
 // have enough restaurants nearby, but at least MIN_VISIBLE_MOODS always stay (the best ones).
 // `countFor(moodId)` is how many of the mood's cuisines qualify; null means "don't filter".
-export function chooseVisibleMoods(countFor) {
-  if (!countFor) return moods.map((m) => m.id)
-  const scored = shuffleArray(moods).map((m) => ({ id: m.id, count: countFor(m.id) }))
+//
+// The host can also switch moods off (`offMoods`) and cuisines off (`offCuisines`). A mood that is
+// switched off, or has no cuisine left switched on, isn't shown. If that would leave fewer than
+// MIN_ENABLED_MOODS, the switched-off moods are ignored rather than starting a round with almost
+// nothing to swipe on. With nothing switched off this is exactly the old behaviour.
+export function chooseVisibleMoods(countFor, { offMoods = [], offCuisines = [] } = {}) {
+  const hasCuisines = (id) => cuisines.some((c) => c.moods.includes(id) && !offCuisines.includes(c.id))
+  let pool = moods.filter((m) => !offMoods.includes(m.id) && hasCuisines(m.id))
+  if (pool.length < MIN_ENABLED_MOODS) pool = moods.filter((m) => hasCuisines(m.id))
+  if (pool.length === 0) pool = moods
+  if (!countFor) return pool.map((m) => m.id)
+  const scored = shuffleArray(pool).map((m) => ({ id: m.id, count: countFor(m.id) }))
   const ok = scored.filter((m) => m.count >= MIN_MOOD_CUISINES)
-  if (ok.length >= MIN_VISIBLE_MOODS) return moods.filter((m) => ok.some((o) => o.id === m.id)).map((m) => m.id)
+  if (ok.length >= Math.min(MIN_VISIBLE_MOODS, pool.length)) return pool.filter((m) => ok.some((o) => o.id === m.id)).map((m) => m.id)
   const best = [...scored].sort((a, b) => b.count - a.count).slice(0, MIN_VISIBLE_MOODS)
-  return moods.filter((m) => best.some((o) => o.id === m.id)).map((m) => m.id)
+  return pool.filter((m) => best.some((o) => o.id === m.id)).map((m) => m.id)
 }
 
 // Step 1 -> which moods the group keeps. `swipeRows` are the mood votes ({ cuisine_name: title, liked }).
@@ -70,10 +88,11 @@ export function chooseKeptMoods(swipeRows, groupSize) {
 // is async and returns true / false / null (null = unknown, keep it); pass null for no filter.
 // If fewer than MIN_DECK_CARDS result, tops up from `others`. If the filter leaves under 2 cards in
 // all, it's ignored.
-export async function buildCuisineDeck({ kept, others = [], mixed = false, size, qualifies = null }) {
+export async function buildCuisineDeck({ kept, others = [], mixed = false, size, qualifies = null, offCuisines = [] }) {
+  const allowed = cuisines.filter((c) => !offCuisines.includes(c.id))
   // Takes turns across `moodIds`, skipping cuisines `filter` rejects, until `limit` is reached.
   async function take(moodIds, limit, perMood, chosen, filter) {
-    const queues = moodIds.map((id) => ({ left: shuffleArray(cuisines.filter((c) => c.moods.includes(id))), used: 0 }))
+    const queues = moodIds.map((id) => ({ left: shuffleArray(allowed.filter((c) => c.moods.includes(id))), used: 0 }))
     const picked = []
     let progressed = true
     while (picked.length < limit && progressed) {
@@ -109,6 +128,13 @@ export async function buildCuisineDeck({ kept, others = [], mixed = false, size,
   if (qualifies && deck.length < 2) {
     deck = await build(null)
     filtered = false
+  }
+  // Switching cuisines off can leave a kept mood with almost nothing: fill up from any that are on.
+  // (Only then: with nothing switched off the deck is left exactly as the rules above built it.)
+  if (offCuisines.length > 0 && deck.length < Math.min(MIN_DECK_CARDS, size)) {
+    const have = new Set(deck.map((c) => c.id))
+    const extra = shuffleArray(allowed.filter((c) => !have.has(c.id))).slice(0, Math.min(MIN_DECK_CARDS, size) - deck.length)
+    deck = deck.concat(extra)
   }
   return { deck: shuffleArray(deck), filtered }
 }

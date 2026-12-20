@@ -12,6 +12,8 @@ const TABLES = [
   'group_tallies',
   'session_results',
   'group_restaurant_results',
+  'tiebreak_previews',
+  'tiebreak_votes',
   'food_items',
 ]
 

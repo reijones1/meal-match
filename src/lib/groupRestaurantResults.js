@@ -2,6 +2,7 @@ import { supabase } from './supabase'
 import { fetchDeliveryFlag, searchRestaurantsByCuisine } from './places'
 import { getGroupTravelTimeMatrix } from './distanceMatrix'
 import { withGroupBestScore, sortByBest } from './ranking'
+import { pickTopRestaurants, summariseCandidates } from './tiebreak'
 import { centroidOf, formatGroupTravelLabel, milesBetween, roundPoint } from './distance'
 import { DELIVERY_ENABLED } from './features'
 
@@ -64,6 +65,20 @@ function resolveSearchCenter(groupRow, membersWithLocation) {
   return centroid ? { ...roundPoint(centroid), label: null } : null
 }
 
+// What a search found, narrowed to places that are within the radius, open now (or with no hours
+// on file), have a location and aren't already in `excludeIds`.
+function eligibleCandidates(rawResults, searchCenter, radiusMiles, excludeIds) {
+  const withDistance = rawResults.map((r) => ({
+    ...r,
+    distanceMiles: r.location ? milesBetween(searchCenter, r.location) : null,
+  }))
+  // locationBias only *biases* Google's search, it doesn't strictly filter — enforce the
+  // chosen radius for real, same as solo mode does.
+  const withinRadius = withDistance.filter((r) => r.distanceMiles == null || r.distanceMiles <= radiusMiles)
+  const openOnly = withinRadius.filter((r) => !r.openStatus.hoursAvailable || r.openStatus.isOpenNow)
+  return openOnly.filter((r) => r.location && !excludeIds.has(r.id))
+}
+
 // Searches around searchCenter, filters to real-distance-within-radius + open + excludeIds,
 // gets every participant's travel time to each survivor in as few Distance Matrix requests
 // as possible, scores on rating + group travel convenience, and caps to one batch's worth.
@@ -76,16 +91,7 @@ function resolveSearchCenter(groupRow, membersWithLocation) {
 // Google cost per search, and nothing else uses the flag.
 async function searchAndScoreCandidates({ cuisineName, searchCenter, radiusMiles, excludeIds, origins, travelMode }) {
   const rawResults = await searchRestaurantsByCuisine(cuisineName, searchCenter, radiusMiles)
-
-  const withDistance = rawResults.map((r) => ({
-    ...r,
-    distanceMiles: r.location ? milesBetween(searchCenter, r.location) : null,
-  }))
-  // locationBias only *biases* Google's search, it doesn't strictly filter — enforce the
-  // chosen radius for real, same as solo mode does.
-  const withinRadius = withDistance.filter((r) => r.distanceMiles == null || r.distanceMiles <= radiusMiles)
-  const openOnly = withinRadius.filter((r) => !r.openStatus.hoursAvailable || r.openStatus.isOpenNow)
-  const withLocation = openOnly.filter((r) => r.location && !excludeIds.has(r.id))
+  const withLocation = eligibleCandidates(rawResults, searchCenter, radiusMiles, excludeIds)
 
   const [matrix, deliveryFlags] = await Promise.all([
     getGroupTravelTimeMatrix(origins, withLocation.map((r) => r.location), travelMode),
@@ -109,6 +115,46 @@ async function searchAndScoreCandidates({ cuisineName, searchCenter, radiusMiles
   })
 
   return sortByBest(withGroupBestScore(withGroupTimes)).slice(0, MAX_RESULTS_PER_BATCH)
+}
+
+// One tied cuisine's head-to-head preview: a single search (the same one the results screen would run
+// if this cuisine wins, so it is reused then), the 3 best places, and travel times for those 3 only.
+// If travel times can't be had, the places are still shown without them. Returns the row to save.
+export async function computeTiebreakPreview({ cuisineName, groupRow, members, travelMode, radiusMiles, tiedCount }) {
+  const membersWithLocation = members.filter((m) => m.lat != null && m.lng != null)
+  const searchCenter = resolveSearchCenter(groupRow, membersWithLocation)
+  if (!searchCenter) throw new Error("No one's location is available yet.")
+
+  const rawResults = await searchRestaurantsByCuisine(cuisineName, searchCenter, radiusMiles)
+  const candidates = eligibleCandidates(rawResults, searchCenter, radiusMiles, new Set())
+  const top = pickTopRestaurants(candidates)
+
+  const origins = membersWithLocation.length > 0 ? membersWithLocation : [searchCenter]
+  let shown = top
+  try {
+    const matrix = await getGroupTravelTimeMatrix(origins, top.map((r) => r.location), travelMode)
+    shown = top.map((restaurant, destIndex) => {
+      const times = matrix.map((row) => row[destIndex]).filter((v) => v != null)
+      const minMinutes = times.length ? Math.min(...times) : null
+      const maxMinutes = times.length ? Math.max(...times) : null
+      return { ...restaurant, minMinutes, maxMinutes, durationText: formatGroupTravelLabel(minMinutes, maxMinutes) }
+    })
+  } catch (err) {
+    console.warn('Travel times for the head-to-head are missing:', err.message)
+  }
+
+  // The stored copy drops fields the cards don't use, to keep each preview small.
+  const restaurants = shown.map(({ bestScore: _bestScore, distanceMiles: _distanceMiles, ...rest }) => rest)
+  return {
+    cuisine_name: cuisineName,
+    status: 'ok',
+    tied_count: tiedCount,
+    search_center: roundPoint(searchCenter),
+    radius_miles: radiusMiles,
+    travel_mode: travelMode,
+    summary: summariseCandidates(candidates, shown, rawResults.length),
+    restaurants,
+  }
 }
 
 // The core of the group-location feature: turns "these members, this cuisine, this search

@@ -72,9 +72,45 @@ is left, the group is deleted.
 - [ ] Only one person likes moods (a 3-person group): you still get a step 2.
 - [ ] Moods liked in step 1 don't count towards the result: pass every cuisine in step 2 and the
       result is "Nothing got a yes."
-- [ ] A rematch after a draw still works and doesn't say "Step 2 of 2".
 - [ ] A closes the app between steps (after everyone finishes step 1): B becomes host and step 2 still starts.
 - [ ] A is the host and reloads the browser tab during step 1: step 2 still starts for everyone.
+
+**Restaurant head-to-head after a draw** (needs `20261126000003_restaurant_tiebreak.sql` applied on dev; uses Google)
+- [ ] A and B like different cuisines in step 2: both see "It's a draw." with one card per tied cuisine and
+      "0 of 2 have voted". There is no "Start a rematch round".
+- [ ] Each card has a summary line like "6 open nearby · £–££ · closest 8 min walk", a small map with
+      the midpoint, and 3 restaurants with name, rating, price (£), travel time and whether it's open.
+- [ ] Maps load as each card scrolls into view (Network tab: `maps/api/js` once per window, not per card).
+- [ ] Tap a card's map: the full map and list open, and close again.
+- [ ] A votes: A sees "You voted for X. 1 of 2 have voted." and B sees "1 of 2 have voted". Nobody sees totals
+      or who voted for what. A's other buttons are disabled.
+- [ ] Only the host has "Skip and decide now".
+- [ ] A and B vote for the same cuisine: both see "{cuisine} it is." and its restaurants.
+      In the Network tab there is no second Places search for the winner (it reuses the preview's search).
+- [ ] A and B vote for different cuisines: "It's a tie." with the host's pick and "Just pick for us".
+- [ ] Three people, two vote the same: it wins without waiting for a tie screen.
+- [ ] A voter closes their window before voting: the others' vote still finishes.
+- [ ] Five or more cuisines tied (everyone likes the same five cards): 4 cards, with "5 cuisines tied.
+      Showing 4, picked at random." on every window, and the same 4 for everyone.
+- [ ] Google blocked (DevTools > block `places.googleapis.com`): cards say "Couldn't load restaurants for this one.
+      You can still vote." and voting still works.
+- [ ] Cloud Console > Billing: the draw made at most 1 Places search per tied cuisine, and Distance
+      Matrix elements = 3 restaurants x people per cuisine.
+
+**Craving and Not tonight, and deck settings** (needs `20261220000001_craving_and_veto.sql` applied on dev; no Google needed)
+- [ ] Step 1 (moods) has only the tick and cross. Step 2 (cuisines) also has "Craving" and "Not tonight" under them.
+- [ ] A taps Craving on Thai, B says Yes to Japanese: Thai wins ("Thai it is.") instead of a draw.
+- [ ] After one Craving, the Craving button says "Craving used" and is greyed out (one per person per round). A Craving is worth 1½ yeses: it beats one yes, loses to two.
+- [ ] The cuisine with the most yeses wins even if it isn't more than half the group; only an exact tie is a draw.
+- [ ] The winner's screen lists the other cuisines that got yeses under "Also in the running", best first.
+- [ ] A and B say Yes to Thai, C taps Not tonight on Thai, B says Yes to Japanese: Japanese wins.
+- [ ] Every cuisine anyone liked got a Not tonight: a winner is still picked (the one with the fewest vetoes, then most yeses).
+- [ ] A Craving also counts as "said yes" in the "N others said yes" tease on that card for the others.
+- [ ] Settings (gear, host only) shows Moods and Cuisines. Switch off "Spicy & bold" and start: step 1 has five moods.
+- [ ] You can't switch off so many that fewer than 3 moods (or 5 cuisines) remain: the last ones are greyed out.
+- [ ] Switch off three cuisines (open "Choose cuisines"), then play a full round a couple of times: none of them ever appears in step 2.
+- [ ] Switch everything back on ("Switch all cuisines on"): the round is the same as before.
+- [ ] Solo mode's settings are unchanged (no Moods or Cuisines sections).
 
 **Only cuisines with places nearby** (uses Google; needs the Places API (New) quota available)
 - [ ] Both windows allow location. In DevTools > Network, filter `searchText`: the host's window sends about 32
@@ -97,11 +133,10 @@ is left, the group is deleted.
 - [ ] A: Change the radius, then the travel mode. B's list updates, and neither window goes back to
       the swipe screen.
 - [ ] A likes exactly one item and B likes nothing: that item wins straight away, with no draw.
-- [ ] A and B each like a different item: it's a draw, and the host gets the tie-break options.
-- [ ] Tie round, if you get one (vote differently on purpose): the host's choice reaches both windows.
+- [ ] A and B each like a different item: it's a draw, and both windows show the head-to-head (see below).
 - [ ] Click Yes and No as fast as you can. Each click moves on at most one card, and the card never
       gets stuck.
-- [ ] After a tie, B taps a runner-up and sees restaurants with a single travel time.
+- [ ] After the host picks, B taps a runner-up under "also in the running" and sees restaurants with a single travel time.
 - [ ] Both click Play again. A clicks Start swiping, and B moves to the deck. B must not move to the
       deck before that.
 

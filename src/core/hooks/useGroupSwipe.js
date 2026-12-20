@@ -3,9 +3,9 @@ import { moods } from '../../data/moods'
 import { centroidOf } from '../../lib/distance'
 import { CARD_TYPES, resolveDeckItems } from '../../lib/deck'
 import { DEFAULT_RADIUS_MILES, fetchGroup, fetchGroupMembers, fetchLobbyLocations, startCuisineStage, updateMemberLocation } from '../../lib/groups'
-import { buildCuisineDeck, chooseKeptMoods, getStep2Size, resolveMoodItems } from '../../lib/moodDeck'
+import { buildCuisineDeck, chooseKeptMoods, getOffCuisines, getStep2Size, resolveMoodItems } from '../../lib/moodDeck'
 import { getNearbyChecker, peekNearbyChecker } from '../../lib/nearbyCuisines'
-import { fetchGroupSwipes, recordSwipe } from '../../lib/swipes'
+import { fetchGroupSwipes, REACTIONS, recordSwipe } from '../../lib/swipes'
 import { getCurrentPosition } from '../../lib/geolocation'
 import { supabase } from '../../lib/supabase'
 
@@ -45,6 +45,8 @@ export function useGroupSwipe({ group, memberId, isHost, onAllFinished }) {
   // { [cuisine_name]: Set(member_id) } — who's already said yes to each cuisine, purely for
   // the "N others already said yum!" tease while swiping (see teaseText below).
   const [likesByCuisine, setLikesByCuisine] = useState({})
+  // Each person gets one Craving per round.
+  const [cravingUsed, setCravingUsed] = useState(false)
 
   useEffect(() => {
     let cancelled = false
@@ -91,6 +93,7 @@ export function useGroupSwipe({ group, memberId, isHost, onAllFinished }) {
           setIndex(0)
           setSwipesByMember({})
           setLikesByCuisine({})
+          setCravingUsed(false)
           allFinishedRef.current = false
           buildingRef.current = false
           setRoundKey((k) => k + 1)
@@ -144,6 +147,7 @@ export function useGroupSwipe({ group, memberId, isHost, onAllFinished }) {
         }
         setSwipesByMember(tally)
         setLikesByCuisine(likes)
+        setCravingUsed(rows.some((row) => row.member_id === memberId && row.reaction === REACTIONS.CRAVING))
       } catch (err) {
         console.error('Could not load existing swipes:', err)
       }
@@ -254,6 +258,7 @@ export function useGroupSwipe({ group, memberId, isHost, onAllFinished }) {
           others,
           mixed,
           size: getStep2Size(),
+          offCuisines: getOffCuisines(),
           qualifies: checker?.usable ? (cuisine) => checker.qualifies(cuisine) : null,
         })
         await startCuisineStage(group.id, {
@@ -294,10 +299,16 @@ export function useGroupSwipe({ group, memberId, isHost, onAllFinished }) {
     return count === 0 ? null : count
   }, [isFinished, deck, index, likesByCuisine, memberId])
 
-  function handleSwipe(direction, swipedItem) {
+  // `reaction` is 'craving' (a strong yes) or 'not_tonight' (a veto) from the extra buttons, otherwise null.
+  function handleSwipe(direction, swipedItem, reaction = null) {
     const item = swipedItem ?? deck[index]
     setIndex((prev) => prev + 1)
-    recordSwipe(group.id, memberId, item.name, direction === 'right').catch((err) => {
+    let known = Object.values(REACTIONS).includes(reaction) ? reaction : null
+    if (known === REACTIONS.CRAVING) {
+      if (cravingUsed) known = null // only one per round; this one is just a yes
+      else setCravingUsed(true)
+    }
+    recordSwipe(group.id, memberId, item.name, direction === 'right', known).catch((err) => {
       console.error('Could not save swipe:', err)
       // Swiping continues locally either way — a dropped save just means this one
       // item won't count toward the group tally or, later, the final results.
@@ -322,6 +333,9 @@ export function useGroupSwipe({ group, memberId, isHost, onAllFinished }) {
     hasVotedOnCurrent,
     finishedCount,
     teaseCount,
+    // Step 1's moods are plain yes or no. Cuisines (step 2, or a single deck) can also be Craving or Not tonight.
+    reactionsEnabled: stage !== 'moods',
+    cravingAvailable: !cravingUsed,
     isRematch,
     // 1 or 2 while a group round has two steps (not in a rematch), otherwise null.
     step: isRematch ? null : stage === 'moods' ? 1 : stage === 'cuisines' ? 2 : null,

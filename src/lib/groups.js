@@ -2,6 +2,7 @@ import { ensureSession, getAccessToken, supabase } from './supabase'
 import { clearGroupTally } from './groupTallies'
 import { clearGroupSwipes } from './swipes'
 import { clearGroupRestaurantResults } from './groupRestaurantResults'
+import { clearTiebreak } from './tiebreakData'
 import { roundPoint } from './distance'
 
 export const DEFAULT_RADIUS_MILES = 5
@@ -83,6 +84,7 @@ export async function startSwipeSession(groupId, { cardType, deckItemNames, trav
   await clearGroupTally(groupId)
   await clearGroupSwipes(groupId)
   await clearGroupRestaurantResults(groupId)
+  await clearTiebreak(groupId)
   const { error } = await supabase
     .from('groups')
     .update({
@@ -127,26 +129,6 @@ export async function resetGroupRound(groupId) {
   if (error) throw error
 }
 
-// Same as startSwipeSession, but for the single "break the tie" round offered after a
-// draw — deckItemNames here is just the tied candidates. Marking is_rematch means that if
-// *this* round also fails to produce a majority, GroupResultsScreen won't offer another one.
-export async function startRematchSession(groupId, { cardType, deckItemNames }) {
-  await clearGroupTally(groupId)
-  await clearGroupSwipes(groupId)
-  await clearGroupRestaurantResults(groupId)
-  const { error } = await supabase
-    .from('groups')
-    .update({
-      started_at: new Date().toISOString(),
-      card_type: cardType,
-      deck_items: deckItemNames,
-      is_rematch: true,
-      round_started: true,
-    })
-    .eq('id', groupId)
-  if (error) throw error
-}
-
 // Step 2 of a round: the host's app has counted the mood votes and picked the cuisines. Mood votes
 // are cleared with the rest (only step 2's votes are ever counted), and bumping started_at is what
 // tells everyone's swipe screen to load the new deck, the same way a rematch does.
@@ -154,6 +136,7 @@ export async function startCuisineStage(groupId, { deckItemNames, keptMoods, nea
   await clearGroupTally(groupId)
   await clearGroupSwipes(groupId)
   await clearGroupRestaurantResults(groupId)
+  await clearTiebreak(groupId)
   const { error } = await supabase
     .from('groups')
     .update({

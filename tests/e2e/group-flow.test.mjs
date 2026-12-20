@@ -1,5 +1,6 @@
-// Core group flow: create, join, swipe (moods, then cuisines), draw, sudden death (rematch), tiebreak,
-// "Just pick for us" and the result. Run with:  npm run test:e2e   (see CLAUDE.md)
+// Core group flow: create, join, swipe (moods, then cuisines), and the result (a winner, or nothing
+// liked). Draws and their head-to-head vote are in head-to-head.test.mjs.
+// Run with:  npm run test:e2e   (see CLAUDE.md)
 import { after, before, describe, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createGroup, headline, joinGroup, launch, lobbyOf, newPerson, requireDevDatabase, startSwiping, swipeAll, swipeStepOne } from './helpers.mjs'
@@ -87,95 +88,6 @@ describe('swiping and results', () => {
       await swipeStepOne(everyone)
       await Promise.all(everyone.map((p) => swipeAll(p, [])))
       for (const p of everyone) await headline(p, 'Nothing got a yes.').waitFor(RESULT)
-    }))
-
-  test('a draw offers the host a rematch; guests just wait', () =>
-    withPeople(async (opened) => {
-      const { host, guests } = await lobbyOf(browser, 'Alex', ['Sam'])
-      const everyone = [host, ...guests]
-      opened.push(...everyone)
-      await startSwiping(host, everyone)
-      await swipeStepOne(everyone)
-      await Promise.all([swipeAll(host, [A]), swipeAll(guests[0], [B])])
-      for (const p of everyone) await headline(p, "It's a draw.").waitFor(RESULT)
-      await host.getByRole('button', { name: 'Start a rematch round' }).waitFor()
-      assert.equal(await guests[0].getByRole('button', { name: 'Start a rematch round' }).count(), 0)
-      await guests[0].getByText(/Waiting for the host/).waitFor()
-    }))
-
-  test('sudden death: the rematch has only the tied cuisines, and a clear winner there ends it', () =>
-    withPeople(async (opened) => {
-      const { host, guests } = await lobbyOf(browser, 'Alex', ['Sam'])
-      const everyone = [host, ...guests]
-      opened.push(...everyone)
-      await startSwiping(host, everyone)
-      await swipeStepOne(everyone)
-      await Promise.all([swipeAll(host, [A]), swipeAll(guests[0], [B])])
-      for (const p of everyone) await headline(p, "It's a draw.").waitFor(RESULT)
-
-      await host.getByRole('button', { name: 'Start a rematch round' }).click()
-      await Promise.all(everyone.map((p) => p.locator('.card-stack .card').first().waitFor({ timeout: 30_000 })))
-      // The rematch deck is just the two tied cuisines.
-      const seen = []
-      for (const p of everyone) {
-        const names = new Set()
-        for (let i = 0; i < 2; i++) {
-          const card = p.locator('.card-stack > .card:not(.card-peek)')
-          const name = await card.locator('h2').textContent()
-          names.add(name)
-          await p.getByRole('button', { name: name === A ? 'Yes' : 'Pass', exact: true }).click()
-          await p.waitForFunction((prev) => document.querySelector('.card-stack > .card:not(.card-peek) h2')?.textContent !== prev, name)
-        }
-        seen.push([...names].sort())
-      }
-      for (const names of seen) assert.deepEqual(names, [A, B].sort())
-      // Everyone liked the same one in the rematch, so it wins.
-      for (const p of everyone) await headline(p, `${A} it is.`).waitFor(RESULT)
-    }))
-
-  test('tied again in the rematch: host gets the tiebreak and "Just pick for us" decides for everyone', () =>
-    withPeople(async (opened) => {
-      const { host, guests } = await lobbyOf(browser, 'Alex', ['Sam'])
-      const everyone = [host, ...guests]
-      opened.push(...everyone)
-      await startSwiping(host, everyone)
-      await swipeStepOne(everyone)
-      await Promise.all([swipeAll(host, [A]), swipeAll(guests[0], [B])])
-      for (const p of everyone) await headline(p, "It's a draw.").waitFor(RESULT)
-
-      await host.getByRole('button', { name: 'Start a rematch round' }).click()
-      await Promise.all(everyone.map((p) => p.locator('.card-stack .card').first().waitFor({ timeout: 30_000 })))
-      await Promise.all([swipeAll(host, [A]), swipeAll(guests[0], [B])])
-
-      for (const p of everyone) await headline(p, "It's a tie.").waitFor(RESULT)
-      await guests[0].getByText(/Waiting for the host/).waitFor()
-      assert.equal(await guests[0].getByRole('button', { name: 'Just pick for us' }).count(), 0)
-
-      await host.getByRole('button', { name: 'Just pick for us' }).click()
-      const winners = []
-      for (const p of everyone) {
-        const h = headline(p, /it is\.$/)
-        await h.waitFor(RESULT)
-        winners.push((await h.textContent()).replace(' it is.', ''))
-      }
-      assert.ok([A, B].includes(winners[0]), `winner should be one of the tied cuisines, got ${winners[0]}`)
-      assert.equal(winners[0], winners[1], 'host and guest must see the same winner')
-    }))
-
-  test('skipping the rematch goes straight to the tiebreak; the host picks one', () =>
-    withPeople(async (opened) => {
-      const { host, guests } = await lobbyOf(browser, 'Alex', ['Sam'])
-      const everyone = [host, ...guests]
-      opened.push(...everyone)
-      await startSwiping(host, everyone)
-      await swipeStepOne(everyone)
-      await Promise.all([swipeAll(host, [A]), swipeAll(guests[0], [B])])
-      for (const p of everyone) await headline(p, "It's a draw.").waitFor(RESULT)
-
-      await host.getByRole('button', { name: 'Skip and decide now' }).click()
-      for (const p of everyone) await headline(p, "It's a tie.").waitFor(RESULT)
-      await host.getByRole('button', { name: B, exact: true }).click()
-      for (const p of everyone) await headline(p, `${B} it is.`).waitFor(RESULT)
     }))
 
   test('three people: the most-liked cuisine wins without a draw', () =>

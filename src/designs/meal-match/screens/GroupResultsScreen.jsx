@@ -1,6 +1,6 @@
 import { GroupRestaurantsContainer, ResultContainer } from '../../../core/containers'
 import TieBreakScreen from './TieBreakScreen'
-import DrawScreen from './DrawScreen'
+import HeadToHead from './HeadToHead'
 import { ResultsLoading } from './Loading'
 
 // What everyone sees after swiping. `phase` and the handlers come from core/hooks/useGroupResult.
@@ -13,13 +13,13 @@ function GroupResultsScreen({
   resolvedItems,
   winnerItem,
   winnerAnswers,
+  winnerItems,
   deciding,
   decideError,
-  rematching,
   rematchError,
+  headToHead,
   handleDecide,
   handlePickRandom,
-  handleBreakTie,
   handleSkipRematch,
   handleBackHome,
 }) {
@@ -36,7 +36,7 @@ function GroupResultsScreen({
   if (phase === 'winner') {
     return (
       <ResultContainer
-        cuisines={resolvedItems}
+        cuisines={winnerItems ?? resolvedItems}
         answers={winnerAnswers}
         predeterminedWinner={winnerItem}
         onRestart={handleBackHome}
@@ -54,17 +54,11 @@ function GroupResultsScreen({
     )
   }
 
-  // No majority: the host can play the one rematch round, or skip to picking.
+  // A draw: everyone sees the tied cuisines with real restaurants and votes for one.
   if (phase === 'draw') {
     return (
       <div className="results">
-        <DrawScreen
-          cuisines={resolvedItems}
-          interactive={isHost}
-          breaking={rematching}
-          onBreakTie={handleBreakTie}
-          onSkip={handleSkipRematch}
-        />
+        <HeadToHead {...headToHead} isHost={isHost} onSkip={handleSkipRematch} />
         {rematchError && <p className="form-error">{rematchError}</p>}
       </div>
     )

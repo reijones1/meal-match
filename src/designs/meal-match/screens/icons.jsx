@@ -1,7 +1,9 @@
 import {
   ArrowRight,
+  Ban,
   Check,
   Clock,
+  Heart,
   MapPin,
   Maximize2,
   Moon,
@@ -31,3 +33,5 @@ export const MoonIcon = ({ size = 20, ...props }) => <Moon size={size} {...DEFAU
 export const CheckIcon = ({ size = 24, ...props }) => <Check size={size} {...DEFAULTS} {...props} />
 export const ArrowRightIcon = ({ size = 20, ...props }) => <ArrowRight size={size} {...DEFAULTS} {...props} />
 export const ShuffleIcon = ({ size = 20, ...props }) => <Shuffle size={size} {...DEFAULTS} {...props} />
+export const HeartIcon = ({ size = 20, ...props }) => <Heart size={size} {...DEFAULTS} {...props} />
+export const BanIcon = ({ size = 20, ...props }) => <Ban size={size} {...DEFAULTS} {...props} />

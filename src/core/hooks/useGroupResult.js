@@ -1,10 +1,23 @@
 import { useEffect, useRef, useState } from 'react'
 import { CARD_TYPES, resolveDeckItems } from '../../lib/deck'
-import { fetchGroup, fetchGroupMembers, leaveGroup, startRematchSession } from '../../lib/groups'
+import { DEFAULT_RADIUS_MILES, fetchGroup, fetchGroupMembers, fetchGroupMembersWithLocations, leaveGroup } from '../../lib/groups'
 import { fetchGroupSwipes } from '../../lib/swipes'
 import { recordSessionResult } from '../../lib/sessionResults'
-import { computeMajorityResult, createGroupTally, fetchGroupTally, resolveGroupTally, skipRematch } from '../../lib/groupTallies'
+import {
+  computeMajorityResult,
+  createGroupTally,
+  fetchGroupTally,
+  narrowCandidates,
+  narrowTally,
+  rankCuisines,
+  resolveGroupTally,
+  skipRematch,
+} from '../../lib/groupTallies'
+import { computeTiebreakPreview } from '../../lib/groupRestaurantResults'
+import { chooseTiedToShow, MAX_TIED_CUISINES, tallyVotes } from '../../lib/tiebreak'
+import { fetchTiebreakPreviews, fetchTiebreakVotes, recordTiebreakVote, saveTiebreakPreview } from '../../lib/tiebreakData'
 import { supabase } from '../../lib/supabase'
+import { useDesign } from '../designContext'
 
 export function useGroupResult({ group, memberId, isHost, onLeave, onStart }) {
   // The shared record every screen renders from — never derived locally except by
@@ -12,13 +25,28 @@ export function useGroupResult({ group, memberId, isHost, onLeave, onStart }) {
   const [tally, setTally] = useState(null)
   const [groupRow, setGroupRow] = useState(null)
   const [resolvedItems, setResolvedItems] = useState(null)
-  const [totalMembers, setTotalMembers] = useState(null)
+  const [memberIds, setMemberIds] = useState(null)
+  const totalMembers = memberIds ? memberIds.length : null
   const [loading, setLoading] = useState(true)
   const [deciding, setDeciding] = useState(false)
   const [decideError, setDecideError] = useState('')
-  const [rematching, setRematching] = useState(false)
-  const [rematchError, setRematchError] = useState('')
+  const [skipError, setSkipError] = useState('')
   const hostComputedRef = useRef(false)
+
+  // The restaurant head-to-head after a draw: a preview of each tied cuisine's restaurants (written
+  // by the host's app), and everyone's vote. Only designs with a HeadToHead screen get it; others
+  // just offer the host's pick, so no searches are paid for there.
+  const supportsHeadToHead = Boolean(useDesign().screens.HeadToHead)
+  const [previews, setPreviews] = useState([])
+  const [votes, setVotes] = useState([])
+  const [previewError, setPreviewError] = useState('')
+  const [previewAttempt, setPreviewAttempt] = useState(0)
+  const [voting, setVoting] = useState(false)
+  const [voteError, setVoteError] = useState('')
+  const previewingRef = useRef(false)
+  const resolvingRef = useRef(false)
+  const tiedCountRef = useRef(null)
+  const savedPreviewsRef = useRef(new Set()) // cuisines this browser has already saved a preview for
   const startedAtRef = useRef(undefined)
 
   const cardType = groupRow?.card_type || CARD_TYPES.CUISINES
@@ -48,8 +76,22 @@ export function useGroupResult({ group, memberId, isHost, onLeave, onStart }) {
   // how big the group actually is.
   useEffect(() => {
     fetchGroupMembers(group.id)
-      .then((members) => setTotalMembers(members.length))
+      .then((members) => setMemberIds(members.map((m) => m.id)))
       .catch((err) => console.error('Could not load group members:', err))
+  }, [group.id])
+
+  // Someone who leaves mid-vote drops out of the count (DELETE events can't be filtered by
+  // group, so this checks the id against who's in this group).
+  useEffect(() => {
+    const channel = supabase
+      .channel(`results_members_${group.id}`)
+      .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'group_members' }, (payload) => {
+        setMemberIds((prev) => (prev && prev.includes(payload.old.id) ? prev.filter((id) => id !== payload.old.id) : prev))
+      })
+      .subscribe()
+    return () => {
+      supabase.removeChannel(channel)
+    }
   }, [group.id])
 
   // Every screen transition (swiping done -> draw/tie-break -> final winner) comes from
@@ -165,27 +207,15 @@ export function useGroupResult({ group, memberId, isHost, onLeave, onStart }) {
     }
   }
 
-  async function handleBreakTie() {
-    setRematching(true)
-    setRematchError('')
-    try {
-      await startRematchSession(group.id, { cardType, deckItemNames: tally.candidate_cuisines })
-      // Everyone else moves on once the `groups` UPDATE broadcasts; do it immediately
-      // for the clicker too rather than waiting on our own round-trip.
-      onStart(memberId)
-    } catch (err) {
-      setRematchError(err.message || 'Could not start the rematch. Please try again.')
-      setRematching(false)
-    }
-  }
-
+  // "Skip and decide now": no head-to-head vote, straight to the host choosing. (Designs without a
+  // head-to-head screen still call this handleBreakTie, from their old "start a rematch" button.)
   async function handleSkipRematch() {
-    setRematchError('')
+    setSkipError('')
     try {
       const row = await skipRematch(group.id)
       setTally(row)
     } catch (err) {
-      setRematchError(err.message || 'Could not skip the rematch. Please try again.')
+      setSkipError(err.message || 'Could not skip. Please try again.')
     }
   }
 
@@ -199,6 +229,149 @@ export function useGroupResult({ group, memberId, isHost, onLeave, onStart }) {
     }
   }
 
+  // ---- Restaurant head-to-head (a draw) ----
+
+  const candidates = tally?.candidate_cuisines ?? []
+  const inDraw = Boolean(tally && groupRow && !tally.winning_cuisine && candidates.length > 1 && !groupRow.is_rematch && !tally.skip_rematch)
+
+  // Previews and votes: catch up on what's already there, then listen.
+  useEffect(() => {
+    if (!supportsHeadToHead || !tally) return undefined
+    let cancelled = false
+    // Fetched once now and again when the live channel is confirmed: anything saved between the
+    // first fetch and the subscription starting would otherwise never arrive (a missed vote would
+    // leave the host waiting for it for good).
+    function load() {
+      Promise.all([fetchTiebreakPreviews(group.id), fetchTiebreakVotes(group.id)])
+        .then(([previewRows, voteRows]) => {
+          if (cancelled) return
+          setPreviews((prev) => [...prev.filter((p) => !previewRows.some((r) => r.cuisine_name === p.cuisine_name)), ...previewRows])
+          setVotes((prev) => [...prev.filter((v) => !voteRows.some((r) => r.member_id === v.member_id)), ...voteRows])
+        })
+        .catch((err) => console.error('Could not load the head-to-head:', err))
+    }
+    load()
+
+    const upsertPreview = (row) => setPreviews((prev) => [...prev.filter((p) => p.cuisine_name !== row.cuisine_name), row])
+    const channel = supabase
+      .channel(`tiebreak_${group.id}`)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'tiebreak_previews', filter: `group_id=eq.${group.id}` }, (payload) => upsertPreview(payload.new))
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'tiebreak_previews', filter: `group_id=eq.${group.id}` }, (payload) => upsertPreview(payload.new))
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'tiebreak_votes', filter: `group_id=eq.${group.id}` }, (payload) =>
+        setVotes((prev) => (prev.some((v) => v.member_id === payload.new.member_id) ? prev : [...prev, payload.new])),
+      )
+      .subscribe((status) => {
+        if (status === 'SUBSCRIBED') load()
+      })
+    return () => {
+      cancelled = true
+      supabase.removeChannel(channel)
+    }
+    // Only needs to start once the tally exists; later changes arrive through the channel.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [group.id, supportsHeadToHead, Boolean(tally)])
+
+  // Host only: more than 4 tied means only 4, chosen at random, go forward; then one search per
+  // tied cuisine, saved for everyone. A search that fails is saved as an empty preview so the
+  // cuisine can still be voted for.
+  useEffect(() => {
+    if (!isHost || !supportsHeadToHead || !inDraw || previewingRef.current) return
+    const missing = candidates.filter((name) => !savedPreviewsRef.current.has(name) && !previews.some((p) => p.cuisine_name === name))
+    if (missing.length === 0) return
+    previewingRef.current = true
+
+    async function run() {
+      try {
+        let names = candidates
+        if (names.length > MAX_TIED_CUISINES) {
+          const { shown, totalTied } = chooseTiedToShow(names)
+          tiedCountRef.current = totalTied
+          const row = await narrowCandidates(group.id, shown)
+          setTally(row)
+          names = shown
+        }
+        const tiedCount = tiedCountRef.current ?? names.length
+        const members = await fetchGroupMembersWithLocations(group.id)
+        const todo = names.filter((name) => !savedPreviewsRef.current.has(name) && !previews.some((p) => p.cuisine_name === name))
+        await Promise.all(
+          todo.map(async (cuisineName) => {
+            let preview
+            try {
+              preview = await computeTiebreakPreview({
+                cuisineName,
+                groupRow,
+                members,
+                travelMode: groupRow.travel_mode ?? 'WALKING',
+                radiusMiles: groupRow.radius_miles ?? DEFAULT_RADIUS_MILES,
+                tiedCount,
+              })
+            } catch (err) {
+              console.warn(`No restaurant preview for ${cuisineName}:`, err.message)
+              preview = { cuisine_name: cuisineName, status: 'error', tied_count: tiedCount }
+            }
+            await saveTiebreakPreview(group.id, preview)
+            savedPreviewsRef.current.add(cuisineName)
+          }),
+        )
+        setPreviewError('')
+      } catch (err) {
+        console.error('Could not set up the head-to-head:', err)
+        setPreviewError(err.message || 'Could not load the restaurants. Please try again.')
+      } finally {
+        previewingRef.current = false
+      }
+    }
+    run()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isHost, supportsHeadToHead, inDraw, candidates.join('|'), previews.length, previewAttempt])
+
+  const voteTally = tallyVotes(votes, memberIds ?? [])
+  const myVote = votes.find((v) => v.member_id === memberId)?.cuisine_name ?? null
+  const previewsReady = candidates.length > 0 && candidates.every((name) => previews.some((p) => p.cuisine_name === name))
+
+  // Host only: once everyone still here has voted, a clear leader wins; a tie goes to the host's pick
+  // among the cuisines that tied on votes.
+  useEffect(() => {
+    if (!isHost || !supportsHeadToHead || !inDraw || !previewsReady || !voteTally.allVoted || resolvingRef.current) return
+    resolvingRef.current = true
+    async function resolve() {
+      try {
+        const leaders = voteTally.leaders.filter((name) => candidates.includes(name))
+        if (leaders.length === 1) {
+          const row = await resolveGroupTally(group.id, leaders[0])
+          setTally(row)
+          await recordSessionResult(group.id, leaders[0])
+        } else {
+          setTally(await narrowTally(group.id, leaders.length > 1 ? leaders : candidates))
+        }
+      } catch (err) {
+        console.error('Could not settle the vote:', err)
+        resolvingRef.current = false
+      }
+    }
+    resolve()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isHost, supportsHeadToHead, inDraw, previewsReady, voteTally.allVoted])
+
+  async function handleVote(cuisineName) {
+    if (myVote || voting) return
+    setVoting(true)
+    setVoteError('')
+    try {
+      await recordTiebreakVote(group.id, memberId, cuisineName)
+      setVotes((prev) => (prev.some((v) => v.member_id === memberId) ? prev : [...prev, { member_id: memberId, cuisine_name: cuisineName }]))
+    } catch (err) {
+      setVoteError(err.message || 'Could not save your vote. Please try again.')
+    } finally {
+      setVoting(false)
+    }
+  }
+
+  function handleRetryPreviews() {
+    setPreviewError('')
+    setPreviewAttempt((n) => n + 1)
+  }
+
   // Which state the results are in, for the screen to render:
   // loading | none-liked | winner | draw (rematch offered) | tiebreak (host picks).
   const ready = !loading && tally && groupRow && resolvedItems != null
@@ -209,7 +382,7 @@ export function useGroupResult({ group, memberId, isHost, onLeave, onStart }) {
       ? 'none-liked'
       : tally.winning_cuisine
         ? 'winner'
-        : !groupRow.is_rematch && !tally.skip_rematch
+        : !groupRow.is_rematch && !tally.skip_rematch && tally.candidate_cuisines.length > 1
           ? 'draw'
           : 'tiebreak'
 
@@ -219,9 +392,50 @@ export function useGroupResult({ group, memberId, isHost, onLeave, onStart }) {
   const winnerAnswers = {}
   if (resolvedItems) for (const item of resolvedItems) winnerAnswers[item.id] = true
 
+  // Once there's a winner, the other cuisines that got yeses (and weren't vetoed) are listed as
+  // runners-up, best first. Worked out from the votes, which everyone in the group can read.
+  const [winnerItems, setWinnerItems] = useState(null)
+  const winnerName = tally?.winning_cuisine ?? null
+  useEffect(() => {
+    setWinnerItems(null)
+    if (!winnerName || !groupRow) return undefined
+    let cancelled = false
+    async function load() {
+      try {
+        const rows = await fetchGroupSwipes(group.id)
+        const { ranked } = rankCuisines(rows, groupRow.deck_items)
+        const names = [winnerName, ...ranked.filter((name) => name !== winnerName)]
+        const items = await resolveDeckItems(cardType, names)
+        if (!cancelled) setWinnerItems(names.map((name) => items.find((item) => item.name === name)).filter(Boolean))
+      } catch (err) {
+        console.error('Could not work out the runners-up:', err)
+      }
+    }
+    load()
+    return () => {
+      cancelled = true
+    }
+  }, [winnerName, groupRow, cardType, group.id])
+  if (winnerItems) for (const item of winnerItems) winnerAnswers[item.id] = true
+
   // "Just pick for us": the same as the host tapping a random one of the tied cuisines.
   function handlePickRandom() {
     handleDecide(resolvedItems[Math.floor(Math.random() * resolvedItems.length)])
+  }
+
+  const headToHead = {
+    items: [...(resolvedItems ?? [])]
+      .sort((a, b) => a.name.localeCompare(b.name))
+      .map((item) => ({ item, preview: previews.find((p) => p.cuisine_name === item.name) ?? null })),
+    voted: voteTally.voted,
+    total: voteTally.total,
+    myVote,
+    tiedCount: Math.max(candidates.length, ...previews.map((p) => p.tied_count ?? 0)),
+    travelMode: groupRow?.travel_mode ?? 'WALKING',
+    error: previewError || voteError,
+    voting,
+    handleVote,
+    handleRetryPreviews,
   }
 
   return {
@@ -231,13 +445,16 @@ export function useGroupResult({ group, memberId, isHost, onLeave, onStart }) {
     resolvedItems,
     winnerItem,
     winnerAnswers,
+    winnerItems,
     deciding,
     decideError,
-    rematching,
-    rematchError,
+    headToHead,
+    // Designs without a head-to-head screen: "Start a rematch round" now means "decide now".
+    rematching: false,
+    rematchError: skipError,
     handleDecide,
     handlePickRandom,
-    handleBreakTie,
+    handleBreakTie: handleSkipRematch,
     handleSkipRematch,
     handleBackHome,
   }

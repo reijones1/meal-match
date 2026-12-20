@@ -4,7 +4,7 @@ import { fetchGroup, fetchGroupMembers, leaveGroup, startSwipeSession } from '..
 import { fetchGroupSessionResults, recordSessionResult } from '../../lib/sessionResults'
 import { clearGroupTally, createGroupTally } from '../../lib/groupTallies'
 import { buildDeck, CARD_TYPES, GROUP_DEFAULT_SETTINGS, normalizeSettings } from '../../lib/deck'
-import { chooseVisibleMoods, moodCardsFor, rememberStep2Size } from '../../lib/moodDeck'
+import { chooseVisibleMoods, moodCardsFor, rememberOffCuisines, rememberStep2Size } from '../../lib/moodDeck'
 import { peekNearbyChecker } from '../../lib/nearbyCuisines'
 import { useLobbyNearby } from './useLobbyNearby'
 import { supabase } from '../../lib/supabase'
@@ -236,9 +236,13 @@ export function useLobby({ group, memberId, isHost, onLeave, onStart, onQuickRes
         // Step 1 is the six moods (fewer if a mood has too few places nearby). The size setting
         // is for step 2, which the host's app builds once everyone has swiped; remember it.
         rememberStep2Size(deckSettings.deckSize)
+        rememberOffCuisines(deckSettings.offCuisines)
         const checker = peekNearbyChecker(group.id)
         if (checker) await Promise.race([checker.ready, new Promise((resolve) => setTimeout(resolve, CHECK_WAIT_MS))])
-        const moodIds = chooseVisibleMoods(checker?.usable ? (id) => checker.qualifyingCount(id) : null)
+        const moodIds = chooseVisibleMoods(checker?.usable ? (id) => checker.qualifyingCount(id) : null, {
+          offMoods: deckSettings.offMoods,
+          offCuisines: deckSettings.offCuisines,
+        })
         await startSwipeSession(group.id, {
           cardType: CARD_TYPES.CUISINES,
           deckItemNames: moodCardsFor(moodIds).map((card) => card.name),

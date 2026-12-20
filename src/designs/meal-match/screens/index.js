@@ -7,6 +7,7 @@ import LobbyMap from './LobbyMap'
 import GroupSwipeScreen from './GroupSwipeScreen'
 import SoloScreen from './Solo'
 import GroupResultsScreen from './GroupResultsScreen'
+import HeadToHead from './HeadToHead'
 import ResultScreen from './ResultScreen'
 import GroupRestaurantResults from './GroupRestaurantResults'
 import RestaurantResults from './RestaurantResults'
@@ -28,6 +29,7 @@ export default {
   GroupSwipe: GroupSwipeScreen,
   Solo: SoloScreen,
   GroupResult: GroupResultsScreen,
+  HeadToHead,
   Result: ResultScreen,
   GroupRestaurants: GroupRestaurantResults,
   SoloRestaurants: RestaurantResults,

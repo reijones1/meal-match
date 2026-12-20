@@ -21,6 +21,8 @@ function GroupSwipeScreen({
   buildError,
   handleRetryStep2,
   isHost,
+  reactionsEnabled,
+  cravingAvailable,
   handleSwipe,
 }) {
   if (deckError) {
@@ -100,9 +102,11 @@ function GroupSwipeScreen({
           {nearbyFiltered && <p className="step-banner-note">Only cuisines with good options near you.</p>}
         </div>
       )}
-      <SwipeDeck deck={deck} index={index} onSwipe={handleSwipe} teaseText={teaseText} topLeft={avatarRow} />
+      <SwipeDeck deck={deck} index={index} onSwipe={handleSwipe} teaseText={teaseText} topLeft={avatarRow} reactions={reactionsEnabled} cravingAvailable={cravingAvailable} />
       <p className="swipe-footer">
-        {step === 1 ? 'Pick the moods you fancy. Next, cuisines to match.' : 'Majority wins. Ties get one rematch round.'}
+        {step === 1
+          ? 'Pick the moods you fancy. Next, cuisines to match.'
+          : 'Most yeses wins. You get one Craving (worth 1½ yeses). Not tonight rules a cuisine out for everyone.'}
       </p>
     </div>
   )

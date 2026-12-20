@@ -2,13 +2,14 @@ import { useRef } from 'react'
 import SwipeCard from '../../../core/components/SwipeCard'
 import CardFace from './CardFace'
 import DeckProgress from './DeckProgress'
-import { CheckIcon, CloseIcon } from './icons'
+import { BanIcon, CheckIcon, CloseIcon, HeartIcon } from './icons'
 
 // Renders the current interactive card plus up to two peeking behind it, so the deck reads
 // as a tangible stack rather than one card popping in after another. Yes/No live here (not
 // inside SwipeCard) since they sit outside the stack itself — they trigger the same fling
 // animation as a drag-release via the ref SwipeCard exposes.
-function SwipeDeck({ deck, index, onSwipe, teaseText, topLeft = null }) {
+// `reactions` (group rounds, cuisine cards): also offer "Craving" (a strong yes) and "Not tonight" (a veto).
+function SwipeDeck({ deck, index, onSwipe, teaseText, topLeft = null, reactions = false, cravingAvailable = true }) {
   const cardRef = useRef(null)
   const current = deck[index]
   const behindOne = deck[index + 1]
@@ -43,6 +44,17 @@ function SwipeDeck({ deck, index, onSwipe, teaseText, topLeft = null }) {
           <CheckIcon size={28} />
         </button>
       </div>
+
+      {reactions && (
+        <div className="reaction-buttons">
+          <button type="button" className="btn-reaction btn-craving" onClick={() => cardRef.current?.swipe('right', 'craving')} disabled={!cravingAvailable}>
+            <HeartIcon size={18} /> {cravingAvailable ? 'Craving' : 'Craving used'}
+          </button>
+          <button type="button" className="btn-reaction btn-not-tonight" onClick={() => cardRef.current?.swipe('left', 'not_tonight')}>
+            <BanIcon size={18} /> Not tonight
+          </button>
+        </div>
+      )}
     </div>
   )
 }

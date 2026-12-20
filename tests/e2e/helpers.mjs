@@ -102,4 +102,20 @@ export async function swipeAll(page, likes) {
   }
 }
 
+// Like swipeAll, but each card can also get "Craving" or "Not tonight". Anything not listed is a Pass.
+export async function swipeWith(page, { yes = [], craving = [], notTonight = [] }) {
+  const buttonFor = (name) =>
+    craving.includes(name) ? 'Craving' : notTonight.includes(name) ? 'Not tonight' : yes.includes(name) ? 'Yes' : 'Pass'
+  for (;;) {
+    const card = page.locator('.card-stack > .card:not(.card-peek)')
+    if (!(await card.count())) return
+    const name = await card.locator('h2').textContent()
+    await page.getByRole('button', { name: buttonFor(name), exact: true }).click()
+    await page.waitForFunction(
+      (previous) => document.querySelector('.card-stack > .card:not(.card-peek) h2')?.textContent !== previous,
+      name,
+    )
+  }
+}
+
 export const headline = (page, text) => page.getByRole('heading', { name: text })

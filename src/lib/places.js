@@ -40,7 +40,24 @@ async function ensureHoursFields(place) {
 
 const MILES_TO_METERS = 1609.34
 
-export async function searchRestaurantsByCuisine(cuisineName, { lat, lng }, radiusMiles) {
+// One search per cuisine, centre and radius is kept for a few minutes in this browser's memory (never
+// stored anywhere else). The host's head-to-head previews search for each tied cuisine; when one
+// wins, the results screen asks for the same search and gets this one back instead of paying again.
+const SEARCH_CACHE_MS = 15 * 60 * 1000
+const searchCache = new Map()
+
+export function searchRestaurantsByCuisine(cuisineName, center, radiusMiles) {
+  const key = `${cuisineName}|${center.lat.toFixed(3)}|${center.lng.toFixed(3)}|${radiusMiles}`
+  const hit = searchCache.get(key)
+  if (hit && Date.now() - hit.at < SEARCH_CACHE_MS) return hit.promise
+  const promise = runSearch(cuisineName, center, radiusMiles)
+  searchCache.set(key, { at: Date.now(), promise })
+  // A failed search must not be remembered, or retrying would just fail again.
+  promise.catch(() => searchCache.delete(key))
+  return promise
+}
+
+async function runSearch(cuisineName, { lat, lng }, radiusMiles) {
   const apiKey = import.meta.env.VITE_GOOGLE_PLACES_API_KEY
   if (!apiKey) {
     throw new Error(

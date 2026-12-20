@@ -7,4 +7,4 @@ import deliveryPainted from './delivery-painted'
 // meta.js (see designs/README.md) and list it here. The switcher sorts by number.
 export const designs = [original, mealMatch, deliveryRiso, deliveryPainted].sort((a, b) => a.number - b.number)
 
-export const DEFAULT_DESIGN_ID = 'meal-match'
+export const DEFAULT_DESIGN_ID = 'delivery-painted' // Meal Match v3

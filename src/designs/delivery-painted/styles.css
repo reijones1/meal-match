@@ -344,6 +344,22 @@
 
 /* ---------- Home ---------- */
 
+/* The start page fits one phone screen, so there is nothing to scroll: the picture takes whatever
+   height is left after the text and buttons, and the buttons sit in the page instead of floating
+   over it (a floating bar covered part of the picture and made scrolling jumpy). */
+.home-screen {
+  gap: var(--space-4);
+}
+
+.home-screen .bottom-bar {
+  position: static;
+  padding-top: var(--space-2);
+}
+
+.home-hero .riso-large {
+  height: clamp(110px, calc(100svh - 570px), 300px);
+}
+
 .home-hero {
   display: flex;
   justify-content: center;
@@ -1693,6 +1709,7 @@ button.cuisine-row {
 }
 
 .mood-art::after {
+  display: none;
   background-size: contain;
   background-position: center 28%;
   -webkit-mask-image: linear-gradient(to bottom, transparent, #000 12%, #000 88%, transparent);
@@ -1728,13 +1745,34 @@ body:has(.mood-screen) {
   background: transparent;
 }
 
-/* A mood's name sits at the bottom of the stage, clear of the food in the painting, on a soft strip. */
-.mood-screen .float-card {
-  justify-content: flex-end;
+/* A mood is a painted card: the painting and the effect sit in the card and move with it, and the
+   name sits at the bottom, clear of the food, on a soft strip. */
+.mood-card {
+  position: relative;
+  flex: 1;
+  width: min(100%, 380px);
+  min-height: 0;
+  border-radius: 24px;
+  overflow: hidden;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.22);
+}
+
+.mood-card-art {
+  position: absolute;
+  inset: 0;
+  background-image: var(--art);
+  background-size: cover;
+  background-position: center 30%;
+}
+
+.mood-card .float-text-mood {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
 }
 
 .float-text-mood {
-  margin-bottom: 12px;
   padding: 12px 24px;
   background: color-mix(in srgb, var(--bg, #fff) 78%, transparent);
   -webkit-backdrop-filter: blur(6px);

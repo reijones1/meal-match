@@ -2,6 +2,9 @@ import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 're
 import { playSwipeSound, vibrateShort } from '../../lib/feedback'
 
 const SWIPE_THRESHOLD = 100
+// A quick flick counts as a swipe even if it is short: pixels per millisecond, and the least distance.
+const FLICK_SPEED = 0.5
+const FLICK_MIN_DISTANCE = 30
 const EXIT_DURATION_MS = 230
 const MAX_ROTATION_DEG = 18
 
@@ -22,12 +25,17 @@ const SwipeCard = forwardRef(function SwipeCard(
   const [springBack, setSpringBack] = useState(false)
   const [exit, setExit] = useState(null) // { direction, x, rotation } | null
   const startX = useRef(0)
+  // The live drag distance and speed. The release reads these, not the `dragX` state, which can be a
+  // frame behind on a fast flick and made the card spring back instead of leaving.
+  const dragXRef = useRef(0)
+  const lastMove = useRef({ x: 0, t: 0, speed: 0 })
   // A ref, not the `exit` state, so a second tap or drag-release landing before React re-renders
   // can't start a second exit. Two exits would record two votes and skip the next card.
   const exitingRef = useRef(false)
   // Set when the exit came from the Craving / Not tonight buttons rather than a plain yes or no.
   const reactionRef = useRef(null)
   const reportedRef = useRef(false)
+  const draggingRef = useRef(false)
   const onSwipeRef = useRef(onSwipe)
   onSwipeRef.current = onSwipe
 
@@ -52,6 +60,7 @@ const SwipeCard = forwardRef(function SwipeCard(
     vibrateShort()
     const flingX = direction === 'right' ? window.innerWidth + 200 : -(window.innerWidth + 200)
     const flingRotation = direction === 'right' ? 32 : -32
+    draggingRef.current = false
     setDragging(false)
     setSpringBack(false)
     // The effect above passes the card's own item, so the vote can't land on a different card.
@@ -62,9 +71,12 @@ const SwipeCard = forwardRef(function SwipeCard(
 
   function handlePointerDown(e) {
     if (exitingRef.current) return
+    draggingRef.current = true
     setDragging(true)
     setSpringBack(false)
     startX.current = e.clientX
+    dragXRef.current = 0
+    lastMove.current = { x: e.clientX, t: performance.now(), speed: 0 }
     try {
       e.currentTarget.setPointerCapture(e.pointerId)
     } catch {
@@ -74,16 +86,25 @@ const SwipeCard = forwardRef(function SwipeCard(
   }
 
   function handlePointerMove(e) {
-    if (!dragging) return
-    setDragX(e.clientX - startX.current)
+    if (!draggingRef.current) return
+    const now = performance.now()
+    const last = lastMove.current
+    const dt = Math.max(now - last.t, 1)
+    // Smooth the speed a little so one jittery event doesn't decide the swipe.
+    lastMove.current = { x: e.clientX, t: now, speed: 0.6 * ((e.clientX - last.x) / dt) + 0.4 * last.speed }
+    dragXRef.current = e.clientX - startX.current
+    setDragX(dragXRef.current)
   }
 
   function finishDrag() {
-    if (!dragging) return
+    if (!draggingRef.current) return
+    draggingRef.current = false
     setDragging(false)
-    if (dragX > SWIPE_THRESHOLD) {
+    const dx = dragXRef.current
+    const { speed } = lastMove.current
+    if (dx > SWIPE_THRESHOLD || (dx > FLICK_MIN_DISTANCE && speed > FLICK_SPEED)) {
       startExit('right')
-    } else if (dragX < -SWIPE_THRESHOLD) {
+    } else if (dx < -SWIPE_THRESHOLD || (dx < -FLICK_MIN_DISTANCE && speed < -FLICK_SPEED)) {
       startExit('left')
     } else {
       setSpringBack(true)
@@ -94,7 +115,8 @@ const SwipeCard = forwardRef(function SwipeCard(
   // The browser can cancel a drag (a system gesture, a lost pointer). Without this the card would
   // be left mid-drag and stop responding properly, so it springs back instead.
   function cancelDrag() {
-    if (!dragging) return
+    if (!draggingRef.current) return
+    draggingRef.current = false
     setDragging(false)
     setSpringBack(true)
     setDragX(0)

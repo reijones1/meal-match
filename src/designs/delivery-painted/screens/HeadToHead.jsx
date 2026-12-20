@@ -45,6 +45,8 @@ function Place({ restaurant }) {
 }
 
 function CuisineCard({ item, preview, travelMode, myVote, voting, onVote, onExpand }) {
+  // The restaurants can be folded away to make a long list of cuisines shorter. Folded, the map isn't loaded either.
+  const [open, setOpen] = useState(true)
   const places = preview?.restaurants ?? []
   const voted = myVote === item.name
   const summary = preview?.status === 'ok' ? formatSummaryLine(preview.summary, travelMode) : ''
@@ -60,13 +62,19 @@ function CuisineCard({ item, preview, travelMode, myVote, voting, onVote, onExpa
       {preview?.status === 'ok' && places.length === 0 && <p className="h2h-summary">No open places found nearby right now.</p>}
       {summary && places.length > 0 && <p className="h2h-summary">{summary}</p>}
 
-      {places.length > 0 && preview.search_center && (
+      {places.length > 0 && (
+        <button type="button" className="h2h-toggle" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
+          {open ? 'Hide restaurants' : `Show restaurants (${places.length})`}
+        </button>
+      )}
+
+      {open && places.length > 0 && preview.search_center && (
         <LazyMap>
           <RestaurantMap variant="preview" userLocation={preview.search_center} restaurants={places} onExpandRequest={onExpand} />
         </LazyMap>
       )}
 
-      {places.length > 0 && (
+      {open && places.length > 0 && (
         <ol className="h2h-places">
           {places.map((r) => (
             <Place key={r.id} restaurant={r} />

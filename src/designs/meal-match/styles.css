@@ -961,6 +961,20 @@
   border-radius: var(--radius-sm);
 }
 
+.h2h-toggle {
+  align-self: flex-start;
+  min-height: 40px;
+  padding: 0 var(--space-3);
+  border: var(--border-width, 1px) solid var(--rule-strong, var(--text-muted));
+  border-radius: var(--radius-chip, var(--radius-sm));
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
 .h2h-places {
   list-style: none;
   margin: 0;

@@ -836,6 +836,61 @@
   }
 }
 
+/* ---------- Lobby map: members as round initials, the midpoint as a label ---------- */
+
+.lobby-map-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.lobby-map {
+  width: 100%;
+  height: 200px;
+  background: var(--map-land);
+  border-radius: var(--radius-button);
+  overflow: hidden;
+}
+
+.lobby-map-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-4);
+  text-align: center;
+  font-size: 15px;
+  color: var(--text-muted);
+}
+
+.member-pin {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-full);
+  background: var(--surface);
+  border: 2px solid var(--action);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.member-pin-self {
+  background: var(--action);
+  color: var(--on-action);
+}
+
+.midpoint-pin {
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-chip);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
 /* ---------- Draw and tie ---------- */
 
 /* Head-to-head after a draw: one card per tied cuisine, with real places and one vote each. */
@@ -883,6 +938,20 @@
 
 .h2h-map-placeholder {
   background: var(--map-land);
+}
+
+.h2h-toggle {
+  align-self: flex-start;
+  min-height: 40px;
+  padding: 0 var(--space-3);
+  border: var(--border-width, 1px) solid var(--rule-strong, var(--text-muted));
+  border-radius: var(--radius-chip, var(--radius-sm));
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
 }
 
 .h2h-places {

@@ -3,6 +3,7 @@ import Chrome, { HelpFallback, RemovedFromGroup } from './Chrome'
 import HomeScreen from './HomeScreen'
 import JoinGroupScreen from './JoinGroupScreen'
 import LobbyScreen from './LobbyScreen'
+import LobbyMap from './LobbyMap'
 import GroupSwipeScreen from './GroupSwipeScreen'
 import SoloScreen from './Solo'
 import GroupResultsScreen from './GroupResultsScreen'
@@ -24,6 +25,7 @@ export default {
   HelpFallback,
   Join: JoinGroupScreen,
   Lobby: LobbyScreen,
+  LobbyMap,
   GroupSwipe: GroupSwipeScreen,
   Solo: SoloScreen,
   GroupResult: GroupResultsScreen,

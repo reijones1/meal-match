@@ -838,6 +838,80 @@
 
 /* ---------- Draw and tie ---------- */
 
+/* Head-to-head after a draw: one card per tied cuisine, with real places and one vote each. */
+.h2h-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.h2h-note {
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+.h2h-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.h2h-card-title {
+  margin: 0;
+  font-size: inherit;
+}
+
+.h2h-card-voted .cuisine-row {
+  outline: 3px solid var(--action);
+  outline-offset: 2px;
+}
+
+.h2h-summary {
+  font-size: 15px;
+  color: var(--text-muted);
+}
+
+.h2h-map .restaurant-map-preview,
+.h2h-map-placeholder {
+  height: 150px;
+  border-radius: var(--radius-button);
+  overflow: hidden;
+}
+
+.h2h-map-placeholder {
+  background: var(--map-land);
+}
+
+.h2h-places {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.h2h-place {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.h2h-place-name {
+  font-weight: 600;
+  font-size: 16px;
+}
+
+.h2h-place-facts,
+.h2h-place-open {
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+
 .tie-break {
   display: flex;
   flex-direction: column;

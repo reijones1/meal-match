@@ -37,6 +37,18 @@ function decorateUserPin(pin) {
   pin.setAttribute('aria-label', 'Search centre')
 }
 
+// Lobby map: each member as a round initial (you are dark); the midpoint as a small label.
+function decorateMemberPin(pin, { name, isSelf }) {
+  pin.className = `member-pin${isSelf ? ' member-pin-self' : ''}`
+  pin.textContent = ([...(name ?? '?').trim()][0] ?? '?').toUpperCase()
+  pin.setAttribute('aria-label', isSelf ? `${name} (you)` : name)
+}
+
+function decorateMidpoint(pin) {
+  pin.className = 'midpoint-pin'
+  pin.textContent = 'Midpoint'
+}
+
 // The draggable search point in "Adjust search area": a dark rounded square.
 function pickerPin(getToken) {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
@@ -46,6 +58,6 @@ function pickerPin(getToken) {
 }
 
 // What the restaurant map needs from this design (see core/components/RestaurantMap.jsx).
-const map = { styles, decoratePin, decorateUserPin, pickerPin, ExpandHint }
+const map = { styles, decoratePin, decorateUserPin, decorateMemberPin, decorateMidpoint, pickerPin, ExpandHint }
 
 export default map

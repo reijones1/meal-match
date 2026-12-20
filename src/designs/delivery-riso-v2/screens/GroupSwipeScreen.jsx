@@ -3,6 +3,8 @@ import { cuisineStyle } from '../../delivery-riso/cuisineThemes'
 import SwipeDeck from './SwipeDeck'
 import SoundToggle from './SoundToggle'
 import CuisineBackdrop from './CuisineBackdrop'
+import MoodBackdrop from './MoodBackdrop'
+import { hasMoodBackdrop } from './moodPictures'
 import { LoadingBar } from './Loading'
 import { GroupTravelModeContainer } from '../../../core/containers'
 
@@ -20,6 +22,7 @@ function GroupSwipeScreen({
   finishedCount,
   teaseCount,
   isRematch,
+  step,
   handleSwipe,
 }) {
   if (deckError) {
@@ -87,9 +90,13 @@ function GroupSwipeScreen({
     )
   }
 
+  // Step 1 swipes moods: paint the whole screen in the mood that is showing.
+  const moodId = step === 1 && hasMoodBackdrop(deck[index]?.id) ? deck[index].id : null
+
   return (
-    <div className="swipe-screen cuisine-screen" style={cuisineStyle(deck[index])}>
+    <div className={`swipe-screen cuisine-screen${moodId ? ' mood-screen' : ''}`} style={cuisineStyle(deck[index])}>
       <CuisineBackdrop />
+      {moodId && <MoodBackdrop moodId={moodId} />}
       <SoundToggle />
       <SwipeDeck
         deck={deck}

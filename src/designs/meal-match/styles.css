@@ -1483,3 +1483,265 @@
   font-size: 14px;
   color: var(--text-muted);
 }
+
+/* ---------- Mood backdrop ---------- */
+/* Step 1 of a group round: the whole screen is painted in the mood on the top card (see
+   screens/MoodBackdrop.jsx). The card's picture area turns into a window onto the painting, the
+   text stays on a solid panel so it is always readable. */
+
+.mood-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background: var(--bg);
+}
+
+.mood-layer {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+
+.mood-layer.is-active {
+  opacity: 1;
+}
+
+/* The whole painting is fitted to the screen so the food is never cropped; a soft, blurred copy of
+   the same painting fills whatever is left over (the top and bottom on a tall phone). */
+.mood-art {
+  position: absolute;
+  inset: -3%;
+  animation: mood-drift 26s ease-in-out infinite alternate;
+}
+
+.mood-art::before,
+.mood-art::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: var(--art);
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+.mood-art::before {
+  background-size: cover;
+  filter: blur(30px);
+  transform: scale(1.15);
+}
+
+.mood-art::after {
+  background-size: contain;
+  background-position: center 28%;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 12%, #000 88%, transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 12%, #000 88%, transparent);
+}
+
+@keyframes mood-drift {
+  from {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+  to {
+    transform: scale(1.05) translate3d(-0.8%, -1%, 0);
+  }
+}
+
+/* Keeps the step label and the footer readable over the painting. */
+.mood-scrim {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(to bottom, color-mix(in srgb, var(--bg) 80%, transparent), transparent 12%),
+    linear-gradient(to top, color-mix(in srgb, var(--bg) 85%, transparent), transparent 22%);
+}
+
+.mood-layer:not(.is-active) .mood-fx span,
+.mood-layer:not(.is-active) .mood-art {
+  animation-play-state: paused;
+}
+
+.swipe-screen-mood .card:not(.card-peek) {
+  background: transparent;
+  box-shadow: none;
+}
+
+.card-photo-area-mood {
+  background: transparent;
+}
+
+.card-photo-area-mood + .card-text {
+  background: var(--surface);
+}
+
+/* The cards waiting behind show only their outline, so they don't cover the painting. */
+.swipe-screen-mood .card-peek {
+  background: transparent;
+  box-shadow: none;
+  border-top-color: transparent;
+}
+
+/* The page colour sits on <body>, which would hide the backdrop (it is painted below the page
+   content); the backdrop has its own fallback colour, so let the page show through while it is up. */
+body:has(.swipe-screen-mood) {
+  background: transparent;
+}
+
+/* ---- Effects. Every piece is a <span> positioned with --x / --y (0 to 100) and timed with --delay,
+   --dur, --size and --drift, which MoodBackdrop sets. They start around the middle of the screen,
+   where the food sits in the painting. ---- */
+
+.mood-fx {
+  position: absolute;
+  inset: 0;
+}
+
+.mood-fx span {
+  position: absolute;
+  left: calc(32% + var(--x) * 0.36%);
+  bottom: 60%;
+  display: block;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+/* Steam and smoke: soft blurred puffs that rise, widen and fade. */
+.mood-fx-steam span,
+.mood-fx-smoke span {
+  width: calc(100px * var(--size));
+  height: calc(160px * var(--size));
+  border-radius: 50%;
+  filter: blur(11px);
+  animation: mood-rise calc(7s * var(--dur)) linear infinite;
+  animation-delay: var(--delay);
+}
+
+.mood-fx-steam span {
+  background: radial-gradient(closest-side, rgba(135, 120, 106, 0.55), rgba(135, 120, 106, 0));
+}
+
+.mood-fx-smoke span {
+  left: calc(26% + var(--x) * 0.48%);
+  background: radial-gradient(closest-side, rgba(70, 62, 58, 0.7), rgba(70, 62, 58, 0));
+}
+
+@keyframes mood-rise {
+  0% {
+    transform: translate3d(0, 0, 0) scale(0.6);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.8;
+  }
+  60% {
+    opacity: 0.45;
+  }
+  100% {
+    transform: translate3d(var(--drift), -30vh, 0) scale(1.6);
+    opacity: 0;
+  }
+}
+
+/* Embers: small glowing sparks that flicker as they climb. */
+.mood-fx-embers span {
+  width: calc(10px * var(--size));
+  height: calc(10px * var(--size));
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff6c2, #ffb020 50%, rgba(255, 120, 0, 0));
+  animation: mood-ember calc(5s * var(--dur)) ease-out infinite;
+  animation-delay: var(--delay);
+}
+
+@keyframes mood-ember {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  40% {
+    opacity: 0.5;
+  }
+  55% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(var(--drift), -50vh, 0) scale(0.3);
+    opacity: 0;
+  }
+}
+
+/* Sparkle: little glints that twinkle where they are, spread over the picture. */
+.mood-fx-sparkle span {
+  bottom: auto;
+  top: calc(12% + var(--y) * 0.7%);
+  left: calc(8% + var(--x) * 0.84%);
+  width: calc(9px * var(--size));
+  height: calc(9px * var(--size));
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff, #ffe38a 50%, rgba(255, 220, 100, 0));
+  animation: mood-twinkle calc(3.5s * var(--dur)) ease-in-out infinite;
+  animation-delay: var(--delay);
+}
+
+@keyframes mood-twinkle {
+  0%,
+  100% {
+    transform: scale(0.3);
+    opacity: 0;
+  }
+  50% {
+    transform: scale(1.6);
+    opacity: 0.95;
+  }
+}
+
+/* Dust: flecks of spice drifting slowly up. */
+.mood-fx-dust span {
+  left: calc(26% + var(--x) * 0.48%);
+  width: calc(5px * var(--size));
+  height: calc(5px * var(--size));
+  border-radius: 50%;
+  background: #d9892b;
+  animation: mood-float calc(12s * var(--dur)) ease-in-out infinite;
+  animation-delay: var(--delay);
+}
+
+.mood-fx-dust span:nth-child(3n) {
+  background: #b5301f;
+}
+
+.mood-fx-dust span:nth-child(4n) {
+  background: #6a7a3a;
+}
+
+@keyframes mood-float {
+  0% {
+    transform: translate3d(0, 0, 0);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: translate3d(var(--drift), -40vh, 0);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mood-fx {
+    display: none;
+  }
+
+  .mood-art {
+    animation: none;
+  }
+
+  .mood-layer {
+    transition: none;
+  }
+}

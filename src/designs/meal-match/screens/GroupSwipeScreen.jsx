@@ -1,5 +1,7 @@
 import { initialOf } from '../../../lib/initials'
 import SwipeDeck from './SwipeDeck'
+import MoodBackdrop from './MoodBackdrop'
+import { hasMoodBackdrop } from './moodPictures'
 import SoundToggle from './SoundToggle'
 import { LoadingBar } from './Loading'
 
@@ -86,8 +88,12 @@ function GroupSwipeScreen({
     )
   }
 
+  // Step 1 swipes moods: paint the whole screen in the mood that is showing.
+  const moodId = step === 1 && hasMoodBackdrop(deck[index]?.id) ? deck[index].id : null
+
   return (
-    <div className="swipe-screen">
+    <div className={`swipe-screen${moodId ? ' swipe-screen-mood' : ''}`}>
+      {moodId && <MoodBackdrop moodId={moodId} />}
       <SoundToggle />
       {stepLabel}
       {step === 2 && index === 0 && (

@@ -112,6 +112,20 @@ const SwipeCard = forwardRef(function SwipeCard(
 
   useEffect(() => () => stopListening.current?.(), [])
 
+  // While a swipe card is on screen the page must not be able to grow sideways. A card dragged or flung
+  // off the edge otherwise makes the page wider, and on a phone that zooms the screen out and drops the
+  // drag, leaving the card stuck half way. (Every design shares this, so it is done here.)
+  useEffect(() => {
+    const els = [document.documentElement, document.body]
+    const before = els.map((el) => el.style.overflowX)
+    els.forEach((el) => {
+      el.style.overflowX = 'clip'
+    })
+    return () => els.forEach((el, i) => {
+      el.style.overflowX = before[i]
+    })
+  }, [])
+
   function handlePointerMove(e) {
     if (!draggingRef.current) return
     const now = performance.now()

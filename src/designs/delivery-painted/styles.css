@@ -344,21 +344,14 @@
 
 /* ---------- Home ---------- */
 
-/* The start page is exactly one screen tall, so there is nothing to scroll: the heading sits at the
-   top, the buttons sit at the bottom, and the picture (with its whole shadow) takes the space
-   between, shrinking to fit rather than being cut off. */
-.app:has(.home-screen) {
-  height: 100svh;
-  min-height: 520px;
-}
-
+/* The picture is its original size; the buttons sit at the bottom of the screen, and the picture's
+   blurred floor shadow has room under it so it never reaches them. */
 body:has(.home-screen) {
   padding-bottom: 0;
 }
 
 .home-screen {
   gap: var(--space-4);
-  min-height: 0;
 }
 
 .home-screen .bottom-bar {
@@ -367,28 +360,18 @@ body:has(.home-screen) {
 }
 
 .home-hero {
-  position: relative;
-  flex: 1;
-  min-height: 0;
+  display: flex;
+  justify-content: center;
+  padding: var(--space-3) 0 32px;
   /* Home is a light screen: dark letter while the image loads, and the light-background
      floor shadow. */
   --c-text: var(--text);
   --c-shadow: rgba(43, 26, 18, 0.3);
 }
 
-/* The picture fills the space the hero has, whatever its height, leaving room underneath for its
-   blurred floor shadow so the shadow never reaches the buttons. */
+/* Full size on any screen tall enough; on a shorter one it shrinks just enough to avoid scrolling. */
 .home-hero .riso-large {
-  position: absolute;
-  top: var(--space-2);
-  bottom: 36px;
-  left: 50%;
-  width: min(320px, 82vw);
-  height: auto;
-  transform: translateX(-50%);
-}
-
-.home-hero .riso {
+  height: clamp(150px, calc(100svh - 450px), 300px);
   grid-template: minmax(0, 1fr) / minmax(0, 1fr);
 }
 

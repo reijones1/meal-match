@@ -1733,6 +1733,15 @@ button.cuisine-row {
   pointer-events: none;
 }
 
+.mood-fx-box {
+  position: absolute;
+  left: calc(var(--ox, 0px) * -1);
+  top: calc(var(--oy, 0px) * -1);
+  width: var(--mo-vw, 100%);
+  height: var(--mo-vh, 100%);
+  pointer-events: none;
+}
+
 .mood-food {
   position: absolute;
   left: calc(var(--mo-left, 0px) + var(--fx) * var(--mo-w, 0px) - var(--ox, 0px));
@@ -1762,6 +1771,13 @@ button.cuisine-row {
    content); let the page show through while a mood is up. */
 body:has(.mood-screen) {
   background: transparent;
+}
+
+/* The food picture is a little wider than the screen at its edges, and flies off the sides when swiped;
+   none of that should make the page scroll sideways or zoom out on a phone. */
+html:has(.mood-screen),
+body:has(.mood-screen) {
+  overflow-x: clip;
 }
 
 /* A mood's name sits at the bottom of the stage, clear of the food in the painting, on a soft strip. */

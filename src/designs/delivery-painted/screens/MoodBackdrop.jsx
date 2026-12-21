@@ -54,11 +54,9 @@ function MoodBackdrop({ moodId }) {
   return (
     <div className="mood-backdrop" aria-hidden="true" ref={ref}>
       {moodIds.map((id) => {
-        const effect = EFFECTS[id]
         return (
           <div key={id} className={`mood-layer${id === moodId ? ' is-active' : ''}`}>
             <div className="mood-art" style={{ '--art': `url(${pictureFor(id)})` }} />
-            {effect && <Effect kind={effect.kind} count={effect.count} />}
           </div>
         )
       })}

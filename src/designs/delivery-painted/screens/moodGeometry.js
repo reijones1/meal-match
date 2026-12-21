@@ -32,6 +32,8 @@ export function useMoodGeometry(ref) {
       if (!el) return
       const { width, height } = el.getBoundingClientRect()
       const r = artRect(width, height)
+      root.style.setProperty('--mo-vw', `${width}px`)
+      root.style.setProperty('--mo-vh', `${height}px`)
       root.style.setProperty('--mo-left', `${r.left}px`)
       root.style.setProperty('--mo-top', `${r.top}px`)
       root.style.setProperty('--mo-w', `${r.w}px`)
@@ -39,6 +41,13 @@ export function useMoodGeometry(ref) {
     }
     apply()
     window.addEventListener('resize', apply)
-    return () => window.removeEventListener('resize', apply)
+    // The screen can settle to its final size after the page first draws (phones especially), without a
+    // window resize, so also watch the backdrop itself.
+    const observer = new ResizeObserver(apply)
+    if (ref.current) observer.observe(ref.current)
+    return () => {
+      window.removeEventListener('resize', apply)
+      observer.disconnect()
+    }
   }, [ref])
 }

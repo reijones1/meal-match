@@ -1,8 +1,9 @@
 import { DELIVERY_ENABLED } from '../../../lib/features'
 
 // "Staying in? Order <cuisine> instead" opens the Delivery tab. Delivery is switched off for
-// now (lib/features.js), so until then it shows as coming soon and does nothing.
+// now (lib/features.js), so until then the link is not shown at all.
 function DeliveryLink({ cuisine, onOpen }) {
+  if (!DELIVERY_ENABLED) return null
   return (
     <button
       type="button"

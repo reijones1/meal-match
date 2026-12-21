@@ -12,6 +12,7 @@ import DirectionsButton from './DirectionsButton'
 import { ResultsLoading } from './Loading'
 import MapHero from './MapHero'
 import DeliveryLink from './DeliveryLink'
+import { DELIVERY_ENABLED } from '../../../lib/features'
 
 function GroupRestaurantResults({
   cuisine,
@@ -63,27 +64,30 @@ function GroupRestaurantResults({
 
   return (
     <>
-      <div className="results-tabbar" role="tablist" aria-label="Results view">
-        {RESULTS_TABS.map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            role="tab"
-            aria-selected={activeTab === tab.id}
-            aria-disabled={tab.comingSoon || undefined}
-            className={`results-tabbar-item${activeTab === tab.id ? ' results-tabbar-item-active' : ''}`}
-            onClick={() => !tab.comingSoon && setActiveTab(tab.id)}
-          >
-            {tab.label}
-            {tab.comingSoon && (
-              <>
-                {' '}
-                <span className="coming-soon">(coming soon)</span>
-              </>
-            )}
-          </button>
-        ))}
-      </div>
+      {/* Restaurants / Delivery tabs: only while delivery is switched on (lib/features.js). */}
+      {DELIVERY_ENABLED && (
+        <div className="results-tabbar" role="tablist" aria-label="Results view">
+          {RESULTS_TABS.map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={activeTab === tab.id}
+              aria-disabled={tab.comingSoon || undefined}
+              className={`results-tabbar-item${activeTab === tab.id ? ' results-tabbar-item-active' : ''}`}
+              onClick={() => !tab.comingSoon && setActiveTab(tab.id)}
+            >
+              {tab.label}
+              {tab.comingSoon && (
+                <>
+                  {' '}
+                  <span className="coming-soon">(coming soon)</span>
+                </>
+              )}
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* Search area and radius are session-wide settings tied to the group's actual
           winner — previewing a runner-up shows that same shared search from a fixed snapshot

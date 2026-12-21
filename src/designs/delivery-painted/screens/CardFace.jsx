@@ -1,13 +1,14 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import RisoImage from './RisoImage'
-import { hasMoodBackdrop, pictureFor } from './moodPictures'
+import { foodFor, hasMoodBackdrop } from './moodPictures'
 
 // What moves when you swipe: the floating image and the cuisine's name, together. No card.
 // A mood has no floating image: the full-screen painting behind it (MoodBackdrop) is its picture.
-// The food in that painting is drawn again here, on the card, so it travels with the name when you
-// swipe, and the background keeps a soft hole where it was (see "Mood backdrop" in styles.css).
+// The painting behind has the food painted out; the food itself is a separate picture drawn here,
+// on the card, so it travels with the name when you swipe (see "Mood backdrop" in styles.css).
 function MoodFace({ cuisine }) {
   const carry = useRef(null)
+  const food = foodFor(cuisine.id)
   const [offset, setOffset] = useState({ x: 0, y: 0 })
 
   // The painting is placed against the screen, so the card needs to know where it sits on screen.
@@ -35,10 +36,22 @@ function MoodFace({ cuisine }) {
   return (
     <>
       <div className="mood-carry" ref={carry} aria-hidden="true">
-        <div
-          className="mood-sharp mood-sharp-food"
-          style={{ '--art': `url(${pictureFor(cuisine.id)})`, '--ox': `${offset.x}px`, '--oy': `${offset.y}px` }}
-        />
+        {food && (
+          <img
+            className="mood-food"
+            src={food.url}
+            alt=""
+            draggable={false}
+            style={{
+              '--fx': food.box.x,
+              '--fy': food.box.y,
+              '--fw': food.box.w,
+              '--fh': food.box.h,
+              '--ox': `${offset.x}px`,
+              '--oy': `${offset.y}px`,
+            }}
+          />
+        )}
       </div>
       <div className="float-text float-text-mood">
         <h2>{cuisine.name}</h2>

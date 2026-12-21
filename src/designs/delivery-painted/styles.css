@@ -344,11 +344,21 @@
 
 /* ---------- Home ---------- */
 
-/* The start page fits one phone screen, so there is nothing to scroll: the picture takes whatever
-   height is left after the text and buttons, and the buttons sit in the page instead of floating
-   over it (a floating bar covered part of the picture and made scrolling jumpy). */
+/* The start page is exactly one screen tall, so there is nothing to scroll: the heading sits at the
+   top, the buttons sit at the bottom, and the picture (with its whole shadow) takes the space
+   between, shrinking to fit rather than being cut off. */
+.app:has(.home-screen) {
+  height: 100svh;
+  min-height: 520px;
+}
+
+body:has(.home-screen) {
+  padding-bottom: 0;
+}
+
 .home-screen {
   gap: var(--space-4);
+  min-height: 0;
 }
 
 .home-screen .bottom-bar {
@@ -356,24 +366,30 @@
   padding-top: var(--space-2);
 }
 
-.home-hero .riso-large {
-  height: clamp(100px, calc(100svh - 610px), 300px);
-}
-
-/* Room under the picture for its blurred floor shadow, so it never reaches the buttons. */
-.home-screen .home-hero {
-  padding-bottom: 40px;
-  overflow: visible;
-}
-
 .home-hero {
-  display: flex;
-  justify-content: center;
-  padding: var(--space-4) 0;
+  position: relative;
+  flex: 1;
+  min-height: 0;
   /* Home is a light screen: dark letter while the image loads, and the light-background
      floor shadow. */
   --c-text: var(--text);
   --c-shadow: rgba(43, 26, 18, 0.3);
+}
+
+/* The picture fills the space the hero has, whatever its height, leaving room underneath for its
+   blurred floor shadow so the shadow never reaches the buttons. */
+.home-hero .riso-large {
+  position: absolute;
+  top: var(--space-2);
+  bottom: 36px;
+  left: 50%;
+  width: min(320px, 82vw);
+  height: auto;
+  transform: translateX(-50%);
+}
+
+.home-hero .riso {
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
 }
 
 /* ---------- Lobby ---------- */
@@ -1695,69 +1711,58 @@ button.cuisine-row {
 .mood-art {
   position: absolute;
   inset: -3%;
-  -webkit-mask-image: radial-gradient(ellipse var(--mo-hrx, 50%) var(--mo-hry, 30%) at var(--mo-hx, 50%) var(--mo-hy, 50%), transparent 35%, #000 100%);
-  mask-image: radial-gradient(ellipse var(--mo-hrx, 50%) var(--mo-hry, 30%) at var(--mo-hx, 50%) var(--mo-hy, 50%), transparent 35%, #000 100%);
+  animation: mood-drift 26s ease-in-out infinite alternate;
 }
 
-/* The soft copy drifts slowly. */
-.mood-art::before {
+.mood-art::before,
+.mood-art::after {
   content: '';
   position: absolute;
   inset: 0;
   background-image: var(--art);
   background-position: center;
   background-repeat: no-repeat;
+}
+
+.mood-art::before {
   background-size: cover;
   filter: blur(30px);
   transform: scale(1.15);
-  animation: mood-drift 26s ease-in-out infinite alternate;
 }
 
-/* The sharp painting, fitted to the screen so the food is never cropped. It is drawn by two things in
-   exactly the same place (see moodGeometry.js): this layer, which keeps the brushwork and has a
-   soft hole where the food is, and the swipe card, which carries just the food. */
-.mood-sharp {
-  position: absolute;
-  left: var(--mo-left, 0);
-  top: var(--mo-top, 0);
-  width: var(--mo-w, 100%);
-  height: var(--mo-h, 100%);
-  background-image: var(--art);
-  background-size: 100% 100%;
-  background-repeat: no-repeat;
-  pointer-events: none;
+.mood-art::after {
+  background-size: contain;
+  background-position: center 28%;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 12%, #000 88%, transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 12%, #000 88%, transparent);
 }
 
-.mood-layer > .mood-sharp {
-  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 12%, #000 88%, transparent),
-    radial-gradient(ellipse 56% 30% at 50% 52%, transparent 78%, #000 100%);
-  mask-image: linear-gradient(to bottom, transparent, #000 12%, #000 88%, transparent),
-    radial-gradient(ellipse 56% 30% at 50% 52%, transparent 78%, #000 100%);
-  -webkit-mask-composite: source-in;
-  mask-composite: intersect;
+@keyframes mood-drift {
+  from {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+  to {
+    transform: scale(1.05) translate3d(-0.8%, -1%, 0);
+  }
 }
 
-/* On the card: only the food, fading out softly at the edge of the same ellipse. */
+/* The food, on the swipe card (see screens/CardFace.jsx): drawn over the food-free painting in the
+   place it was painted (moodGeometry.js), and carried by the card when you swipe. */
 .mood-carry {
   position: absolute;
   inset: 0;
   pointer-events: none;
 }
 
-.mood-sharp-food {
-  left: calc(var(--mo-left, 0px) - var(--ox, 0px));
-  top: calc(var(--mo-top, 0px) - var(--oy, 0px));
-  -webkit-mask-image: radial-gradient(ellipse 56% 30% at 50% 52%, #000 78%, transparent 100%);
-  mask-image: radial-gradient(ellipse 56% 30% at 50% 52%, #000 78%, transparent 100%);
-}
-
-@keyframes mood-drift {
-  from {
-    transform: scale(1.15) translate3d(0, 0, 0);
-  }
-  to {
-    transform: scale(1.2) translate3d(-0.8%, -1%, 0);
-  }
+.mood-food {
+  position: absolute;
+  left: calc(var(--mo-left, 0px) + var(--fx) * var(--mo-w, 0px) - var(--ox, 0px));
+  top: calc(var(--mo-top, 0px) + var(--fy) * var(--mo-h, 0px) - var(--oy, 0px));
+  width: calc(var(--fw) * var(--mo-w, 0px));
+  height: calc(var(--fh) * var(--mo-h, 0px));
+  max-width: none;
+  user-select: none;
+  -webkit-user-drag: none;
 }
 
 /* Keeps the step label and the footer readable over the painting. */

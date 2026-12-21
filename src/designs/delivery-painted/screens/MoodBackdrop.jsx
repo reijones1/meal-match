@@ -1,6 +1,6 @@
 // Full-screen painted backdrop for the mood cards (step 1 of a group round). One layer per mood is
 // kept mounted and the current one fades in, so swiping from one mood to the next crossfades.
-// The pictures live in ../moods/<mood id>.jpg (tall, phone-shaped paintings; the file name is the
+// The pictures live in ../moods/<mood id>-bg.webp (tall, phone-shaped paintings with the food painted out; the name is the
 // mood id from src/data/moods.js). A mood with no picture simply gets no backdrop.
 //
 // On top of each painting sits a small animated effect that suits the food: steam or smoke rising,
@@ -58,9 +58,6 @@ function MoodBackdrop({ moodId }) {
         return (
           <div key={id} className={`mood-layer${id === moodId ? ' is-active' : ''}`}>
             <div className="mood-art" style={{ '--art': `url(${pictureFor(id)})` }} />
-            {/* The sharp painting, with a soft hole where the food is: the food itself rides on the
-                swipe card (CardFace), so it moves with the name when you swipe. */}
-            <div className="mood-sharp" style={{ '--art': `url(${pictureFor(id)})` }} />
             {effect && <Effect kind={effect.kind} count={effect.count} />}
           </div>
         )

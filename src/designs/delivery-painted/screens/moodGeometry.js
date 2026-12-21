@@ -36,12 +36,6 @@ export function useMoodGeometry(ref) {
       root.style.setProperty('--mo-top', `${r.top}px`)
       root.style.setProperty('--mo-w', `${r.w}px`)
       root.style.setProperty('--mo-h', `${r.h}px`)
-      // Where the food sits, in the coordinates of the slightly oversize soft layer (-3% each side),
-      // so the soft copy can have a hole there too and no blurred ghost of the food is left behind.
-      root.style.setProperty('--mo-hx', `${r.left + r.w / 2 + OVERSIZE * width}px`)
-      root.style.setProperty('--mo-hy', `${r.top + r.h * 0.52 + OVERSIZE * height}px`)
-      root.style.setProperty('--mo-hrx', `${r.w * 0.62}px`)
-      root.style.setProperty('--mo-hry', `${r.h * 0.36}px`)
     }
     apply()
     window.addEventListener('resize', apply)

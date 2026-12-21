@@ -344,8 +344,9 @@
 
 /* ---------- Home ---------- */
 
-/* The picture is its original size; the buttons sit at the bottom of the screen, and the picture's
-   blurred floor shadow has room under it so it never reaches them. */
+/* The picture is always its full size and the buttons sit just below it, with room for the picture's
+   blurred floor shadow so it never touches them. On a screen too short for all of it, the whole page
+   scrolls together (the buttons are part of the page, not pinned over it). */
 body:has(.home-screen) {
   padding-bottom: 0;
 }
@@ -356,23 +357,18 @@ body:has(.home-screen) {
 
 .home-screen .bottom-bar {
   position: static;
+  margin-top: 0;
   padding-top: var(--space-2);
 }
 
 .home-hero {
   display: flex;
   justify-content: center;
-  padding: var(--space-3) 0 32px;
+  padding: var(--space-3) 0 40px;
   /* Home is a light screen: dark letter while the image loads, and the light-background
      floor shadow. */
   --c-text: var(--text);
   --c-shadow: rgba(43, 26, 18, 0.3);
-}
-
-/* Full size on any screen tall enough; on a shorter one it shrinks just enough to avoid scrolling. */
-.home-hero .riso-large {
-  height: clamp(150px, calc(100svh - 450px), 300px);
-  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
 }
 
 /* ---------- Lobby ---------- */

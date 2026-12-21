@@ -1786,12 +1786,23 @@ body:has(.mood-screen) {
 }
 
 .float-text-mood {
-  margin-bottom: 12px;
-  padding: 12px 24px;
-  background: color-mix(in srgb, var(--bg, #fff) 78%, transparent);
+  margin-bottom: 8px;
+  padding: 8px 20px;
+  background: color-mix(in srgb, var(--bg, #fff) 62%, transparent);
   -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
-  border-radius: 16px;
+  border-radius: 14px;
+}
+
+/* A mood's name is a quiet caption, so the painting stays the focus. */
+.float-text-mood h2 {
+  font-size: 26px;
+  line-height: 1.1;
+}
+
+.float-text-mood p {
+  margin-top: 2px;
+  font-size: 13px;
 }
 
 /* ---- Effects. Every piece is a <span> positioned with --x / --y (0 to 100) and timed with --delay,

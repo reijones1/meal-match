@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import RisoImage from './RisoImage'
 import { foodFor, hasMoodBackdrop } from './moodPictures'
-import { EFFECTS, Effect } from './MoodBackdrop'
+import { EFFECTS, Effect } from './MoodEffect'
 
 // What moves when you swipe: the floating image and the cuisine's name, together. No card.
 // A mood has no floating image: the full-screen painting behind it (MoodBackdrop) is its picture.

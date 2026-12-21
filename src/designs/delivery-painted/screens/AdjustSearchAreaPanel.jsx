@@ -83,12 +83,34 @@ export function MapPickerTab({ applying, mapDivRef, pendingPosition, handleUseLo
 
 // `showAnchorTab` defaults to true (group mode) — solo mode passes false since "anchor to a
 // person" has no meaning with only one person in the session.
-function AdjustSearchAreaPanel({ members, currentAnchorId = null, applying, applyError, onApply, onClose, showAnchorTab = true }) {
+// `radius` ({ options, current, busy, onSelect }) adds a "How far" choice (1, 5, 10 miles) at the top, so the
+// results screen itself stays uncluttered.
+function AdjustSearchAreaPanel({ members, currentAnchorId = null, applying, applyError, onApply, onClose, showAnchorTab = true, radius = null }) {
   const [activeTab, setActiveTab] = useState('manual')
   const tabs = showAnchorTab ? TABS : TABS.filter((tab) => tab.id !== 'anchor')
 
   return (
     <Modal title="Adjust search area" onClose={onClose}>
+      {radius && (
+        <>
+          <p className="lobby-hint">How far to look</p>
+          <div className="pill-tabs" role="group" aria-label="Search radius">
+            {radius.options.map((r) => (
+              <button
+                key={r}
+                type="button"
+                className={`pill-tab${radius.current === r ? ' pill-tab-active' : ''}`}
+                aria-pressed={radius.current === r}
+                disabled={radius.busy}
+                onClick={() => radius.onSelect(r)}
+              >
+                {r} mi
+              </button>
+            ))}
+          </div>
+          <p className="lobby-hint">Where to look from</p>
+        </>
+      )}
       <div className="pill-tabs" role="group" aria-label="Adjust search area mode">
         {tabs.map((tab) => (
           <button

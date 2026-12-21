@@ -1,6 +1,6 @@
 import RestaurantMap from '../../../core/components/RestaurantMap'
 import RestaurantMapModal from '../../../core/components/RestaurantMapModal'
-import { RADIUS_OPTIONS_MILES, SORT_OPTIONS, TRAVEL_MODE_OPTIONS } from '../../../core/hooks/useSoloRestaurants'
+import { RADIUS_OPTIONS_MILES, SORT_OPTIONS } from '../../../core/hooks/useSoloRestaurants'
 import RestaurantCard from './RestaurantCard'
 import AdjustSearchAreaPanel from './AdjustSearchAreaPanel'
 import DirectionsButton from './DirectionsButton'
@@ -21,7 +21,6 @@ function RestaurantResults({
   restaurants,
   allClosedRightNow,
   travelMode,
-  setTravelMode,
   travelTimeError,
   sortMode,
   setSortMode,
@@ -94,22 +93,9 @@ function RestaurantResults({
           showAnchorTab={false}
           onApply={handleApplySearchArea}
           onClose={() => setPanelOpen(false)}
+          radius={{ options: RADIUS_OPTIONS_MILES, current: radiusMiles, busy: false, onSelect: setRadiusMiles }}
         />
       )}
-
-      <div className="pill-tabs" role="group" aria-label="Search radius">
-        {RADIUS_OPTIONS_MILES.map((r) => (
-          <button
-            key={r}
-            type="button"
-            className={`pill-tab${radiusMiles === r ? ' pill-tab-active' : ''}`}
-            aria-pressed={radiusMiles === r}
-            onClick={() => setRadiusMiles(r)}
-          >
-            {r} mi
-          </button>
-        ))}
-      </div>
 
       {searchStatus === 'searching' && <ResultsLoading headline={`Finding ${cuisine.name} near you…`} />}
       {searchStatus === 'error' && <p className="restaurant-status restaurant-error">{searchError}</p>}
@@ -148,19 +134,6 @@ function RestaurantResults({
 
       {searchStatus === 'success' && restaurants.length > 0 && (
         <>
-          <div className="pill-tabs" role="group" aria-label="Travel mode">
-            {TRAVEL_MODE_OPTIONS.map((option) => (
-              <button
-                key={option.id}
-                type="button"
-                className={`pill-tab${travelMode === option.id ? ' pill-tab-active' : ''}`}
-                aria-pressed={travelMode === option.id}
-                onClick={() => setTravelMode(option.id)}
-              >
-                {option.label}
-              </button>
-            ))}
-          </div>
           {travelTimeError && <p className="restaurant-status">{travelTimeError} Showing straight-line distance instead.</p>}
 
           <div className="pill-tabs" role="group" aria-label="Sort restaurants">

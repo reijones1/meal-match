@@ -4,7 +4,6 @@ import {
   RADIUS_OPTIONS_MILES,
   RESULTS_TABS,
   SORT_OPTIONS,
-  TRAVEL_MODE_OPTIONS,
 } from '../../../core/hooks/useGroupRestaurants'
 import RestaurantCard from './RestaurantCard'
 import DeliveryRestaurantCard from './DeliveryRestaurantCard'
@@ -51,7 +50,6 @@ function GroupRestaurantResults({
   selectedRestaurant,
   handleOpenPanel,
   handleApplySearchArea,
-  handleSelectTravelMode,
   handleSelectRadius,
   handleShowMore,
 }) {
@@ -87,7 +85,7 @@ function GroupRestaurantResults({
         ))}
       </div>
 
-      {/* Search area/radius/travel-mode are session-wide settings tied to the group's actual
+      {/* Search area and radius are session-wide settings tied to the group's actual
           winner — previewing a runner-up shows that same shared search from a fixed snapshot
           of the current settings, without exposing controls that would otherwise look like
           they're adjusting the *session's* search when they're really just about to switch
@@ -113,24 +111,13 @@ function GroupRestaurantResults({
               applyError={applyError}
               onApply={handleApplySearchArea}
               onClose={() => setPanelOpen(false)}
+              radius={{
+                options: RADIUS_OPTIONS_MILES,
+                current: currentRadius,
+                busy: radiusBusy || showingMore,
+                onSelect: handleSelectRadius,
+              }}
             />
-          )}
-
-          {isHost && (
-            <div className="pill-tabs" role="group" aria-label="Search radius">
-              {RADIUS_OPTIONS_MILES.map((r) => (
-                <button
-                  key={r}
-                  type="button"
-                  className={`pill-tab${currentRadius === r ? ' pill-tab-active' : ''}`}
-                  aria-pressed={currentRadius === r}
-                  disabled={radiusBusy || showingMore}
-                  onClick={() => handleSelectRadius(r)}
-                >
-                  {r} mi
-                </button>
-              ))}
-            </div>
           )}
         </>
       )}
@@ -178,29 +165,6 @@ function GroupRestaurantResults({
 
           {activeRow && restaurants.length > 0 && (
             <>
-              {isWinnerCuisine && !isHost && (
-                <p className="radius-label">
-                  Travel mode: {TRAVEL_MODE_OPTIONS.find((option) => option.id === travelMode)?.label}
-                </p>
-              )}
-
-              {isWinnerCuisine && isHost && (
-                <div className="pill-tabs" role="group" aria-label="Travel mode">
-                  {TRAVEL_MODE_OPTIONS.map((option) => (
-                    <button
-                      key={option.id}
-                      type="button"
-                      className={`pill-tab${travelMode === option.id ? ' pill-tab-active' : ''}`}
-                      aria-pressed={travelMode === option.id}
-                      disabled={radiusBusy || showingMore}
-                      onClick={() => handleSelectTravelMode(option.id)}
-                    >
-                      {option.label}
-                    </button>
-                  ))}
-                </div>
-              )}
-
               <div className="pill-tabs" role="group" aria-label="Sort restaurants">
                 {SORT_OPTIONS.map((option) => (
                   <button

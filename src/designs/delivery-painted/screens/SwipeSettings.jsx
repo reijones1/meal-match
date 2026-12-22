@@ -84,9 +84,9 @@ function SwipeSettings({ settings, onChange, disabled, twoStep = false }) {
                 <button
                   key={label}
                   type="button"
-                  className={`pill-tab${(settings.reactionsOn !== false) === value ? ' pill-tab-active' : ''}`}
+                  className={`pill-tab${Boolean(settings.reactionsOn) === value ? ' pill-tab-active' : ''}`}
                   onClick={() => update({ reactionsOn: value })}
-                  aria-pressed={(settings.reactionsOn !== false) === value}
+                  aria-pressed={Boolean(settings.reactionsOn) === value}
                   disabled={disabled}
                 >
                   {label}

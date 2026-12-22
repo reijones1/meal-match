@@ -79,7 +79,7 @@ export async function fetchLobbyLocations(groupId) {
 // storing the resolved names (not just the settings) means every member's client looks
 // up the same set instead of each independently re-sampling from the same pool, which
 // would give different members different subsets when deckSize is smaller than the pool.
-export async function startSwipeSession(groupId, { cardType, deckItemNames, travelMode, deckStage = null, reactionsEnabled = true }) {
+export async function startSwipeSession(groupId, { cardType, deckItemNames, travelMode, deckStage = null, reactionsEnabled = false }) {
   // Clear anything left over from a previous round before this one begins.
   await clearGroupTally(groupId)
   await clearGroupSwipes(groupId)

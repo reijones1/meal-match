@@ -2,7 +2,7 @@
 // Run with:  npm run test:unit
 import { describe, test } from 'node:test'
 import assert from 'node:assert/strict'
-import { computeMajorityResult, CRAVING_WEIGHT, rankCuisines } from '../../src/lib/voteRules.js'
+import { computeMajorityResult, CRAVING_WEIGHT, laterTally, rankCuisines } from '../../src/lib/voteRules.js'
 import { chooseVisibleMoods, buildCuisineDeck } from '../../src/lib/moodDeck.js'
 import { cuisines } from '../../src/data/cuisines.js'
 import { moods } from '../../src/data/moods.js'
@@ -92,5 +92,34 @@ describe('host deck settings', () => {
       assert.ok(deck.every((c) => !offCuisines.includes(c.id)))
       assert.ok(deck.length >= 4)
     }
+  })
+})
+
+describe('copies of the result arriving out of order', () => {
+  const tied = { id: 't1', created_at: '2026-12-22T19:00:00Z', candidate_cuisines: ['Thai', 'Ramen', 'Greek', 'Korean', 'Indian'], winning_cuisine: null, skip_rematch: false }
+  const narrowed = { ...tied, candidate_cuisines: ['Thai', 'Ramen', 'Greek', 'Korean'] }
+  const hostPicks = { ...narrowed, skip_rematch: true }
+  const decided = { ...hostPicks, winning_cuisine: 'Thai' }
+  const inOrder = [tied, narrowed, hostPicks, decided]
+
+  test('moves forwards, and a late copy never takes it back', () => {
+    for (let i = 0; i < inOrder.length; i += 1) {
+      for (let j = 0; j < inOrder.length; j += 1) {
+        assert.equal(laterTally(inOrder[i], inOrder[j]), inOrder[Math.max(i, j)], `had ${i}, then ${j} arrived`)
+      }
+    }
+  })
+
+  test('a different result is only taken if it is newer (another round, or a quick pick)', () => {
+    const next = { ...tied, id: 't2', created_at: '2026-12-22T19:10:00Z' }
+    assert.equal(laterTally(decided, next), next)
+    assert.equal(laterTally(next, decided), next)
+  })
+
+  test('nothing yet, or nothing new', () => {
+    assert.equal(laterTally(null, tied), tied)
+    assert.equal(laterTally(tied, null), tied)
+    assert.equal(laterTally(null, null), null)
+    assert.equal(laterTally(tied, structuredClone(tied)), tied)
   })
 })

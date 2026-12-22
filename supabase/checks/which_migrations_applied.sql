@@ -44,10 +44,14 @@ select * from (values
   ('reactions_setting (20261220000002)',
      exists (select 1 from information_schema.columns
              where table_schema = 'public' and table_name = 'groups' and column_name = 'reactions_enabled')),
+  ('refresh_and_return (20261222000001)',
+     to_regclass('private.away_members') is not null
+     and to_regprocedure('public.member_check_in(uuid)') is not null
+     and to_regprocedure('public.member_step_away(uuid)') is not null),
   ('pg_cron switched on',
      exists (select 1 from pg_extension where extname = 'pg_cron'))
 ) as t(what, applied);
 
 -- SECOND QUERY. Run it separately, and only if the last row above says pg_cron is on
--- (otherwise it errors, which is harmless). Shows whether the hourly job exists:
-select jobname, schedule, active from cron.job where jobname = 'purge-stale-groups';
+-- (otherwise it errors, which is harmless). Shows whether the hourly jobs exist:
+select jobname, schedule, active from cron.job where jobname in ('purge-stale-groups', 'purge-away-members');

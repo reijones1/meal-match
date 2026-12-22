@@ -32,8 +32,9 @@ Do the dev steps first. Don't touch production until every test passes.
 third person (C), use a different browser such as Safari or Firefox, or a Chrome **Guest** profile
 (click your profile picture at the top right of Chrome, then **Guest**).
 
-**Don't refresh or close a window mid-test.** That removes that person from the group, and if nobody
-is left, the group is deleted.
+**Don't close a window mid-test.** That removes that person from the group 15 to 25 seconds later.
+Refreshing is fine once `20261222000001_refresh_and_return.sql` is applied; before that, a refresh
+removes them too. If nobody is left, the group is deleted.
 
 ## 2. App tests
 
@@ -72,8 +73,10 @@ is left, the group is deleted.
 - [ ] Only one person likes moods (a 3-person group): you still get a step 2.
 - [ ] Moods liked in step 1 don't count towards the result: pass every cuisine in step 2 and the
       result is "Nothing got a yes."
-- [ ] A closes the app between steps (after everyone finishes step 1): B becomes host and step 2 still starts.
-- [ ] A is the host and reloads the browser tab during step 1: step 2 still starts for everyone.
+- [ ] A closes the app between steps (after everyone finishes step 1): within about 25 seconds B becomes
+      host and step 2 starts.
+- [ ] A is the host and refreshes during step 1: A comes back to the same card, is still the host, and
+      step 2 still starts for everyone.
 
 **Restaurant head-to-head after a draw** (needs `20261126000003_restaurant_tiebreak.sql` applied on dev; uses Google)
 - [ ] A and B like different cuisines in step 2: both see "It's a draw." with one card per tied cuisine and
@@ -89,7 +92,7 @@ is left, the group is deleted.
       In the Network tab there is no second Places search for the winner (it reuses the preview's search).
 - [ ] A and B vote for different cuisines: "It's a tie." with the host's pick and "Just pick for us".
 - [ ] Three people, two vote the same: it wins without waiting for a tie screen.
-- [ ] A voter closes their window before voting: the others' vote still finishes.
+- [ ] A voter closes their window before voting: the others' vote still finishes, within about 25 seconds.
 - [ ] Five or more cuisines tied (everyone likes the same five cards): 4 cards, with "5 cuisines tied.
       Showing 4, picked at random." on every window, and the same 4 for everyone.
 - [ ] Google blocked (DevTools > block `places.googleapis.com`): cards say "Couldn't load restaurants for this one.
@@ -154,9 +157,29 @@ is left, the group is deleted.
 - [ ] B rejoins. A (host) clicks Leave group. B sees "you're now the host", the "(host)" label, and
       the Start swiping button.
 - [ ] B leaves too. In **Table Editor**, the group is gone, along with its members and swipes.
-- [ ] Mid-round, close one window. The other window isn't left waiting, and finishes the round.
+- [ ] Mid-round, close one window. The other window waits at most about 25 seconds, then finishes the round.
 - [ ] A: During a round, open a second tab, join with the same code, then close that tab. The first
-      tab says "You're no longer in this group" and has a Back to home button.
+      tab carries on as if nothing happened.
+
+**Refreshing, bad signal and locked phones** (needs `20261222000001_refresh_and_return.sql` applied on
+dev. Undo: `rollback/undo_refresh_and_return.sql`. Do these on real phones: the automatic tests can't
+lock a phone.)
+- [ ] `DB_REVIEW_DEV=yes node scripts/db-attack.mjs`: section 9c has no line that says `FOUND`.
+- [ ] B refreshes in the lobby, in the middle of swiping, while waiting for the others, and on the
+      results. Each time B comes straight back to the same place (while swiping, to the same card), and
+      A never sees B leave.
+- [ ] B closes their tab in the middle of swiping: A stops waiting for B within about 25 seconds.
+- [ ] B locks their phone in the lobby, A starts swiping, B unlocks it: B's cards appear within a few seconds.
+- [ ] B finishes swiping and locks their phone. A finishes. B unlocks it: B is on the next step or the results.
+- [ ] B turns on flight mode in the middle of swiping and finishes the cards. B sees "Your last votes
+      are still saving". B turns it off: the votes save by themselves and everyone moves on.
+- [ ] B turns on flight mode, finishes the cards, then refreshes (the page can't load). B turns flight mode
+      off and refreshes again: B is back in the round, at the first card whose vote hadn't been saved.
+- [ ] B finishes step 2 first, then turns on flight mode. A finishes, sees the winner, clicks Play again,
+      then Start swiping. B turns it off: B is on step 1 of the new round within about 15 seconds.
+- [ ] A (the host) turns on flight mode just before the last person finishes step 1. A sees "Couldn't pick
+      the cuisines" and Try again. A turns it off: step 2 starts, by itself or with Try again.
+- [ ] Leave the group with the button, then refresh: you stay on the home page.
 
 **Solo**
 - [ ] Solo mode still works, including the Dishes deck, with no group rows created.

@@ -2,10 +2,12 @@ import { useEffect, useRef, useState } from 'react'
 import { cuisines } from '../../data/cuisines'
 import { fetchGroup, fetchGroupMembers, leaveGroup, startSwipeSession } from '../../lib/groups'
 import { fetchGroupSessionResults, recordSessionResult } from '../../lib/sessionResults'
-import { clearGroupTally, createGroupTally } from '../../lib/groupTallies'
+import { clearGroupTally, createGroupTally, fetchGroupTally } from '../../lib/groupTallies'
+import { unlessSame } from '../../lib/catchUp'
 import { buildDeck, CARD_TYPES, GROUP_DEFAULT_SETTINGS, normalizeSettings } from '../../lib/deck'
 import { chooseVisibleMoods, moodCardsFor, rememberOffCuisines, rememberStep2Size } from '../../lib/moodDeck'
 import { peekNearbyChecker } from '../../lib/nearbyCuisines'
+import { useCatchUp, WAITING_MS } from './useCatchUp'
 import { useLobbyNearby } from './useLobbyNearby'
 import { supabase } from '../../lib/supabase'
 import { getTravelPreference } from '../../lib/travelPreference'
@@ -14,13 +16,19 @@ const MAX_HISTORY_ITEMS = 5
 // How long Start swiping waits for the nearby checks before using all six moods.
 const CHECK_WAIT_MS = 4000
 
-export function useLobby({ group, memberId, isHost, onLeave, onStart, onQuickResult }) {
+export function useLobby({ group, memberId, isHost, seenTallyId, onLeave, onStart, onQuickResult }) {
   const [members, setMembers] = useState([])
   const [membersStatus, setMembersStatus] = useState('loading') // loading | ready | error
   const [membersError, setMembersError] = useState('')
 
   const memberIdRef = useRef(memberId)
+  // The last round and its result, as they were when this person got to the lobby: undefined until
+  // looked up. After "Play again", a member can get back here before the host does, while both are
+  // still there. Remembering them means only a new round or a new quick pick moves anyone on. The
+  // result they've just seen is known from the start, because live news of it can arrive late.
   const startedAtRef = useRef(undefined)
+  const tallyIdRef = useRef(seenTallyId)
+  const memberChangesRef = useRef(0)
   const [leaving, setLeaving] = useState(false)
 
   const [starting, setStarting] = useState(false)
@@ -37,15 +45,41 @@ export function useLobby({ group, memberId, isHost, onLeave, onStart, onQuickRes
   const [settings, setSettings] = useState(GROUP_DEFAULT_SETTINGS)
   const [settingsOpen, setSettingsOpen] = useState(false)
 
-  // After "Play again", a member can get back here before the host does, while the last round's
-  // started_at is still set. Remembering it means only a genuinely new round moves them on.
+  // Reads what the live updates below would have said, in case any were missed: someone waiting here
+  // must not be left behind when the round starts.
+  const catchUp = useCatchUp(
+    async (signal) => {
+      const changes = memberChangesRef.current
+      const [row, tally, people] = await Promise.all([fetchGroup(group.id), fetchGroupTally(group.id), fetchGroupMembers(group.id)])
+      if (signal.aborted) return
+      if (!people.some((m) => m.id === memberId)) {
+        setKickedOut(true)
+        return
+      }
+      // If someone joined or left while this was on its way, the live update is the newer news.
+      if (memberChangesRef.current === changes) {
+        setMembers(unlessSame(people))
+        setMembersStatus('ready')
+      }
+
+      if (startedAtRef.current === undefined) {
+        startedAtRef.current = row?.started_at ?? null
+        tallyIdRef.current ??= tally?.id ?? null
+      }
+      // A round with no result yet is being played right now, whenever it started.
+      const beingPlayed = row?.round_started && !tally
+      if (beingPlayed || (row?.started_at && row.started_at !== startedAtRef.current)) {
+        onStart(memberId)
+      } else if (tally && tally.id !== tallyIdRef.current) {
+        onQuickResult(memberId)
+      }
+    },
+    { everyMs: WAITING_MS },
+  )
+
   useEffect(() => {
-    fetchGroup(group.id)
-      .then((row) => {
-        startedAtRef.current = row?.started_at
-      })
-      .catch((err) => console.error('Could not load group:', err))
-  }, [group.id])
+    catchUp()
+  }, [catchUp])
 
   // Only the host needs this — it's just for the quick-pick shortcuts below.
   useEffect(() => {
@@ -109,6 +143,7 @@ export function useLobby({ group, memberId, isHost, onLeave, onStart, onQuickRes
         { event: 'INSERT', schema: 'public', table: 'group_members', filter: `group_id=eq.${group.id}` },
         (payload) => {
           console.log('[realtime] group_members INSERT received:', payload.new)
+          memberChangesRef.current += 1
           setMembers((prev) => (prev.some((m) => m.id === payload.new.id) ? prev : [...prev, payload.new]))
         },
       )
@@ -117,6 +152,7 @@ export function useLobby({ group, memberId, isHost, onLeave, onStart, onQuickRes
         'postgres_changes',
         { event: 'UPDATE', schema: 'public', table: 'group_members', filter: `group_id=eq.${group.id}` },
         (payload) => {
+          memberChangesRef.current += 1
           setMembers((prev) => prev.map((m) => (m.id === payload.new.id ? { ...m, ...payload.new } : m)))
         },
       )
@@ -130,6 +166,7 @@ export function useLobby({ group, memberId, isHost, onLeave, onStart, onQuickRes
         { event: 'DELETE', schema: 'public', table: 'group_members' },
         (payload) => {
           console.log('[realtime] group_members DELETE received:', payload.old)
+          memberChangesRef.current += 1
           setMembers((prev) => prev.filter((m) => m.id !== payload.old.id))
           if (memberIdRef.current && payload.old.id === memberIdRef.current) {
             setKickedOut(true)
@@ -138,12 +175,13 @@ export function useLobby({ group, memberId, isHost, onLeave, onStart, onQuickRes
       )
       .subscribe((status, err) => {
         console.log('[realtime] subscription status:', status, err ?? '')
+        if (status === 'SUBSCRIBED') catchUp()
       })
 
     return () => {
       supabase.removeChannel(channel)
     }
-  }, [group.id])
+  }, [group.id, catchUp])
 
   // Separate channel: watches the group row itself so that whoever DIDN'T click "Start
   // swiping" still gets moved to the swipe deck the moment someone else does. Also
@@ -157,7 +195,9 @@ export function useLobby({ group, memberId, isHost, onLeave, onStart, onQuickRes
         { event: 'UPDATE', schema: 'public', table: 'groups', filter: `id=eq.${group.id}` },
         (payload) => {
           console.log('[realtime] groups UPDATE received:', payload.new)
-          if (payload.new.started_at && payload.new.started_at !== startedAtRef.current) {
+          if (startedAtRef.current === undefined) {
+            catchUp() // too early to tell a new round from a change to the last one
+          } else if (payload.new.started_at && payload.new.started_at !== startedAtRef.current) {
             onStart(memberIdRef.current)
           }
         },
@@ -167,13 +207,14 @@ export function useLobby({ group, memberId, isHost, onLeave, onStart, onQuickRes
         { event: 'INSERT', schema: 'public', table: 'group_tallies', filter: `group_id=eq.${group.id}` },
         (payload) => {
           console.log('[realtime] group_tallies INSERT received (quick pick):', payload.new)
-          if (memberIdRef.current) {
+          if (memberIdRef.current && payload.new.id !== tallyIdRef.current) {
             onQuickResult(memberIdRef.current)
           }
         },
       )
       .subscribe((status, err) => {
         console.log('[realtime] groups subscription status:', status, err ?? '')
+        if (status === 'SUBSCRIBED') catchUp()
       })
 
     return () => {

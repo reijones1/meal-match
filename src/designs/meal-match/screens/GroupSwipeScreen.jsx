@@ -21,6 +21,7 @@ function GroupSwipeScreen({
   nearbyFiltered,
   choosingStep2,
   buildError,
+  votesUnsaved,
   handleRetryStep2,
   isHost,
   reactionsEnabled,
@@ -84,7 +85,11 @@ function GroupSwipeScreen({
         {stepLabel}
         <h1>You're done.</h1>
         <p className="subline">
-          {waiting > 0 ? `Waiting for ${waiting} more ${waiting === 1 ? 'person' : 'people'} to finish…` : 'Counting the votes…'}
+          {votesUnsaved
+            ? 'Your last votes are still saving. Check your signal…'
+            : waiting > 0
+              ? `Waiting for ${waiting} more ${waiting === 1 ? 'person' : 'people'} to finish…`
+              : 'Counting the votes…'}
         </p>
       </div>
     )

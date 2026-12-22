@@ -8,19 +8,28 @@ export const MIN_MOOD_CUISINES = 2 // a mood needs this many cuisines nearby to 
 export const MIN_DECK_CARDS = 4 // step 2 is topped up to this many if the filter leaves fewer
 export const MIXED_PER_MOOD = 2 // "nobody liked any mood": at most this many cuisines per mood
 
-// The deck size the host picked in settings, for step 2. Kept in memory because the lobby (where it
-// is chosen) is gone by the time step 2 is built. Falls back to the group default.
-let step2Size = 10
-// What the host switched off in settings, for step 2: cuisines that must not come up.
-let offCuisineIds = []
-export const rememberStep2Size = (size) => {
-  step2Size = size
+// What the host picked in settings for step 2: how many cards, and which cuisines must not come up.
+// Remembered because the lobby (where they are chosen) is gone by the time step 2 is built. Also kept
+// in sessionStorage, so a host who refreshes during step 1 doesn't lose them.
+const STEP2_KEY = 'mealmatch-step2'
+let step2 = { size: 10, offCuisines: [] }
+try {
+  step2 = { ...step2, ...JSON.parse(sessionStorage.getItem(STEP2_KEY)) }
+} catch {
+  // Nothing saved, or storage is blocked: the defaults above.
 }
-export const getStep2Size = () => step2Size
-export const rememberOffCuisines = (ids) => {
-  offCuisineIds = [...ids]
+function rememberStep2(change) {
+  step2 = { ...step2, ...change }
+  try {
+    sessionStorage.setItem(STEP2_KEY, JSON.stringify(step2))
+  } catch {
+    // Still remembered in memory, just not across a refresh.
+  }
 }
-export const getOffCuisines = () => offCuisineIds
+export const rememberStep2Size = (size) => rememberStep2({ size })
+export const getStep2Size = () => step2.size
+export const rememberOffCuisines = (ids) => rememberStep2({ offCuisines: [...ids] })
+export const getOffCuisines = () => step2.offCuisines
 
 export const MIN_ENABLED_MOODS = MIN_VISIBLE_MOODS // the host can't switch off so many that fewer stay on
 export const MIN_ENABLED_CUISINES = 5 // same for cuisines (the smallest deck size)

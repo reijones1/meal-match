@@ -1,12 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
+import { unlessSame } from '../../lib/catchUp'
 import { CARD_TYPES, resolveDeckItems } from '../../lib/deck'
 import { DEFAULT_RADIUS_MILES, fetchGroup, fetchGroupMembers, fetchGroupMembersWithLocations, leaveGroup } from '../../lib/groups'
+import { keepTrying } from '../../lib/keepTrying'
 import { fetchGroupSwipes } from '../../lib/swipes'
 import { recordSessionResult } from '../../lib/sessionResults'
 import {
   computeMajorityResult,
   createGroupTally,
   fetchGroupTally,
+  laterTally,
   narrowCandidates,
   narrowTally,
   rankCuisines,
@@ -18,11 +21,17 @@ import { chooseTiedToShow, MAX_TIED_CUISINES, tallyVotes } from '../../lib/tiebr
 import { fetchTiebreakPreviews, fetchTiebreakVotes, recordTiebreakVote, saveTiebreakPreview } from '../../lib/tiebreakData'
 import { supabase } from '../../lib/supabase'
 import { useDesign } from '../designContext'
+import { useCatchUp, WAITING_MS } from './useCatchUp'
 
-export function useGroupResult({ group, memberId, isHost, onLeave, onStart }) {
+// Once there's a result nobody is waiting on the vote, only for the host to start another round.
+const SETTLED_MS = 15000
+const ALREADY_SAVED = '23505'
+
+export function useGroupResult({ group, memberId, isHost, onLeave, onPlayAgain, onStart }) {
   // The shared record every screen renders from — never derived locally except by
   // the host, whose one job is to compute it once and write it here.
-  const [tally, setTally] = useState(null)
+  const [tally, setTallyState] = useState(null)
+  const setTally = (row) => setTallyState((known) => laterTally(known, row))
   const [groupRow, setGroupRow] = useState(null)
   const [resolvedItems, setResolvedItems] = useState(null)
   const [memberIds, setMemberIds] = useState(null)
@@ -32,12 +41,28 @@ export function useGroupResult({ group, memberId, isHost, onLeave, onStart }) {
   const [decideError, setDecideError] = useState('')
   const [skipError, setSkipError] = useState('')
   const hostComputedRef = useRef(false)
+  const tallyRef = useRef(null) // the tally on screen
+  useEffect(() => {
+    tallyRef.current = tally
+  }, [tally])
+  // Aborted when this screen goes, so nothing it was still trying to save carries on afterwards.
+  const goneRef = useRef(null)
+  useEffect(() => {
+    const controller = new AbortController()
+    goneRef.current = controller.signal
+    return () => {
+      controller.abort()
+      hostComputedRef.current = false
+      resolvingRef.current = false
+    }
+  }, [])
 
   // The restaurant head-to-head after a draw: a preview of each tied cuisine's restaurants (written
   // by the host's app), and everyone's vote. Only designs with a HeadToHead screen get it; others
   // just offer the host's pick, so no searches are paid for there.
   const supportsHeadToHead = Boolean(useDesign().screens.HeadToHead)
   const [previews, setPreviews] = useState([])
+  const [previewsLoaded, setPreviewsLoaded] = useState(false) // whether the saved ones have been read
   const [votes, setVotes] = useState([])
   const [previewError, setPreviewError] = useState('')
   const [previewAttempt, setPreviewAttempt] = useState(0)
@@ -48,36 +73,47 @@ export function useGroupResult({ group, memberId, isHost, onLeave, onStart }) {
   const tiedCountRef = useRef(null)
   const savedPreviewsRef = useRef(new Set()) // cuisines this browser has already saved a preview for
   const startedAtRef = useRef(undefined)
+  const loadHeadToHeadRef = useRef(null) // reads the previews and votes again, once there's a tally
 
   const cardType = groupRow?.card_type || CARD_TYPES.CUISINES
 
-  // Catch up on whatever's already there — covers a client mounting after the tally
-  // (or even the final decision) was already written by someone else. Also need to know
-  // which pool (cuisines or dishes) this round used, to resolve names back into full items.
-  useEffect(() => {
-    let cancelled = false
-    Promise.all([fetchGroupTally(group.id), fetchGroup(group.id)])
-      .then(([tallyRow, groupData]) => {
-        if (cancelled) return
-        setTally(tallyRow)
-        setGroupRow(groupData)
-        startedAtRef.current = groupData?.started_at
-      })
-      .catch((err) => console.error('Could not load group tally:', err))
-      .finally(() => {
-        if (!cancelled) setLoading(false)
-      })
-    return () => {
-      cancelled = true
+  // Reads whatever's already there — covers a client mounting after the tally (or even the final
+  // decision) was already written by someone else. Also needed: which pool (cuisines or dishes) this
+  // round used, to resolve names back into full items, and who's in the group, for the majority
+  // check. Runs again whenever a live update may have been missed.
+  async function load(signal) {
+    const [tallyRow, groupData, people] = await Promise.all([fetchGroupTally(group.id), fetchGroup(group.id), fetchGroupMembers(group.id)])
+    if (signal.aborted) return
+    if (startedAtRef.current === undefined) startedAtRef.current = groupData?.started_at
+    // Step 1 never ends in a result. If the group is on it, this screen took so long to load that the
+    // next round is already waiting for this person's votes.
+    const onStep1 = groupData?.round_started && groupData.deck_stage === 'moods' && !tallyRow
+    if (onStep1 || (groupData?.started_at && groupData.started_at !== startedAtRef.current)) {
+      onStart(memberId) // the host has started another round
+      return
     }
-  }, [group.id])
+    setTally(tallyRow)
+    // Kept as first read: what this screen uses from it stays the same for the whole round.
+    setGroupRow((prev) => prev ?? groupData)
+    setMemberIds(unlessSame(people.map((m) => m.id)))
+    setLoading(false)
+  }
 
-  // Needed for the majority check below — "more than half the group" requires knowing
-  // how big the group actually is.
+  const settled = Boolean(tally && (tally.winning_cuisine || tally.candidate_cuisines.length === 0))
+  const catchUp = useCatchUp(
+    async (signal) => {
+      await load(signal)
+      if (!settled && !signal.aborted) await loadHeadToHeadRef.current?.()
+    },
+    { everyMs: settled ? SETTLED_MS : WAITING_MS },
+  )
+
   useEffect(() => {
-    fetchGroupMembers(group.id)
-      .then((members) => setMemberIds(members.map((m) => m.id)))
-      .catch((err) => console.error('Could not load group members:', err))
+    load(goneRef.current).catch((err) => {
+      console.error('Could not load the results, will try again:', err)
+    })
+    // Only on arrival: catchUp covers the rest.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [group.id])
 
   // Someone who leaves mid-vote drops out of the count (DELETE events can't be filtered by
@@ -88,11 +124,13 @@ export function useGroupResult({ group, memberId, isHost, onLeave, onStart }) {
       .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'group_members' }, (payload) => {
         setMemberIds((prev) => (prev && prev.includes(payload.old.id) ? prev.filter((id) => id !== payload.old.id) : prev))
       })
-      .subscribe()
+      .subscribe((status) => {
+        if (status === 'SUBSCRIBED') catchUp()
+      })
     return () => {
       supabase.removeChannel(channel)
     }
-  }, [group.id])
+  }, [group.id, catchUp])
 
   // Every screen transition (swiping done -> draw/tie-break -> final winner) comes from
   // this one subscription reacting to the shared row, never from local computation.
@@ -117,12 +155,13 @@ export function useGroupResult({ group, memberId, isHost, onLeave, onStart }) {
       )
       .subscribe((status, err) => {
         console.log('[realtime] group_tallies subscription status:', status, err ?? '')
+        if (status === 'SUBSCRIBED') catchUp()
       })
 
     return () => {
       supabase.removeChannel(channel)
     }
-  }, [group.id])
+  }, [group.id, catchUp])
 
   // Mirrors LobbyScreen's own "groups started_at changed" subscription — the host
   // breaking the tie updates the same column the same way a fresh "Start swiping" does,
@@ -137,17 +176,19 @@ export function useGroupResult({ group, memberId, isHost, onLeave, onStart }) {
         { event: 'UPDATE', schema: 'public', table: 'groups', filter: `id=eq.${group.id}` },
         (payload) => {
           console.log('[realtime] groups UPDATE received (rematch):', payload.new)
-          if (payload.new.started_at && payload.new.started_at !== startedAtRef.current) onStart(memberId)
+          if (startedAtRef.current === undefined) catchUp() // too early to tell a new round from this one
+          else if (payload.new.started_at && payload.new.started_at !== startedAtRef.current) onStart(memberId)
         },
       )
       .subscribe((status, err) => {
         console.log('[realtime] groups (results) subscription status:', status, err ?? '')
+        if (status === 'SUBSCRIBED') catchUp()
       })
 
     return () => {
       supabase.removeChannel(channel)
     }
-  }, [group.id, memberId, onStart])
+  }, [group.id, memberId, onStart, catchUp])
 
   // Resolve the tally's candidate names into full items (with emoji/description) against
   // whichever pool this round actually used — cuisines and dishes share names with no
@@ -172,26 +213,34 @@ export function useGroupResult({ group, memberId, isHost, onLeave, onStart }) {
   // Only the host computes the tally from raw swipes and writes it. Non-host clients
   // never run this — they only ever render whatever the row above contains.
   useEffect(() => {
-    if (!isHost || loading || tally || hostComputedRef.current || totalMembers == null) return
+    if (!isHost || loading || tally || !groupRow || hostComputedRef.current || totalMembers == null) return
     hostComputedRef.current = true
+    const gone = goneRef.current
 
-    async function computeAndWrite() {
-      try {
+    // Everyone is looking at "Counting the votes…" until this is saved, so it keeps trying.
+    let winner = null
+    keepTrying(
+      async () => {
+        if (tallyRef.current) return 'stop' // someone else's app has saved it meanwhile
         const rows = await fetchGroupSwipes(group.id)
-        const { topNames, winningCuisine } = computeMajorityResult(rows, totalMembers, groupRow?.deck_items)
-
+        const { topNames, winningCuisine } = computeMajorityResult(rows, totalMembers, groupRow.deck_items)
         const row = await createGroupTally(group.id, topNames, winningCuisine)
+        if (gone.aborted) return 'stop'
+        winner = winningCuisine
         setTally(row)
-        if (winningCuisine) {
-          await recordSessionResult(group.id, winningCuisine)
-        }
-      } catch (err) {
-        console.error('Could not compute/write group tally:', err)
-      }
-    }
-
-    computeAndWrite()
+        return 'done'
+      },
+      { signal: gone },
+    ).then((saved) => {
+      if (saved && winner) addToHistory(winner)
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isHost, loading, tally, group.id, totalMembers, groupRow])
+
+  // The lobby's shortcuts to past winners. Nothing waits for it, so it's only tried once.
+  function addToHistory(cuisineName) {
+    recordSessionResult(group.id, cuisineName).catch((err) => console.error('Could not add the result to the history:', err))
+  }
 
   async function handleDecide(cuisine) {
     setDeciding(true)
@@ -240,16 +289,18 @@ export function useGroupResult({ group, memberId, isHost, onLeave, onStart }) {
     let cancelled = false
     // Fetched once now and again when the live channel is confirmed: anything saved between the
     // first fetch and the subscription starting would otherwise never arrive (a missed vote would
-    // leave the host waiting for it for good).
+    // leave the host waiting for it for good). catchUp runs it too, while the vote is open.
     function load() {
-      Promise.all([fetchTiebreakPreviews(group.id), fetchTiebreakVotes(group.id)])
+      return Promise.all([fetchTiebreakPreviews(group.id), fetchTiebreakVotes(group.id)])
         .then(([previewRows, voteRows]) => {
           if (cancelled) return
-          setPreviews((prev) => [...prev.filter((p) => !previewRows.some((r) => r.cuisine_name === p.cuisine_name)), ...previewRows])
-          setVotes((prev) => [...prev.filter((v) => !voteRows.some((r) => r.member_id === v.member_id)), ...voteRows])
+          setPreviews((prev) => unlessSame([...prev.filter((p) => !previewRows.some((r) => r.cuisine_name === p.cuisine_name)), ...previewRows])(prev))
+          setVotes((prev) => unlessSame([...prev.filter((v) => !voteRows.some((r) => r.member_id === v.member_id)), ...voteRows])(prev))
+          setPreviewsLoaded(true)
         })
         .catch((err) => console.error('Could not load the head-to-head:', err))
     }
+    loadHeadToHeadRef.current = load
     load()
 
     const upsertPreview = (row) => setPreviews((prev) => [...prev.filter((p) => p.cuisine_name !== row.cuisine_name), row])
@@ -265,6 +316,7 @@ export function useGroupResult({ group, memberId, isHost, onLeave, onStart }) {
       })
     return () => {
       cancelled = true
+      loadHeadToHeadRef.current = null
       supabase.removeChannel(channel)
     }
     // Only needs to start once the tally exists; later changes arrive through the channel.
@@ -273,9 +325,10 @@ export function useGroupResult({ group, memberId, isHost, onLeave, onStart }) {
 
   // Host only: more than 4 tied means only 4, chosen at random, go forward; then one search per
   // tied cuisine, saved for everyone. A search that fails is saved as an empty preview so the
-  // cuisine can still be voted for.
+  // cuisine can still be voted for. Waits to see which are already saved, so a host who refreshes
+  // doesn't pay for the same searches twice.
   useEffect(() => {
-    if (!isHost || !supportsHeadToHead || !inDraw || previewingRef.current) return
+    if (!isHost || !supportsHeadToHead || !inDraw || !previewsLoaded || previewingRef.current) return
     const missing = candidates.filter((name) => !savedPreviewsRef.current.has(name) && !previews.some((p) => p.cuisine_name === name))
     if (missing.length === 0) return
     previewingRef.current = true
@@ -323,7 +376,7 @@ export function useGroupResult({ group, memberId, isHost, onLeave, onStart }) {
     }
     run()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isHost, supportsHeadToHead, inDraw, candidates.join('|'), previews.length, previewAttempt])
+  }, [isHost, supportsHeadToHead, inDraw, previewsLoaded, candidates.join('|'), previews.length, previewAttempt])
 
   const voteTally = tallyVotes(votes, memberIds ?? [])
   const myVote = votes.find((v) => v.member_id === memberId)?.cuisine_name ?? null
@@ -334,22 +387,23 @@ export function useGroupResult({ group, memberId, isHost, onLeave, onStart }) {
   useEffect(() => {
     if (!isHost || !supportsHeadToHead || !inDraw || !previewsReady || !voteTally.allVoted || resolvingRef.current) return
     resolvingRef.current = true
-    async function resolve() {
-      try {
-        const leaders = voteTally.leaders.filter((name) => candidates.includes(name))
-        if (leaders.length === 1) {
-          const row = await resolveGroupTally(group.id, leaders[0])
-          setTally(row)
-          await recordSessionResult(group.id, leaders[0])
-        } else {
-          setTally(await narrowTally(group.id, leaders.length > 1 ? leaders : candidates))
-        }
-      } catch (err) {
-        console.error('Could not settle the vote:', err)
-        resolvingRef.current = false
-      }
-    }
-    resolve()
+    const gone = goneRef.current
+    const leaders = voteTally.leaders.filter((name) => candidates.includes(name))
+    const winner = leaders.length === 1 ? leaders[0] : null
+    // Everyone has voted and is waiting for this, so it keeps trying too.
+    keepTrying(
+      async () => {
+        const row = winner
+          ? await resolveGroupTally(group.id, winner)
+          : await narrowTally(group.id, leaders.length > 1 ? leaders : candidates)
+        if (gone.aborted) return 'stop'
+        setTally(row)
+        return 'done'
+      },
+      { signal: gone },
+    ).then((saved) => {
+      if (saved && winner) addToHistory(winner)
+    })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isHost, supportsHeadToHead, inDraw, previewsReady, voteTally.allVoted])
 
@@ -361,7 +415,9 @@ export function useGroupResult({ group, memberId, isHost, onLeave, onStart }) {
       await recordTiebreakVote(group.id, memberId, cuisineName)
       setVotes((prev) => (prev.some((v) => v.member_id === memberId) ? prev : [...prev, { member_id: memberId, cuisine_name: cuisineName }]))
     } catch (err) {
-      setVoteError(err.message || 'Could not save your vote. Please try again.')
+      // Already saved: an earlier tap got through and only the answer was lost. Show that vote.
+      if (err.code === ALREADY_SAVED) await loadHeadToHeadRef.current?.()
+      else setVoteError(err.message || 'Could not save your vote. Please try again.')
     } finally {
       setVoting(false)
     }
@@ -432,7 +488,7 @@ export function useGroupResult({ group, memberId, isHost, onLeave, onStart }) {
     myVote,
     tiedCount: Math.max(candidates.length, ...previews.map((p) => p.tied_count ?? 0)),
     travelMode: groupRow?.travel_mode ?? 'WALKING',
-    error: previewError || voteError,
+    error: previewError || (myVote ? '' : voteError),
     voting,
     handleVote,
     handleRetryPreviews,
@@ -457,5 +513,6 @@ export function useGroupResult({ group, memberId, isHost, onLeave, onStart }) {
     handleBreakTie: handleSkipRematch,
     handleSkipRematch,
     handleBackHome,
+    onPlayAgain: () => onPlayAgain(tally?.id),
   }
 }

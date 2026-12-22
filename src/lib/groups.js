@@ -1,6 +1,6 @@
 import { ensureSession, getAccessToken, supabase } from './supabase'
 import { clearGroupTally } from './groupTallies'
-import { clearGroupSwipes } from './swipes'
+import { clearGroupSwipes, clearVotesFor } from './swipes'
 import { clearGroupRestaurantResults } from './groupRestaurantResults'
 import { clearTiebreak } from './tiebreakData'
 import { roundPoint } from './distance'
@@ -131,12 +131,13 @@ export async function resetGroupRound(groupId) {
   if (error) throw error
 }
 
-// Step 2 of a round: the host's app has counted the mood votes and picked the cuisines. Mood votes
-// are cleared with the rest (only step 2's votes are ever counted), and bumping started_at is what
-// tells everyone's swipe screen to load the new deck, the same way a rematch does.
-export async function startCuisineStage(groupId, { deckItemNames, keptMoods, nearbyFiltered }) {
+// Step 2 of a round: the host's app has counted the mood votes and picked the cuisines. Bumping
+// started_at is what tells everyone's swipe screen to load the new deck, the same way a rematch does.
+// The mood votes (for `moodNames`) are cleared last: if saving the new deck fails, they are still
+// there to be counted again. Any left behind do no harm, because only votes for cards on the current
+// deck are ever counted.
+export async function startCuisineStage(groupId, { deckItemNames, keptMoods, nearbyFiltered, moodNames }) {
   await clearGroupTally(groupId)
-  await clearGroupSwipes(groupId)
   await clearGroupRestaurantResults(groupId)
   await clearTiebreak(groupId)
   const { error } = await supabase
@@ -153,6 +154,7 @@ export async function startCuisineStage(groupId, { deckItemNames, keptMoods, nea
     })
     .eq('id', groupId)
   if (error) throw error
+  await clearVotesFor(groupId, moodNames).catch((err) => console.warn('Could not clear the mood votes:', err))
 }
 
 export async function fetchGroup(groupId) {
@@ -209,23 +211,58 @@ export async function setGroupRadiusMiles(groupId, radiusMiles) {
   if (error) throw error
 }
 
-// Best-effort cleanup for tab close / navigation away. Fired from a `pagehide` handler,
-// where there's no time to await a normal request — `keepalive` lets the browser finish
-// sending it after the page has started unloading. supabase-js's query builder doesn't
-// expose fetch options like `keepalive`, so this hits the REST endpoint directly instead.
-// It sends the user's own token, because the access rules only let you remove yourself.
-export function leaveGroupBeacon(memberId) {
+// Whether the database has the two functions from 20261222000001_refresh_and_return.sql. Taken to be
+// true until a check-in finds that it doesn't.
+let canStepAway = true
+const NO_SUCH_FUNCTION = 'PGRST202'
+
+// "I'm still here." Resolves to { isHost } as the database has it now, or null if this person isn't
+// in the group any more. It takes back the mark stepAwayBeacon left when the page was refreshed, and
+// removes anyone in the group who stepped away more than 15 seconds ago and hasn't come back.
+// On a database without that migration it only looks the member up.
+export async function checkIn(memberId) {
+  const { data: auth, error: authError } = await supabase.auth.getSession()
+  if (authError) throw authError
+  if (!auth.session) return null
+
+  if (canStepAway) {
+    const { data, error } = await supabase.rpc('member_check_in', { p_member_id: memberId })
+    if (!error) return data.length > 0 ? { isHost: data[0].is_host } : null
+    if (error.code !== NO_SUCH_FUNCTION) throw error
+    canStepAway = false
+  }
+  const { data, error } = await supabase.from('group_members').select('is_host').eq('id', memberId).maybeSingle()
+  if (error) throw error
+  return data && { isHost: data.is_host }
+}
+
+// Sent as the page goes away, from a `pagehide` handler. The browser doesn't say whether the tab is
+// being closed or only refreshed, so this marks the person as away: checkIn takes the mark back if
+// the page returns, and removes them if it doesn't. On a database without the migration (see
+// checkIn) it removes them straight away, so there a refresh still means leaving.
+//
+// There's no time to await a normal request here: `keepalive` lets the browser finish sending it after
+// the page has started unloading. supabase-js's query builder doesn't expose fetch options like
+// `keepalive`, so this hits the REST endpoint directly instead. It sends the user's own token,
+// because the access rules only let you do this to yourself.
+export function stepAwayBeacon(memberId) {
   const accessToken = getAccessToken()
   if (!accessToken) return
 
-  fetch(`${import.meta.env.VITE_SUPABASE_URL}/rest/v1/group_members?id=eq.${memberId}`, {
-    method: 'DELETE',
+  const api = `${import.meta.env.VITE_SUPABASE_URL}/rest/v1`
+  const [url, options] = canStepAway
+    ? [`${api}/rpc/member_step_away`, { method: 'POST', body: JSON.stringify({ p_member_id: memberId }) }]
+    : [`${api}/group_members?id=eq.${memberId}`, { method: 'DELETE' }]
+
+  fetch(url, {
+    ...options,
     headers: {
       apikey: import.meta.env.VITE_SUPABASE_ANON_KEY,
       Authorization: `Bearer ${accessToken}`,
+      'Content-Type': 'application/json',
     },
     keepalive: true,
   }).catch(() => {
-    // Nothing to do if this fails — the tab is closing regardless.
+    // Nothing to do if this fails — the page is going regardless.
   })
 }

@@ -120,10 +120,7 @@ describe('restaurant head-to-head', () => {
       await vote(host, A)
       await vote(guests[0], A)
       await host.getByText(/2 of 3 have voted/).waitFor()
-      // Jordan leaves without voting. The app removes someone when their tab fires `pagehide`. The test
-      // browser doesn't reliably send that last request when a window is closed or navigated away, so
-      // fire the event itself.
-      await guests[1].evaluate(() => window.dispatchEvent(new Event('pagehide')))
+      await guests[1].close() // Jordan closes their tab without voting
       await headline(host, `${A} it is.`).waitFor(RESULT)
       await headline(guests[0], `${A} it is.`).waitFor(RESULT)
     }))

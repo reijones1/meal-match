@@ -1,6 +1,6 @@
 // Shared helpers for the end-to-end tests. They drive the real app in real browsers against
 // whichever Supabase project .env.local points at, so that MUST be the dev project.
-import { chromium } from 'playwright'
+import { chromium, webkit } from 'playwright'
 
 export const BASE_URL = process.env.E2E_BASE_URL ?? 'http://localhost:5173'
 // A generic public spot (Trafalgar Square, London), never anyone's real location.
@@ -15,13 +15,24 @@ export function requireDevDatabase() {
   }
 }
 
-export const launch = () => chromium.launch()
-
-// One browser context per person, because each context gets its own anonymous Supabase identity.
-// `shareLocation: false` simulates someone who refuses the location prompt.
 // Google is blocked in every test: nothing here checks the drawn map or real restaurants, and the
 // calls are billed (or use up the daily quota). The app has to cope without it: the lobby falls
 // back to the member list, and step 2 of a round is built without the "enough places nearby" filter.
+// The addresses are blocked for the whole browser, not by intercepting requests, because that loses
+// the last message a page sends as it closes, which is how the group finds out that someone has gone.
+const BLOCKED_HOSTS = ['maps.googleapis.com', 'places.googleapis.com']
+const launchChrome = () =>
+  chromium.launch({ args: [`--host-resolver-rules=${BLOCKED_HOSTS.map((host) => `MAP ${host} ~NOTFOUND`).join(', ')}`] })
+// Safari can't block single addresses, so everything the app needs is allowed and the rest is sent to a
+// proxy that isn't there.
+const ALLOWED_HOSTS = ['localhost', '127.0.0.1', '.supabase.co', 'fonts.googleapis.com', 'fonts.gstatic.com']
+const launchSafari = () => webkit.launch({ proxy: { server: 'http://127.0.0.1:9', bypass: ALLOWED_HOSTS.join(',') } })
+// E2E_BROWSER=safari runs the tests in Safari's engine, the one iPhones use. It needs
+// `npx playwright install webkit` once.
+export const launch = process.env.E2E_BROWSER === 'safari' ? launchSafari : launchChrome
+
+// One browser context per person, because each context gets its own anonymous Supabase identity.
+// `shareLocation: false` simulates someone who refuses the location prompt.
 export async function newPerson(browser, { shareLocation = true } = {}) {
   const context = await browser.newContext({
     viewport: VIEWPORT,
@@ -30,13 +41,19 @@ export async function newPerson(browser, { shareLocation = true } = {}) {
     ...(shareLocation ? { geolocation: LOCATION, permissions: ['geolocation'] } : {}),
     colorScheme: 'light',
   })
-  await context.route('**/maps.googleapis.com/maps/api/js*', (route) => route.abort())
-  await context.route('**/places.googleapis.com/**', (route) => route.abort())
   const page = await context.newPage()
   page.on('console', (m) => m.type() === 'error' && console.error('  page error:', m.text()))
   await page.goto(`${BASE_URL}/?design=${process.env.E2E_DESIGN ?? 'meal-match'}`)
-  await page.addStyleTag({ content: '.lab-toggle,.lab-panel{display:none!important}' })
+  await hideDesignSwitcher(page)
   return page
+}
+
+const hideDesignSwitcher = (page) => page.addStyleTag({ content: '.lab-toggle,.lab-panel{display:none!important}' })
+
+// What pressing the browser's refresh button does.
+export async function refresh(page) {
+  await page.reload()
+  await hideDesignSwitcher(page)
 }
 
 export async function createGroup(page, name) {

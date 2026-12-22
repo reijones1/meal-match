@@ -11,7 +11,7 @@ if (!supabaseUrl || !supabaseAnonKey) {
 
 export const supabase = createClient(supabaseUrl, supabaseAnonKey)
 
-// Kept current for leaveGroupBeacon, which runs while the page is closing and can't await.
+// Kept current for stepAwayBeacon, which runs while the page is closing and can't await.
 let accessToken = null
 supabase.auth.onAuthStateChange((_event, session) => {
   accessToken = session?.access_token ?? null

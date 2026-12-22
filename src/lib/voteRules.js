@@ -1,4 +1,5 @@
 // Pure rules for turning everyone's votes into a result (no database, no Google).
+import { unlessSame } from './catchUp.js'
 
 // A "Craving" counts as this many yeses. Each person gets one Craving per round.
 export const CRAVING_WEIGHT = 1.5
@@ -43,6 +44,20 @@ export function rankCuisines(swipeRows, deckNames = null) {
   const lead = ranked[0]
   const topNames = lead === undefined ? [] : ranked.filter((n) => veto(n) === veto(lead) && score[n] === score[lead])
   return { ranked, topNames, vetoed, softened, winningCuisine: topNames.length === 1 ? topNames[0] : null }
+}
+
+// Copies of the group's result reach a browser by several routes (the answer to its own save, a live
+// update, a fresh read), and not always in order. A result only ever moves forwards: the cuisines that
+// tied, then perhaps fewer of them, then the host's pick, then a winner. This keeps whichever copy is
+// further along, so one that arrives late can't bring back a cuisine that has already been ruled out.
+export function laterTally(known, next) {
+  if (!known || !next) return next ?? known
+  if (known.id !== next.id) return new Date(next.created_at) < new Date(known.created_at) ? known : next
+  const progress = (tally) => [tally.winning_cuisine ? 1 : 0, tally.skip_rematch ? 1 : 0, -tally.candidate_cuisines.length]
+  const [had, has] = [progress(known), progress(next)]
+  const differs = had.findIndex((value, i) => value !== has[i])
+  if (differs === -1) return unlessSame(next)(known)
+  return has[differs] > had[differs] ? next : known
 }
 
 // What the host writes into the tally: the tied top names, and the winner if there is exactly one.

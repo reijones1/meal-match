@@ -21,6 +21,11 @@ function GroupSwipeScreen({
   step,
   reactionsEnabled,
   cravingAvailable,
+  isHost,
+  choosingStep2,
+  buildError,
+  votesUnsaved,
+  handleRetryStep2,
   handleSwipe,
 }) {
   if (deckError) {
@@ -38,7 +43,6 @@ function GroupSwipeScreen({
     )
   }
 
-  const total = totalMembers ?? presentMembers.length
   const teaseText = teaseCount ? `${teaseCount} other${teaseCount === 1 ? '' : 's'} said yes` : null
   const roundLabel = isRematch ? 'Round 2 · Sudden death' : 'Round 1'
 
@@ -52,11 +56,30 @@ function GroupSwipeScreen({
           </li>
         ))}
       </ul>
-      <span className="avatar-caption">
-        {finishedCount} of {total} finished
-      </span>
+      {/* Empty until the names have loaded, not a flash of "0 of 0 finished". */}
+      <span className="avatar-caption">{totalMembers != null && `${finishedCount} of ${totalMembers} finished`}</span>
     </div>
   )
+
+  // Everyone has swiped the moods, and the host's app is choosing the cuisines for step 2.
+  if (isFinished && choosingStep2) {
+    return (
+      <div className="swipe-screen">
+        <div className="swipe-top">{avatars}</div>
+        <p className="round-label">{roundLabel}</p>
+        <h1>Choosing what's on the menu…</h1>
+        <p className="subline">Everyone's voted. Picking the cuisines that fit your moods.</p>
+        {buildError && isHost && (
+          <>
+            <p className="form-error">{buildError}</p>
+            <button type="button" className="btn btn-primary" onClick={handleRetryStep2}>
+              Try again
+            </button>
+          </>
+        )}
+      </div>
+    )
+  }
 
   if (isFinished) {
     const waiting = Math.max((totalMembers ?? 0) - finishedCount, 0)
@@ -66,7 +89,11 @@ function GroupSwipeScreen({
         <p className="round-label">{roundLabel}</p>
         <h1>You're done.</h1>
         <p className="subline">
-          {waiting > 0 ? `Waiting for ${waiting} more ${waiting === 1 ? 'person' : 'people'} to finish…` : 'Counting the votes…'}
+          {votesUnsaved
+            ? 'Your last votes are still saving. Check your signal…'
+            : waiting > 0
+              ? `Waiting for ${waiting} more ${waiting === 1 ? 'person' : 'people'} to finish…`
+              : 'Counting the votes…'}
         </p>
       </div>
     )

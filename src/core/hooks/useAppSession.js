@@ -1,33 +1,131 @@
 import { useEffect, useRef, useState } from 'react'
-import { createGroup, joinGroupByCode, leaveGroupBeacon, resetGroupRound } from '../../lib/groups'
+import { checkIn, createGroup, fetchGroup, joinGroupByCode, resetGroupRound, stepAwayBeacon } from '../../lib/groups'
+import { fetchGroupTally } from '../../lib/groupTallies'
+import { keepTrying } from '../../lib/keepTrying'
+import { clearSession, readSession, saveSession, screenToReturnTo } from '../../lib/savedSession'
 import { supabase } from '../../lib/supabase'
+import { useCatchUp } from './useCatchUp'
 
 // Which screen the app is on, and the group membership behind it. Shared by every design.
 const HOST_NOTICE_MS = 5000
+// How often each person in a group says they're still there (see checkIn). Someone who closes their
+// tab is removed by the first of these more than 15 seconds later.
+const CHECK_IN_MS = 10000
+// How long a refresh waits to get back into the group before showing the home page instead.
+const RETURN_TIMEOUT_MS = 15000
+
+// After a refresh: who and where this person is now, or null if they're not in the group any more
+// or it couldn't be reached in time.
+async function findWayBack({ group, memberId, screen }, signal) {
+  let place = null
+  await keepTrying(
+    async () => {
+      const [membership, groupRow, tally] = await Promise.all([checkIn(memberId), fetchGroup(group.id), fetchGroupTally(group.id)])
+      if (!membership || !groupRow) {
+        clearSession()
+        return 'stop'
+      }
+      place = {
+        isHost: membership.isHost,
+        screen: screenToReturnTo(screen, { roundStarted: groupRow.round_started, hasResult: Boolean(tally) }),
+      }
+      return 'done'
+    },
+    { signal },
+  )
+  return place
+}
 
 export function useAppSession() {
+  // The group this tab was in before a refresh, if any.
+  const [saved] = useState(() => readSession())
+  const [returning, setReturning] = useState(saved !== null)
   const [screen, setScreen] = useState('home') // home | help | create | join | lobby | swipe | results | solo
   const [activeGroup, setActiveGroup] = useState(null)
   const [activeMemberId, setActiveMemberId] = useState(null)
   const [isHost, setIsHost] = useState(false)
   const [showHostNotice, setShowHostNotice] = useState(false)
   const [removedFromGroup, setRemovedFromGroup] = useState(false)
+  const [seenTallyId, setSeenTallyId] = useState(undefined) // the last result seen here, for the lobby
   const screenRef = useRef(screen)
+  const isHostRef = useRef(isHost)
+  const memberIdRef = useRef(activeMemberId)
+  const steppedAwayRef = useRef(false) // from the page going away until it's shown again, if it is
 
   useEffect(() => {
     screenRef.current = screen
-  }, [screen])
+    isHostRef.current = isHost
+    memberIdRef.current = activeMemberId
+  }, [screen, isHost, activeMemberId])
 
-  // Best-effort removal when the tab closes, on any group screen. It isn't guaranteed to run
-  // (browsers don't promise unload handlers fire), so the Leave buttons are the reliable path.
   useEffect(() => {
-    if (!activeMemberId) return
+    if (!saved) return undefined
+    let cancelled = false
+    const controller = new AbortController()
+    const timer = setTimeout(() => controller.abort(), RETURN_TIMEOUT_MS)
+    findWayBack(saved, controller.signal).then((place) => {
+      if (cancelled) return
+      if (place) {
+        setActiveGroup(saved.group)
+        setActiveMemberId(saved.memberId)
+        setIsHost(place.isHost)
+        setScreen(place.screen)
+      }
+      setReturning(false)
+    })
+    return () => {
+      cancelled = true
+      clearTimeout(timer)
+      controller.abort()
+    }
+  }, [saved])
+
+  // Forgotten again in handleLeaveLobby, which every way out of a group goes through.
+  useEffect(() => {
+    if (activeGroup && activeMemberId) saveSession({ group: activeGroup, memberId: activeMemberId, screen })
+  }, [activeGroup, activeMemberId, screen])
+
+  function becomeHost() {
+    if (isHostRef.current) return
+    isHostRef.current = true
+    setIsHost(true)
+    setShowHostNotice(true)
+  }
+
+  // Besides saying this person is still here, the answer covers a missed "you're now the host" or a
+  // missed removal (the lobby has its own message for that one).
+  const confirmMembership = useCatchUp(
+    async (signal) => {
+      if (!activeMemberId || steppedAwayRef.current) return
+      const membership = await checkIn(activeMemberId)
+      if (signal.aborted || memberIdRef.current !== activeMemberId) return
+      if (membership?.isHost) becomeHost()
+      if (!membership && (screenRef.current === 'swipe' || screenRef.current === 'results')) setRemovedFromGroup(true)
+    },
+    { everyMs: activeMemberId ? CHECK_IN_MS : null },
+  )
+
+  // The page is being refreshed or closed. It isn't guaranteed to run (browsers don't promise unload
+  // handlers fire), so the Leave buttons are the reliable way out. A page the browser kept and shows
+  // again (the Back button) checks back in.
+  useEffect(() => {
+    if (!activeMemberId) return undefined
+    confirmMembership() // straight away, so stepAwayBeacon knows early if the database is an older one
     function handlePageHide() {
-      leaveGroupBeacon(activeMemberId)
+      steppedAwayRef.current = true
+      stepAwayBeacon(activeMemberId)
+    }
+    function handlePageShow() {
+      steppedAwayRef.current = false
+      confirmMembership()
     }
     window.addEventListener('pagehide', handlePageHide)
-    return () => window.removeEventListener('pagehide', handlePageHide)
-  }, [activeMemberId])
+    window.addEventListener('pageshow', handlePageShow)
+    return () => {
+      window.removeEventListener('pagehide', handlePageHide)
+      window.removeEventListener('pageshow', handlePageShow)
+    }
+  }, [activeMemberId, confirmMembership])
 
   // The database passes host status on when the host leaves. Listening here covers every group
   // screen, so whoever takes over can carry on from wherever they are.
@@ -39,10 +137,7 @@ export function useAppSession() {
         'postgres_changes',
         { event: 'UPDATE', schema: 'public', table: 'group_members', filter: `id=eq.${activeMemberId}` },
         (payload) => {
-          if (payload.new.is_host) {
-            setIsHost(true)
-            setShowHostNotice(true)
-          }
+          if (payload.new.is_host) becomeHost()
         },
       )
       .on(
@@ -59,12 +154,14 @@ export function useAppSession() {
           }
         },
       )
-      .subscribe()
+      .subscribe((status) => {
+        if (status === 'SUBSCRIBED') confirmMembership()
+      })
 
     return () => {
       supabase.removeChannel(channel)
     }
-  }, [activeMemberId])
+  }, [activeMemberId, confirmMembership])
 
   useEffect(() => {
     if (!showHostNotice) return
@@ -74,6 +171,7 @@ export function useAppSession() {
 
   function enterLobby({ group, memberId, isHost: memberIsHost }) {
     setRemovedFromGroup(false)
+    setSeenTallyId(undefined)
     setActiveGroup(group)
     setActiveMemberId(memberId)
     setIsHost(memberIsHost)
@@ -89,6 +187,7 @@ export function useAppSession() {
   }
 
   function handleLeaveLobby() {
+    clearSession()
     setRemovedFromGroup(false)
     setActiveGroup(null)
     setActiveMemberId(null)
@@ -110,7 +209,7 @@ export function useAppSession() {
     setScreen('results')
   }
 
-  function handlePlayAgain() {
+  function handlePlayAgain(tallyId) {
     // Keep activeGroup/activeMemberId/isHost intact — we're still the same member of
     // the same group, just heading back to the lobby for another round. Only the host can
     // reopen the join screen; everyone else just goes back and waits. Best-effort, since
@@ -118,10 +217,12 @@ export function useAppSession() {
     if (isHost) {
       resetGroupRound(activeGroup.id).catch((err) => console.error('Could not reopen the group for new joins:', err))
     }
+    setSeenTallyId(tallyId)
     setScreen('lobby')
   }
 
   return {
+    returning,
     screen,
     setScreen,
     activeGroup,
@@ -129,6 +230,7 @@ export function useAppSession() {
     isHost,
     showHostNotice,
     removedFromGroup,
+    seenTallyId,
     handleCreateGroup,
     handleJoinGroup,
     handleLeaveLobby,

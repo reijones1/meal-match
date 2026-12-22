@@ -15,6 +15,7 @@ function Router() {
   const { screens } = useDesign()
   const { Chrome, RemovedFromGroup, Home, Help, HelpFallback } = screens
   const {
+    returning,
     screen,
     setScreen,
     activeGroup,
@@ -22,6 +23,7 @@ function Router() {
     isHost,
     showHostNotice,
     removedFromGroup,
+    seenTallyId,
     handleCreateGroup,
     handleJoinGroup,
     handleLeaveLobby,
@@ -30,6 +32,15 @@ function Router() {
     handleQuickResult,
     handlePlayAgain,
   } = session
+
+  // A refresh in the middle of a group: a loading bar rather than a flash of the home page.
+  if (returning) {
+    return (
+      <div className="app">
+        <HelpFallback />
+      </div>
+    )
+  }
 
   // Also needs an active member: our own Leave fires the same delete event, and it can arrive
   // just after we've already gone home.
@@ -74,6 +85,7 @@ function Router() {
           group={activeGroup}
           memberId={activeMemberId}
           isHost={isHost}
+          seenTallyId={seenTallyId}
           onLeave={handleLeaveLobby}
           onStart={handleStartSwiping}
           onQuickResult={handleQuickResult}

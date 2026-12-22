@@ -14,9 +14,11 @@ import {
   fetchGroupRestaurantResults,
   previewGroupRestaurantResults,
 } from '../../lib/groupRestaurantResults'
+import { unlessSame } from '../../lib/catchUp'
 import { sortByBest, sortByCheapest, sortByClosest } from '../../lib/ranking'
 import { supabase } from '../../lib/supabase'
 import { DELIVERY_ENABLED } from '../../lib/features'
+import { useCatchUp, WAITING_MS } from './useCatchUp'
 
 export const SORT_OPTIONS = [
   { id: 'best', label: 'Best' },
@@ -90,10 +92,10 @@ export function useGroupRestaurants({ group, isHost, cuisine, sessionWinnerName 
 
   const sharedCenter = resultRow?.search_center ?? null
   const hostComputedRef = useRef(false)
-  const resultRowIdRef = useRef(null)
+  const resultRowRef = useRef(null)
 
   useEffect(() => {
-    resultRowIdRef.current = resultRow?.id ?? null
+    resultRowRef.current = resultRow
   }, [resultRow])
 
   // Shares this device's own location for its own Directions/View-on-Maps buttons — separate
@@ -108,13 +110,17 @@ export function useGroupRestaurants({ group, isHost, cuisine, sessionWinnerName 
       })
   }, [])
 
+  function readGroup() {
+    const loadMembers = isHost ? fetchGroupMembersWithLocations : fetchGroupMembers
+    return Promise.all([fetchGroup(group.id), loadMembers(group.id), fetchGroupRestaurantResults(group.id)])
+  }
+
   useEffect(() => {
     let cancelled = false
     // Runs again if this person becomes host, because that's when they need locations. Going
     // back to loading stops the host search below from starting without them.
     setLoading(true)
-    const loadMembers = isHost ? fetchGroupMembersWithLocations : fetchGroupMembers
-    Promise.all([fetchGroup(group.id), loadMembers(group.id), fetchGroupRestaurantResults(group.id)])
+    readGroup()
       .then(([groupData, memberData, resultData]) => {
         if (cancelled) return
         setGroupRow(groupData)
@@ -128,7 +134,26 @@ export function useGroupRestaurants({ group, isHost, cuisine, sessionWinnerName 
     return () => {
       cancelled = true
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [group.id, isHost])
+
+  // Reads what the live updates below would have said, in case any were missed: without it, someone
+  // whose phone was locked when the list was saved would be left looking at "Finding…". It only reads
+  // the database. It never searches Google, and never clears a list that's already on screen (which
+  // would make the host's app search again).
+  const waitingForList = cuisine.name === sessionWinnerName && !resultRow && !computeError
+  const catchUp = useCatchUp(
+    async (signal) => {
+      if (loading) return // the first read is still on its way
+      const before = resultRowRef.current
+      const [groupData, memberData, resultData] = await readGroup()
+      if (signal.aborted) return
+      if (groupData) setGroupRow(unlessSame(groupData))
+      setMembers(unlessSame(memberData))
+      if (resultData && resultRowRef.current === before) setResultRow(unlessSame(resultData))
+    },
+    { everyMs: waitingForList ? WAITING_MS : null },
+  )
 
   // The search area/travel mode/radius are all session-wide — everyone needs to see the same
   // change the moment anyone applies one.
@@ -145,12 +170,13 @@ export function useGroupRestaurants({ group, isHost, cuisine, sessionWinnerName 
       )
       .subscribe((status, err) => {
         console.log('[realtime] groups (search area) subscription status:', status, err ?? '')
+        if (status === 'SUBSCRIBED') catchUp()
       })
 
     return () => {
       supabase.removeChannel(channel)
     }
-  }, [group.id])
+  }, [group.id, catchUp])
 
   // The shared restaurant list itself. A DELETE clears it back to null so everyone shows
   // "finding restaurants" again until the host's next compute writes a fresh row. An UPDATE
@@ -183,7 +209,7 @@ export function useGroupRestaurants({ group, isHost, cuisine, sessionWinnerName 
         'postgres_changes',
         { event: 'DELETE', schema: 'public', table: 'group_restaurant_results' },
         (payload) => {
-          if (payload.old?.id !== resultRowIdRef.current) return
+          if (!resultRowRef.current || payload.old?.id !== resultRowRef.current.id) return
           console.log('[realtime] group_restaurant_results DELETE received')
           setResultRow(null)
           hostComputedRef.current = false
@@ -191,12 +217,13 @@ export function useGroupRestaurants({ group, isHost, cuisine, sessionWinnerName 
       )
       .subscribe((status, err) => {
         console.log('[realtime] group_restaurant_results subscription status:', status, err ?? '')
+        if (status === 'SUBSCRIBED') catchUp()
       })
 
     return () => {
       supabase.removeChannel(channel)
     }
-  }, [group.id])
+  }, [group.id, catchUp])
 
   // Only the host computes the shared list — everyone else only ever renders resultRow. This
   // is always keyed on sessionWinnerName, never the currently-*displayed* cuisine — resultRow

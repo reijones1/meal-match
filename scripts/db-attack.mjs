@@ -559,6 +559,54 @@ section('9b. Restaurant head-to-head (tiebreak_previews and tiebreak_votes)')
 }
 
 // ---------------------------------------------------------------------------------------
+// 9c. Stepping away and coming back (a refresh, or a closed tab)
+// ---------------------------------------------------------------------------------------
+
+section('9c. Stepping away and coming back')
+{
+  const stepAway = (who, member) => who.rpc('member_step_away', { p_member_id: member })
+  const checkIn = (who, member) => who.rpc('member_check_in', { p_member_id: member })
+  const probe = await checkIn(H.client, hostMember)
+  if (probe.error?.code === 'PGRST202') {
+    record('away', 'all', 'the two refresh functions', 'info', 'not on this database yet: run 20261222000001_refresh_and_return.sql on it, then this script again')
+  } else {
+    for (const [fn, call] of [['member_step_away', stepAway], ['member_check_in', checkIn]]) {
+      const r = await call(anon, hostMember)
+      record('away', 'not signed in', `call ${fn}()`, r.error?.code === '42501' ? 'safe' : 'FINDING', r.error ? errText(r.error) : 'ALLOWED')
+    }
+    await expectNoRows('away', 'outsider', 'check in as somebody else', checkIn(O.client, hostMember))
+    await expectNoRows('away', 'outsider', 'read who has stepped away', O.client.schema('private').from('away_members').select('*'))
+
+    // Two groups with the same two people, so that one 16-second wait answers everything.
+    // A: H hosts. H refreshes, then the others try to mark H as away. H must keep their place.
+    // B: M hosts, and closes their tab for good. H must take over.
+    const pair = async (host, guest) => {
+      const { data: made } = await host.client.rpc('create_group', { p_display_name: 'Host' }).single()
+      const { data: joined } = await guest.client.rpc('join_group', { p_room_code: made.room_code, p_display_name: 'Guest' }).single()
+      return { id: made.group_id, host: made.member_id, guest: joined.member_id }
+    }
+    const A = await pair(H, M)
+    const B = await pair(M, H)
+    await stepAway(H.client, A.host)
+    await checkIn(H.client, A.host)
+    await stepAway(M.client, A.host)
+    await stepAway(O.client, A.host)
+    await stepAway(M.client, B.host)
+    const early = await checkIn(H.client, B.guest).maybeSingle()
+    record('away', 'member', 'someone who only just stepped away is not removed yet', early.data?.is_host === false ? 'info' : 'FINDING', `the other person has become host: ${early.data?.is_host}`)
+    await sleep(16_000)
+    const later = await checkIn(H.client, B.guest).maybeSingle()
+    record('away', 'member', 'a host who closed their tab is replaced after 15 seconds', later.data?.is_host === true ? 'info' : 'FINDING', `the other person has become host: ${later.data?.is_host}`)
+    await checkIn(M.client, A.guest)
+    const { data: inA } = await M.client.from('group_members').select('id').eq('group_id', A.id)
+    const kept = inA?.some((m) => m.id === A.host)
+    record('away', 'member and outsider', 'get somebody else removed by saying they stepped away', kept ? 'safe' : 'FINDING', kept ? 'they are still in the group, also after refreshing' : 'they were REMOVED')
+
+    for (const a of [H, M]) await a.client.from('group_members').delete().in('group_id', [A.id, B.id]).eq('user_id', a.uid)
+  }
+}
+
+// ---------------------------------------------------------------------------------------
 // 10. Leaving, host handover and clean-up
 // ---------------------------------------------------------------------------------------
 

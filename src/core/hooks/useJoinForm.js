@@ -1,10 +1,13 @@
 import { useState } from 'react'
+import { INVITE_ERRORS } from '../../lib/invite'
 
 // Shared by "Create a group" and "Join a group". Both ask for a name up front, because the
 // database adds the person to the group in the same step that creates or joins it.
-export function useJoinForm({ mode, onSubmit }) {
+// `inviteCode` is set when they came through an invite link. The link isn't checked before they've
+// given a name, because an address that says whether a code is real would help people guess codes.
+export function useJoinForm({ mode, inviteCode = null, onSubmit }) {
   const isJoin = mode === 'join'
-  const [code, setCode] = useState('')
+  const [code, setCode] = useState(inviteCode ?? '')
   const [name, setName] = useState('')
   const [error, setError] = useState('')
   const [checking, setChecking] = useState(false)
@@ -15,12 +18,14 @@ export function useJoinForm({ mode, onSubmit }) {
     event.preventDefault()
     if (!canSubmit) return
 
+    const roomCode = code.trim().toUpperCase()
     setChecking(true)
     setError('')
     try {
-      await onSubmit({ roomCode: code.trim().toUpperCase(), displayName: name.trim() })
+      await onSubmit({ roomCode, displayName: name.trim() })
     } catch (err) {
-      setError(err.message || 'Something went wrong. Please try again.')
+      const inviteError = roomCode === inviteCode ? INVITE_ERRORS[err.code] : null
+      setError(inviteError || err.message || 'Something went wrong. Please try again.')
       setChecking(false)
     }
   }

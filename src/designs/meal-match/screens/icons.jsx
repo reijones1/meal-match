@@ -9,6 +9,7 @@ import {
   Moon,
   Navigation,
   Settings,
+  Share,
   Shuffle,
   Sun,
   Volume2,
@@ -21,6 +22,7 @@ import {
 const DEFAULTS = { strokeWidth: 2, 'aria-hidden': true, focusable: 'false' }
 
 export const GearIcon = ({ size = 20, ...props }) => <Settings size={size} {...DEFAULTS} {...props} />
+export const ShareIcon = ({ size = 20, ...props }) => <Share size={size} {...DEFAULTS} {...props} />
 export const CloseIcon = ({ size = 20, ...props }) => <X size={size} {...DEFAULTS} {...props} />
 export const DirectionsIcon = ({ size = 20, ...props }) => <Navigation size={size} {...DEFAULTS} {...props} />
 export const MapPinIcon = ({ size = 20, ...props }) => <MapPin size={size} {...DEFAULTS} {...props} />

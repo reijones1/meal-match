@@ -24,6 +24,8 @@ function Router() {
     showHostNotice,
     removedFromGroup,
     seenTallyId,
+    inviteCode,
+    handleBackFromJoin,
     handleCreateGroup,
     handleJoinGroup,
     handleLeaveLobby,
@@ -78,7 +80,13 @@ function Router() {
         <JoinContainer key="create" mode="create" onSubmit={handleCreateGroup} onBack={() => setScreen('home')} />
       )}
       {screen === 'join' && (
-        <JoinContainer key="join" mode="join" onSubmit={handleJoinGroup} onBack={() => setScreen('home')} />
+        <JoinContainer
+          key={`join-${inviteCode}`}
+          mode="join"
+          inviteCode={inviteCode}
+          onSubmit={handleJoinGroup}
+          onBack={handleBackFromJoin}
+        />
       )}
       {screen === 'lobby' && inGroup && (
         <LobbyContainer

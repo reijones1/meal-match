@@ -35,7 +35,7 @@ function Screenshot({ name, alt }) {
 const STEPS = [
   {
     title: 'Create or join a group',
-    text: 'One person taps Start a group and gets a five-character join code. Everyone else taps “Have a code? Join a group” and types their name and that code.',
+    text: "One person taps Start a group, then Invite friends to send everyone a link. They open it, type their name and they're in. Or read out the six-character join code: friends tap “Have a code? Join a group” and type it in.",
     shots: [
       { name: 'home', alt: 'Start page with Start a group and Have a code? Join a group' },
       { name: 'join', alt: 'Join screen with a name and join code filled in' },
@@ -67,7 +67,7 @@ const STEPS = [
 const THINGS_TO_KNOW = [
   'Only the host can change settings or start a round.',
   'If the host leaves, the next person to have joined becomes host.',
-  'Join codes work for 24 hours, and not once a round has started.',
+  'Invite links and join codes work for 24 hours, and not once a round has started.',
   "To let new people in after a round, the host taps Play again. That reopens the group.",
   'The app asks for your location to find restaurants near the group. The host can search from one member’s location instead.',
   'Each browser counts as one person. To try it with several people, use different browsers or devices, not several private windows.',

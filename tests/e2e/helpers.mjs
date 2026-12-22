@@ -32,8 +32,9 @@ const launchSafari = () => webkit.launch({ proxy: { server: 'http://127.0.0.1:9'
 export const launch = process.env.E2E_BROWSER === 'safari' ? launchSafari : launchChrome
 
 // One browser context per person, because each context gets its own anonymous Supabase identity.
-// `shareLocation: false` simulates someone who refuses the location prompt.
-export async function newPerson(browser, { shareLocation = true } = {}) {
+// `shareLocation: false` simulates someone who refuses the location prompt. `openAt` is the address
+// they arrive at, such as an invite link; otherwise it's the start page.
+export async function newPerson(browser, { shareLocation = true, openAt = `${BASE_URL}/` } = {}) {
   const context = await browser.newContext({
     viewport: VIEWPORT,
     isMobile: true,
@@ -43,9 +44,16 @@ export async function newPerson(browser, { shareLocation = true } = {}) {
   })
   const page = await context.newPage()
   page.on('console', (m) => m.type() === 'error' && console.error('  page error:', m.text()))
-  await page.goto(`${BASE_URL}/?design=${process.env.E2E_DESIGN ?? 'meal-match'}`)
-  await hideDesignSwitcher(page)
+  await openAddress(page, openAt)
   return page
+}
+
+// Opens one of the app's addresses in the design the tests use.
+export async function openAddress(page, address) {
+  const url = new URL(address)
+  url.searchParams.set('design', process.env.E2E_DESIGN ?? 'meal-match')
+  await page.goto(url.href)
+  await hideDesignSwitcher(page)
 }
 
 const hideDesignSwitcher = (page) => page.addStyleTag({ content: '.lab-toggle,.lab-panel{display:none!important}' })

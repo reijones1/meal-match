@@ -1,5 +1,5 @@
 import Modal from '../../../core/components/Modal'
-import { LobbyMapContainer } from '../../../core/containers'
+import { InviteContainer, LobbyMapContainer } from '../../../core/containers'
 import { initialOf } from '../../../lib/initials'
 import SwipeSettings from './SwipeSettings'
 import { GearIcon } from './icons'
@@ -107,7 +107,7 @@ function LobbyScreen({
             {group.room_code}
           </p>
         </div>
-        <p className="lobby-hint">Share the code so others can join.</p>
+        <InviteContainer group={group} />
       </div>
 
       <LobbyMapContainer group={group} memberId={memberId} isHost={isHost} members={members}>

@@ -547,6 +547,14 @@
   color: var(--text-muted);
 }
 
+/* Shown only when the browser can't share or copy: one tap selects the whole link. */
+.invite-link {
+  color: var(--text);
+  overflow-wrap: anywhere;
+  -webkit-user-select: all;
+  user-select: all;
+}
+
 .history-section {
   display: flex;
   flex-direction: column;

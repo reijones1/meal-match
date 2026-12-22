@@ -23,7 +23,8 @@ src/
                            SwipeCard (drag physics, haptics), Modal (focus trap),
                            RestaurantMap and RestaurantMapModal (Google Maps)
   designs/
-    index.js               the registry: every design, listed by its number
+    index.js               the registry: the live design, plus the older ones in development
+    older.js               the older designs. Never part of the live build
     <id>/
       meta.js              number, id, name, description, whether it has a light/dark toggle
       tokens.css           colours, fonts, type scale, spacing, radii, borders, shadows
@@ -46,7 +47,7 @@ half-swiped deck), because the hooks live in the containers, not in the screens.
 |---|----|------------|
 | 1 | `original` | The app before the redesign (main's look, with the security work underneath) |
 | 2 | `meal-match` | The service-flow redesign: Izakaya light / Supper Club dark |
-| 3 | `delivery-riso` | Delivery-app style: floating risograph food on a colour per cuisine, map + bottom sheet results. Cuisine colours and images: `delivery-riso/cuisineThemes.js`; images in `public/cuisines/` (make new ones with `scripts/riso.py`) |
+| 3 | `delivery-riso` | Delivery-app style: floating risograph food on a colour per cuisine, map + bottom sheet results. Cuisine colours and images: `delivery-riso/cuisineThemes.js`; images in `delivery-riso/cuisines/` (make new ones with `scripts/riso.py`) |
 
 ### Lobby map (shared, not lab-only)
 
@@ -89,7 +90,9 @@ design.
    (with `import mealMatch from '../meal-match'` and `import tokens from './tokens.css?inline'`).
    If the variant has no dark version, set every token in both `:root` and
    `:root[data-theme='dark']` to the same values.
-5. List it in `designs/index.js`.
+5. List it in `designs/older.js`. It then shows on the dev server only. The live site carries just
+   the design imported at the top of `designs/index.js`; swap that one (and `DEFAULT_DESIGN_ID`) to
+   put another design live.
 
 **A completely different design:** copy a whole design folder, then change anything in
 `screens/`, `styles.css` and `tokens.css`. Keep the screen names in `screens/index.js` and use

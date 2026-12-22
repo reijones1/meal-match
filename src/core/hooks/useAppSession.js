@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { checkIn, createGroup, fetchGroup, joinGroupByCode, resetGroupRound, stepAwayBeacon } from '../../lib/groups'
 import { fetchGroupTally } from '../../lib/groupTallies'
+import { clearInviteFromAddress, readInviteCode } from '../../lib/invite'
 import { keepTrying } from '../../lib/keepTrying'
 import { clearSession, readSession, saveSession, screenToReturnTo } from '../../lib/savedSession'
 import { supabase } from '../../lib/supabase'
@@ -37,10 +38,16 @@ async function findWayBack({ group, memberId, screen }, signal) {
 }
 
 export function useAppSession() {
-  // The group this tab was in before a refresh, if any.
-  const [saved] = useState(() => readSession())
+  // The code from an invite link, until they've joined or gone back.
+  const [inviteCode, setInviteCode] = useState(() => readInviteCode())
+  // The group this tab was in before a refresh, if any. A link to a different group comes first.
+  const [saved] = useState(() => {
+    const last = readSession()
+    return inviteCode && last?.group.room_code !== inviteCode ? null : last
+  })
   const [returning, setReturning] = useState(saved !== null)
-  const [screen, setScreen] = useState('home') // home | help | create | join | lobby | swipe | results | solo
+  // home | help | create | join | lobby | swipe | results | solo
+  const [screen, setScreen] = useState(inviteCode ? 'join' : 'home')
   const [activeGroup, setActiveGroup] = useState(null)
   const [activeMemberId, setActiveMemberId] = useState(null)
   const [isHost, setIsHost] = useState(false)
@@ -66,6 +73,7 @@ export function useAppSession() {
     findWayBack(saved, controller.signal).then((place) => {
       if (cancelled) return
       if (place) {
+        forgetInvite()
         setActiveGroup(saved.group)
         setActiveMemberId(saved.memberId)
         setIsHost(place.isHost)
@@ -79,6 +87,23 @@ export function useAppSession() {
       controller.abort()
     }
   }, [saved])
+
+  // Opening a link while the app is already open in this tab only changes the end of the address, so
+  // the page doesn't load again. Someone who is in a group stays where they are.
+  useEffect(() => {
+    function handleHashChange() {
+      const code = readInviteCode()
+      if (!code) return
+      if (memberIdRef.current) {
+        clearInviteFromAddress()
+      } else {
+        setInviteCode(code)
+        setScreen('join')
+      }
+    }
+    window.addEventListener('hashchange', handleHashChange)
+    return () => window.removeEventListener('hashchange', handleHashChange)
+  }, [])
 
   // Forgotten again in handleLeaveLobby, which every way out of a group goes through.
   useEffect(() => {
@@ -169,7 +194,18 @@ export function useAppSession() {
     return () => clearTimeout(timer)
   }, [showHostNotice])
 
+  function forgetInvite() {
+    setInviteCode(null)
+    clearInviteFromAddress()
+  }
+
+  function handleBackFromJoin() {
+    forgetInvite()
+    setScreen('home')
+  }
+
   function enterLobby({ group, memberId, isHost: memberIsHost }) {
+    forgetInvite()
     setRemovedFromGroup(false)
     setSeenTallyId(undefined)
     setActiveGroup(group)
@@ -231,6 +267,8 @@ export function useAppSession() {
     showHostNotice,
     removedFromGroup,
     seenTallyId,
+    inviteCode,
+    handleBackFromJoin,
     handleCreateGroup,
     handleJoinGroup,
     handleLeaveLobby,

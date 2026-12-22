@@ -1,4 +1,5 @@
 import { useDesign } from './designContext'
+import { useInvite } from './hooks/useInvite'
 import { useJoinForm } from './hooks/useJoinForm'
 import { useLobby } from './hooks/useLobby'
 import { useLobbyMap } from './hooks/useLobbyMap'
@@ -32,6 +33,7 @@ function connect(useLogic, screenName) {
 export const JoinContainer = connect(useJoinForm, 'Join')
 export const LobbyContainer = connect(useLobby, 'Lobby')
 export const LobbyMapContainer = connect(useLobbyMap, 'LobbyMap')
+export const InviteContainer = connect(useInvite, 'InviteFriends')
 export const GroupSwipeContainer = connect(useGroupSwipe, 'GroupSwipe')
 export const GroupResultContainer = connect(useGroupResult, 'GroupResult')
 export const ResultContainer = connect(useResult, 'Result')

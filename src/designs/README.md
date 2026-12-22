@@ -57,6 +57,13 @@ everyone else about 1 km, outsiders nothing. A design shows it by providing a `L
 (rendered through `LobbyMapContainer`) and `decorateMemberPin` / `decorateMidpoint` in its
 `map.js`. Designs 2 (`meal-match`) and 4 do; the others don't render it, so they never run it.
 
+### Invite friends (shared, not lab-only)
+
+`useInvite` (`core/hooks/`) makes the link, then opens the phone's share menu or copies it. A design shows
+the button by providing an `InviteFriends` screen (rendered through `InviteContainer`). Its `Join` screen
+gets `inviteCode` when someone arrived through a link. Designs 2 and 5 do both; the others fill in the
+code, but have no button.
+
 ### Lab-only logic (design 4)
 
 These exist only on this branch, in `core/hooks/lab/` and `lib/travelPreference.js`, and only

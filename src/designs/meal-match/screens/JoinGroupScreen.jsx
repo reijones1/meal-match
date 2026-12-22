@@ -1,7 +1,9 @@
 // Start a group / Join a group. Form state and submitting live in core/hooks/useJoinForm.
+// `inviteCode` is set when they came through an invite link, and so haven't seen the start page.
 
 function JoinGroupScreen({
   onBack,
+  inviteCode,
   isJoin,
   code,
   setCode,
@@ -16,6 +18,12 @@ function JoinGroupScreen({
     <div className="screen">
       {checking && <div className="loading-bar" role="progressbar" aria-label={isJoin ? 'Joining the group' : 'Starting the group'} />}
       <h1>{isJoin ? 'Join a group' : 'Start a group'}</h1>
+      {inviteCode && (
+        <p className="subline">
+          Your friends are deciding where to eat. Everyone swipes yes or no on different foods, and Meal Match finds what
+          most of you fancy.
+        </p>
+      )}
 
       <form className="join-form" onSubmit={handleSubmit}>
         <label className="field">

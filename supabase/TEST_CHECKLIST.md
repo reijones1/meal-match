@@ -47,6 +47,19 @@ removes them too. If nobody is left, the group is deleted.
 - [ ] C: After the round, the **host** clicks Play again. C can now join. If only a non-host clicks
       Play again, the group stays closed until the host does too.
 
+**Invite link** (no database change, no Google. The automatic tests can't open a phone's share menu, which
+also needs an https address, so do the phone checks on the live site.)
+- [ ] A, on a phone: tap "Invite friends" in the lobby. The share menu opens with a short message and a
+      link. Send it to B in a chat, then come back: A is still in the lobby, and still the host.
+- [ ] B taps the link in the chat. Join opens with the code filled in. B types a name, and both see B in
+      the lobby.
+- [ ] A opens the share menu and closes it without sending: nothing changes.
+- [ ] On a computer, "Invite friends" says "Link copied", and pasting gives the link.
+- [ ] Open a link in the middle of a round: "They've already started a round." Once the host taps Play
+      again, the Join group button on that same screen works.
+- [ ] Open a link from more than 24 hours ago: "This invite doesn't work any more."
+- [ ] A opens their own link in the same browser: A comes back as themselves, not as a second person.
+
 **Lobby map** (needs `20261126000001_lobby_member_locations.sql` applied on dev; allow location in both windows)
 - [ ] A and B both see a map in the lobby with a pin for each person and a "Midpoint" label. B sees
       A's pin too, not just their own.

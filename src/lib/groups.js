@@ -19,9 +19,11 @@ const FRIENDLY_ERRORS = {
   GROUP_FULL: 'This group is full. Ask the host to start a new one.',
 }
 
+// `code` is the database's name for the problem (GROUP_NOT_FOUND ...), for screens with their own wording.
 function friendlyError(error) {
   console.error('Group request failed:', error.code, error.message, error.hint ?? '')
-  return new Error(FRIENDLY_ERRORS[error.message] ?? 'Something went wrong. Please try again.')
+  const text = FRIENDLY_ERRORS[error.message] ?? 'Something went wrong. Please try again.'
+  return Object.assign(new Error(text), { code: error.message })
 }
 
 // Creating and joining go through database functions because a non-member can't read groups,

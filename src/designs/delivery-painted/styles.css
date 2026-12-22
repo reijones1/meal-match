@@ -393,6 +393,22 @@ body:has(.home-screen) {
   color: var(--text-muted);
 }
 
+/* Lighter than Start swiping, which stays the main button. */
+.btn-invite {
+  width: 100%;
+  margin: var(--space-3) 0 var(--space-1);
+  background: var(--surface);
+  font-weight: 600;
+}
+
+/* Shown only when the browser can't share or copy: one tap selects the whole link. */
+.invite-link {
+  color: var(--text);
+  overflow-wrap: anywhere;
+  -webkit-user-select: all;
+  user-select: all;
+}
+
 .segments {
   display: flex;
   gap: var(--space-1);

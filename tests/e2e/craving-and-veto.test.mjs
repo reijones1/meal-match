@@ -1,4 +1,5 @@
-// "Craving" (a strong yes, worth 1.5 yeses, one per person) and "Not tonight" (a veto) on step 2's cuisine cards.
+// "Craving" (a strong yes, worth 1.5 yeses, one per person) and "Not tonight" (a veto) on step 2's cuisine
+// cards. They are off unless the host switches them on in the settings.
 // Needs supabase/migrations/20261220000001_craving_and_veto.sql applied on dev.
 // Run with:  E2E_DEV_DB=yes npm run test:e2e
 import { after, before, describe, test } from 'node:test'
@@ -28,20 +29,29 @@ async function withPeople(fn) {
   }
 }
 
+async function switchExtrasOn(host) {
+  await host.getByRole('button', { name: 'Session settings' }).click()
+  await host.getByRole('group', { name: 'Craving and Not tonight' }).getByRole('button', { name: 'On' }).click()
+  await host.getByRole('button', { name: 'Close' }).first().click()
+}
+
+// A group in step 2, with the extra buttons on.
 async function playTo(opened, guestNames) {
   const { host, guests } = await lobbyOf(browser, 'Alex', guestNames)
   const everyone = [host, ...guests]
   opened.push(...everyone)
+  await switchExtrasOn(host)
   await startSwiping(host, everyone)
   await swipeStepOne(everyone)
   return { host, guests, everyone }
 }
 
 describe('Craving and Not tonight', () => {
-  test('the extra buttons are on the cuisine cards but not on the mood cards', () =>
+  test('switched on, the extra buttons are on the cuisine cards but not on the mood cards', () =>
     withPeople(async (opened) => {
       const { host, guests } = await lobbyOf(browser, 'Alex', ['Sam'])
       opened.push(host, ...guests)
+      await switchExtrasOn(host)
       await startSwiping(host, [host, ...guests])
       assert.equal(await host.getByRole('button', { name: 'Craving' }).count(), 0, 'step 1 is plain yes or no')
       await swipeStepOne([host, ...guests])
@@ -49,13 +59,10 @@ describe('Craving and Not tonight', () => {
       await host.getByRole('button', { name: 'Not tonight' }).waitFor()
     }))
 
-  test('the host can switch the extra buttons off in settings', () =>
+  test('the extra buttons are off unless the host switches them on', () =>
     withPeople(async (opened) => {
       const { host, guests } = await lobbyOf(browser, 'Alex', ['Sam'])
       opened.push(host, ...guests)
-      await host.getByRole('button', { name: 'Session settings' }).click()
-      await host.getByRole('group', { name: 'Craving and Not tonight' }).getByRole('button', { name: 'Off' }).click()
-      await host.getByRole('button', { name: 'Close' }).first().click()
       await startSwiping(host, [host, ...guests])
       await swipeStepOne([host, ...guests])
       for (const p of [host, ...guests]) {

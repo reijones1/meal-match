@@ -51,7 +51,7 @@ const STEPS = [
   },
   {
     title: 'Swipe',
-    text: "There are two steps. Step 1 is six moods, like Spicy & bold or Noodles & rice. The moods most of the group liked decide step 2, which is the cuisines to match. Swipe right or tap the tick for what you fancy. Swipe left or tap the cross to pass. In step 2 there are two extras: you get one Craving, which counts as one and a half yeses, and Not tonight rules a cuisine out for everyone (unless that would leave nothing). Everyone sees the same cards. Where we can tell, step 2 only has cuisines with good options open near the group.",
+    text: "There are two steps. Step 1 is six moods, like Spicy & bold or Noodles & rice. The moods most of the group liked decide step 2, which is the cuisines to match. Swipe right or tap the tick for what you fancy. Swipe left or tap the cross to pass. The host can switch on two extras for step 2 in the settings: Craving, which counts as one and a half yeses (you get one each), and Not tonight, which rules a cuisine out for everyone (unless that would leave nothing). Everyone sees the same cards. Where we can tell, step 2 only has cuisines with good options open near the group.",
     shots: [{ name: 'swipe', alt: 'A card with the pass and yes buttons below it' }],
   },
   {

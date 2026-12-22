@@ -1,15 +1,20 @@
+import italianImage from './cuisines/italian-riso.png'
+import japaneseImage from './cuisines/japanese-riso.png'
+import koreanImage from './cuisines/korean-riso.png'
+import thaiImage from './cuisines/thai-riso.png'
+
 // Colours (and risograph image, where there is one) for each cuisine on the Swipe screen and
 // the winning cuisine on the Result screen. Keyed by the cuisine's name in lowercase, which is
-// also the image's file name: public/cuisines/<id>-riso.png.
+// also the image's file name: ./cuisines/<id>-riso.png.
 //
 // To add a cuisine: add an entry here. `tone` is 'dark' for dark backgrounds (light text) or
 // 'light' for light backgrounds; it picks the chip, progress-track and shadow tints below.
 // `image` is optional; without it the cuisine shows its first letter instead.
 export const CUISINE_THEMES = {
-  japanese: { bg: '#A3561A', text: '#FFF8EE', muted: '#FFF1E2', tone: 'dark', image: '/cuisines/japanese-riso.png' },
-  thai: { bg: '#3E6B3A', text: '#FFF8EE', muted: '#E8F0E2', tone: 'dark', image: '/cuisines/thai-riso.png' },
-  korean: { bg: '#8E2A20', text: '#FFF8EE', muted: '#F6DCD6', tone: 'dark', image: '/cuisines/korean-riso.png' },
-  italian: { bg: '#EFE2C8', text: '#2B1A12', muted: '#5C4636', tone: 'light', image: '/cuisines/italian-riso.png' },
+  japanese: { bg: '#A3561A', text: '#FFF8EE', muted: '#FFF1E2', tone: 'dark', image: japaneseImage },
+  thai: { bg: '#3E6B3A', text: '#FFF8EE', muted: '#E8F0E2', tone: 'dark', image: thaiImage },
+  korean: { bg: '#8E2A20', text: '#FFF8EE', muted: '#F6DCD6', tone: 'dark', image: koreanImage },
+  italian: { bg: '#EFE2C8', text: '#2B1A12', muted: '#5C4636', tone: 'light', image: italianImage },
 }
 
 // Any cuisine without its own colours yet uses these (Italian's), with the letter fallback.

@@ -4,7 +4,7 @@ Usage:
   python3 scripts/riso.py <input.png> <output_dir> <id> <dark_ink_hex> <light_ink_hex>
 
 Example:
-  python3 scripts/riso.py raw/japanese.png public/cuisines japanese 3A1A06 FFF1DC
+  python3 scripts/riso.py raw/japanese.png src/designs/delivery-riso/cuisines japanese 3A1A06 FFF1DC
 
 Writes <id>-cutout.png and <id>-riso.png (transparent PNGs).
 Needs: pip install pillow numpy scipy

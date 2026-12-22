@@ -3,7 +3,7 @@
 ## `riso.py`: risograph food images
 
 Turns a food photo on a plain background into a transparent cut-out and a two-ink
-risograph-style print, used by the Delivery Riso design (`public/cuisines/<id>-riso.png`).
+risograph-style print, used by the Delivery Riso design (`src/designs/delivery-riso/cuisines/<id>-riso.png`).
 
 **One-time setup** (Python 3):
 
@@ -26,7 +26,7 @@ python3 scripts/riso.py <source.png> public/cuisines <id> <dark_ink_hex> <light_
 Example:
 
 ```bash
-python3 scripts/riso.py raw/japanese.png public/cuisines japanese 3A1A06 FFF1DC
+python3 scripts/riso.py raw/japanese.png src/designs/delivery-riso/cuisines japanese 3A1A06 FFF1DC
 ```
 
 It writes two files: `<id>-cutout.png` (the plain cut-out) and `<id>-riso.png` (the one the

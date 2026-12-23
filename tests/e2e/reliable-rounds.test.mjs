@@ -289,6 +289,64 @@ describe('playing again', () => {
       for (const p of everyone) await headline(p, `${A} it is.`).waitFor()
     }))
 
+  test("picking a past winner of another cuisine doesn't show the last round's restaurants under its name", () =>
+    withPeople(async (opened) => {
+      const { host, guests } = await lobbyOf(browser, 'Alex', ['Sam'])
+      const everyone = [host, ...guests]
+      opened.push(...everyone)
+      await startSwiping(host, everyone)
+      await swipeStepOne(everyone)
+
+      // Google is blocked, so this saves what the host's app would have found for this round, and an earlier
+      // win for the other cuisine. It has to wait for step 2, because starting that clears any saved list.
+      const oldPlaces = ['Made-up Place One', 'Made-up Place Two']
+      await host.evaluate(
+        async ([cuisine, names, pastWinner]) => {
+          const { supabase } = await import('/src/lib/supabase.js')
+          const { recordSessionResult } = await import('/src/lib/sessionResults.js')
+          const { readSession } = await import('/src/lib/savedSession.js')
+          const groupId = readSession().group.id
+          const { error } = await supabase.from('group_restaurant_results').insert({
+            group_id: groupId,
+            cuisine_name: cuisine,
+            search_center: { lat: 51.508, lng: -0.128 },
+            restaurants: names.map((name, i) => ({ id: `made-up-${i}`, name, durationText: '10 min' })),
+          })
+          if (error) throw new Error(error.message)
+          await recordSessionResult(groupId, pastWinner)
+        },
+        [A, oldPlaces, B],
+      )
+      const oldPlacesOn = async (page) => {
+        const text = await page.locator('body').innerText()
+        return oldPlaces.filter((name) => text.includes(name))
+      }
+      // The line above the list, which is there once a phone has looked for a saved one.
+      const looked = (page) => page.getByText('Searching from the midpoint').waitFor()
+
+      await Promise.all(everyone.map((p) => swipeAll(p, [A])))
+      for (const p of everyone) {
+        await headline(p, `${A} it is.`).waitFor(RESULT)
+        await looked(p)
+        assert.deepEqual(await oldPlacesOn(p), oldPlaces, 'the first round shows its own list')
+      }
+
+      for (const p of everyone) await p.getByRole('button', { name: 'Play again' }).click()
+      await host.locator('.member-list li').nth(1).waitFor()
+      await host.getByRole('button', { name: new RegExp(B) }).click()
+      for (const p of everyone) {
+        await headline(p, `${B} it is.`).waitFor()
+        await looked(p)
+      }
+      assert.deepEqual(await Promise.all(everyone.map(oldPlacesOn)), [[], []], "nobody sees the last round's places")
+      const saved = await host.evaluate(async () => {
+        const { fetchGroupRestaurantResults } = await import('/src/lib/groupRestaurantResults.js')
+        const { readSession } = await import('/src/lib/savedSession.js')
+        return fetchGroupRestaurantResults(readSession().group.id)
+      })
+      assert.equal(saved, null, "the last round's list is gone from the database")
+    }))
+
   test("late news about the last round doesn't pull anyone out of the lobby", () =>
     withPeople(async (opened) => {
       const { host, guests } = await lobbyOf(browser, 'Alex', ['Sam'])

@@ -3,6 +3,7 @@ import { cuisines } from '../../data/cuisines'
 import { fetchGroup, fetchGroupMembers, leaveGroup, startSwipeSession } from '../../lib/groups'
 import { fetchGroupSessionResults, recordSessionResult } from '../../lib/sessionResults'
 import { clearGroupTally, createGroupTally, fetchGroupTally } from '../../lib/groupTallies'
+import { clearGroupRestaurantResults } from '../../lib/groupRestaurantResults'
 import { unlessSame } from '../../lib/catchUp'
 import { buildDeck, CARD_TYPES, GROUP_DEFAULT_SETTINGS, normalizeSettings } from '../../lib/deck'
 import { chooseVisibleMoods, moodCardsFor, rememberOffCuisines, rememberStep2Size } from '../../lib/moodDeck'
@@ -307,6 +308,9 @@ export function useLobby({ group, memberId, isHost, seenTallyId, onLeave, onStar
     setQuickPickError('')
     try {
       await clearGroupTally(group.id)
+      // The last round's restaurants have to go first: the host's app only searches when no list is saved,
+      // and saving the new result is what sends everyone to see it.
+      await clearGroupRestaurantResults(group.id)
       await createGroupTally(group.id, [cuisineName], cuisineName)
       await recordSessionResult(group.id, cuisineName)
       // Same pattern as "Start swiping": everyone else moves on via the group_tallies

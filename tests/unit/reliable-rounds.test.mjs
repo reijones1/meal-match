@@ -123,6 +123,17 @@ describe('createCatchUp', () => {
     assert.equal(reads, 3)
   })
 
+  // The check-ins that say "I'm still here" count on this: miss three in a row and a phone counts as quiet.
+  test('a read that hangs costs a steady timer one turn and no more, if it is given up on before the next', async () => {
+    let reads = 0
+    const catchUp = createCatchUp(async () => ((reads += 1), new Promise(() => {})), { settleMs: 1, stuckMs: 25 })
+    for (let i = 0; i < 3; i += 1) {
+      catchUp.tick()
+      await sleep(30)
+    }
+    assert.equal(reads, 3)
+  })
+
   test('does nothing once cancelled', async () => {
     let reads = 0
     const catchUp = createCatchUp(async () => (reads += 1), { settleMs: 5 })

@@ -268,3 +268,37 @@ export function stepAwayBeacon(memberId) {
     // Nothing to do if this fails — the page is going regardless.
   })
 }
+
+// Whether the database has the functions from 20261222000002_carry_on_without.sql. Taken to be true
+// until one turns out to be missing.
+let canSpotQuiet = true
+
+// The people in this group whose phones the database hasn't heard from for 30 seconds, as
+// { id, name, isHost }. Never the person asking. A phone that is only locked is quiet too, so this is no
+// reason to drop anyone by itself. On a database without that migration, nobody ever counts as quiet.
+export async function fetchQuietMembers(groupId) {
+  if (!canSpotQuiet) return []
+  const { data, error } = await supabase.rpc('get_quiet_members', { p_group_id: groupId })
+  if (error?.code === NO_SUCH_FUNCTION) {
+    canSpotQuiet = false
+    return []
+  }
+  if (error) throw error
+  return data.map((m) => ({ id: m.member_id, name: m.display_name, isHost: m.is_host }))
+}
+
+// Removes someone who has gone quiet, so the round can go on without them. The database checks that
+// they still are: resolves false if they came back first, or had already gone.
+export async function carryOnWithout(memberId) {
+  const { data, error } = await supabase.rpc('carry_on_without', { p_member_id: memberId })
+  if (error) throw error
+  return data
+}
+
+// Makes the person asking host, if the host has gone quiet. The old host stays in the group, votes and
+// all. Resolves to whether it did.
+export async function takeOverHosting(groupId) {
+  const { data, error } = await supabase.rpc('take_over_hosting', { p_group_id: groupId })
+  if (error) throw error
+  return data
+}

@@ -12,6 +12,9 @@ const HOST_NOTICE_MS = 5000
 // How often each person in a group says they're still there (see checkIn). Someone who closes their
 // tab is removed by the first of these more than 15 seconds later.
 const CHECK_IN_MS = 10000
+// One check-in that hangs must not cost the next one too: someone the database hasn't heard from for 30
+// seconds counts as quiet, and the others may carry on without them (see useQuietPeople).
+const CHECK_IN_STUCK_MS = 8000
 // How long a refresh waits to get back into the group before showing the home page instead.
 const RETURN_TIMEOUT_MS = 15000
 
@@ -51,7 +54,7 @@ export function useAppSession() {
   const [activeGroup, setActiveGroup] = useState(null)
   const [activeMemberId, setActiveMemberId] = useState(null)
   const [isHost, setIsHost] = useState(false)
-  const [showHostNotice, setShowHostNotice] = useState(false)
+  const [hostNotice, setHostNotice] = useState(null) // 'gained' or 'lost', for a few seconds after hosting changes
   const [removedFromGroup, setRemovedFromGroup] = useState(false)
   const [seenTallyId, setSeenTallyId] = useState(undefined) // the last result seen here, for the lobby
   const screenRef = useRef(screen)
@@ -110,24 +113,28 @@ export function useAppSession() {
     if (activeGroup && activeMemberId) saveSession({ group: activeGroup, memberId: activeMemberId, screen })
   }, [activeGroup, activeMemberId, screen])
 
-  function becomeHost() {
-    if (isHostRef.current) return
-    isHostRef.current = true
-    setIsHost(true)
-    setShowHostNotice(true)
+  // Hosting is gained when the host leaves, or when this phone takes over from a host whose phone went
+  // quiet (see useQuietPeople). It is only ever lost that second way.
+  function setHosting(hosting) {
+    if (isHostRef.current === hosting) return
+    isHostRef.current = hosting
+    setIsHost(hosting)
+    setHostNotice(hosting ? 'gained' : 'lost')
   }
 
-  // Besides saying this person is still here, the answer covers a missed "you're now the host" or a
-  // missed removal (the lobby has its own message for that one).
+  // Besides saying this person is still here, the answer covers a missed change of host or a missed
+  // removal (the lobby has its own message for that one).
   const confirmMembership = useCatchUp(
     async (signal) => {
       if (!activeMemberId || steppedAwayRef.current) return
+      const wasHost = isHostRef.current
       const membership = await checkIn(activeMemberId)
       if (signal.aborted || memberIdRef.current !== activeMemberId) return
-      if (membership?.isHost) becomeHost()
+      // If hosting changed while this was on its way, the live update is the newer news.
+      if (membership && isHostRef.current === wasHost) setHosting(membership.isHost)
       if (!membership && (screenRef.current === 'swipe' || screenRef.current === 'results')) setRemovedFromGroup(true)
     },
-    { everyMs: activeMemberId ? CHECK_IN_MS : null },
+    { everyMs: activeMemberId ? CHECK_IN_MS : null, stuckMs: CHECK_IN_STUCK_MS },
   )
 
   // The page is being refreshed or closed. It isn't guaranteed to run (browsers don't promise unload
@@ -152,8 +159,8 @@ export function useAppSession() {
     }
   }, [activeMemberId, confirmMembership])
 
-  // The database passes host status on when the host leaves. Listening here covers every group
-  // screen, so whoever takes over can carry on from wherever they are.
+  // The database passes host status on when the host leaves or goes quiet. Listening here covers every
+  // group screen, so whoever takes over can carry on from wherever they are.
   useEffect(() => {
     if (!activeMemberId) return
     const channel = supabase
@@ -162,7 +169,7 @@ export function useAppSession() {
         'postgres_changes',
         { event: 'UPDATE', schema: 'public', table: 'group_members', filter: `id=eq.${activeMemberId}` },
         (payload) => {
-          if (payload.new.is_host) becomeHost()
+          if ('is_host' in payload.new) setHosting(payload.new.is_host)
         },
       )
       .on(
@@ -189,10 +196,10 @@ export function useAppSession() {
   }, [activeMemberId, confirmMembership])
 
   useEffect(() => {
-    if (!showHostNotice) return
-    const timer = setTimeout(() => setShowHostNotice(false), HOST_NOTICE_MS)
+    if (!hostNotice) return
+    const timer = setTimeout(() => setHostNotice(null), HOST_NOTICE_MS)
     return () => clearTimeout(timer)
-  }, [showHostNotice])
+  }, [hostNotice])
 
   function forgetInvite() {
     setInviteCode(null)
@@ -264,7 +271,7 @@ export function useAppSession() {
     activeGroup,
     activeMemberId,
     isHost,
-    showHostNotice,
+    hostNotice,
     removedFromGroup,
     seenTallyId,
     inviteCode,

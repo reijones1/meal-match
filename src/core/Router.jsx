@@ -21,7 +21,7 @@ function Router() {
     activeGroup,
     activeMemberId,
     isHost,
-    showHostNotice,
+    hostNotice,
     removedFromGroup,
     seenTallyId,
     inviteCode,
@@ -61,7 +61,7 @@ function Router() {
   const inGroup = activeGroup && activeMemberId
   return (
     <div className="app">
-      <Chrome showHostNotice={showHostNotice} />
+      <Chrome hostNotice={hostNotice} />
       {screen === 'home' && (
         <Home
           onCreateGroup={() => setScreen('create')}

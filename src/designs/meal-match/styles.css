@@ -627,6 +627,19 @@
   flex: 1;
 }
 
+/* Someone the group is waiting for, whose phone has gone quiet. */
+.quiet-person {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  overflow-wrap: anywhere; /* names can be long */
+  border: var(--border-width) solid var(--rule-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+
 .swipe-top {
   display: flex;
   align-items: center;

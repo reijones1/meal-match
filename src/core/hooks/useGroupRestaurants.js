@@ -19,6 +19,7 @@ import { sortByBest, sortByCheapest, sortByClosest } from '../../lib/ranking'
 import { supabase } from '../../lib/supabase'
 import { DELIVERY_ENABLED } from '../../lib/features'
 import { useCatchUp, WAITING_MS } from './useCatchUp'
+import { useQuietPeople } from './useQuietPeople'
 
 export const SORT_OPTIONS = [
   { id: 'best', label: 'Best' },
@@ -63,7 +64,9 @@ export function useGroupRestaurants({ group, isHost, cuisine, sessionWinnerName 
   const [members, setMembers] = useState([])
   const [resultRow, setResultRow] = useState(null)
   const [loading, setLoading] = useState(true)
-  const [computeError, setComputeError] = useState('')
+  const [hostError, setComputeError] = useState('')
+  // Only the host's app searches. If this person isn't host any more, the new host's list is what counts.
+  const computeError = isHost ? hostError : ''
   const [myLocation, setMyLocation] = useState(null)
 
   // "Also in the running" lets anyone browse a runner-up cuisine without it being the
@@ -154,6 +157,7 @@ export function useGroupRestaurants({ group, isHost, cuisine, sessionWinnerName 
     },
     { everyMs: waitingForList ? WAITING_MS : null },
   )
+  useQuietPeople({ groupId: group.id, waitingForHost: !isHost && !loading && waitingForList }) // only the host's app searches
 
   // The search area/travel mode/radius are all session-wide — everyone needs to see the same
   // change the moment anyone applies one.

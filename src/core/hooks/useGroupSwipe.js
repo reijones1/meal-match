@@ -13,6 +13,7 @@ import { shuffleBySeed } from '../../lib/shuffle'
 import { supabase } from '../../lib/supabase'
 import { addVotes, countOtherLikes, hasFinishedDeck, resumeDeck } from '../../lib/votes'
 import { useCatchUp, WAITING_MS } from './useCatchUp'
+import { useQuietPeople } from './useQuietPeople'
 
 // How long the host's app waits for the nearby checks before building step 2 without them.
 const CHECK_WAIT_MS = 6000
@@ -217,6 +218,9 @@ export function useGroupSwipe({ group, memberId, isHost, onAllFinished }) {
   const hasFinished = (id) => hasFinishedDeck(votes, id, deck)
   const finishedCount = (members ?? []).filter((m) => hasFinished(m.id)).length
 
+  // Once this person has finished, they're waiting for whoever hasn't.
+  const waitingFor = isFinished ? (members ?? []).map((m) => m.id).filter((id) => id !== memberId && !hasFinished(id)) : []
+
   // Every member's client independently derives this from the same realtime-synced
   // swipe data, so there's no separate signal needed here — unlike "start swiping,"
   // this isn't a human decision, it's a fact that becomes true for everyone at once.
@@ -228,6 +232,13 @@ export function useGroupSwipe({ group, memberId, isHost, onAllFinished }) {
       onAllFinished()
     }
   }, [everyoneDone, stage, onAllFinished])
+
+  const quiet = useQuietPeople({
+    groupId: group.id,
+    waitingFor,
+    waitingForHost: !isHost && stage === 'moods' && everyoneDone, // only the host's app builds step 2
+    onGone: (id) => setMembers((prev) => prev?.filter((m) => m.id !== id) ?? prev),
+  })
 
   // Host only: count the mood votes, choose which moods the group keeps, pick step 2's cuisines
   // and start it for everyone. Nobody else computes this, so everyone gets the same deck. If the
@@ -358,6 +369,7 @@ export function useGroupSwipe({ group, memberId, isHost, onAllFinished }) {
     // This person has swiped everything but a vote hasn't saved yet, so it's their signal that the
     // group is waiting for.
     votesUnsaved: savingTrouble && isFinished && !hasFinished(memberId),
+    quiet,
     building,
     buildError,
     handleRetryStep2,

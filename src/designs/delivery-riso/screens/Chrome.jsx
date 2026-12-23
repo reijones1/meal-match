@@ -1,9 +1,14 @@
+const HOST_NOTICES = {
+  gained: "You're now the host.",
+  lost: 'Your phone went quiet, so someone else is the host now.',
+}
+
 // What this design puts at the top of every screen (inside the shared <div className="app">):
-// just the "you're now the host" notice. Light only, so no theme toggle.
-function Chrome({ showHostNotice }) {
-  return showHostNotice ? (
+// just the notice when hosting changes. Light only, so no theme toggle.
+function Chrome({ hostNotice }) {
+  return hostNotice ? (
     <p className="notice" role="status">
-      The host left, so you're now the host.
+      {HOST_NOTICES[hostNotice]}
     </p>
   ) : null
 }

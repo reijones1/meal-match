@@ -173,7 +173,9 @@ also needs an https address, so do the phone checks on the live site.)
 - [ ] B rejoins. A (host) clicks Leave group. B sees "you're now the host", the "(host)" label, and
       the Start swiping button.
 - [ ] B leaves too. In **Table Editor**, the group is gone, along with its members and swipes.
-- [ ] Mid-round, close one window. The other window waits at most about 25 seconds, then finishes the round.
+- [ ] Mid-round, close one window. The other window waits at most about 25 seconds, then finishes the
+      round. (Now and then the closing window can't say it's going. Then it takes about 35 seconds, and the
+      other window gets a "Carry on without" button instead.)
 - [ ] A: During a round, open a second tab, join with the same code, then close that tab. The first
       tab carries on as if nothing happened.
 
@@ -196,6 +198,23 @@ lock a phone.)
 - [ ] A (the host) turns on flight mode just before the last person finishes step 1. A sees "Couldn't pick
       the cuisines" and Try again. A turns it off: step 2 starts, by itself or with Try again.
 - [ ] Leave the group with the button, then refresh: you stay on the home page.
+
+**A phone that goes quiet** (needs `20261222000002_carry_on_without.sql` applied on dev. Undo:
+`rollback/undo_carry_on_without.sql`. Do these on real phones, with A as the host. On a computer, a tab
+that isn't in front, or a window completely covered by another, counts as a locked phone.)
+- [ ] `DB_REVIEW_DEV=yes node scripts/db-attack.mjs`: section 9d has no line that says `FOUND`.
+- [ ] B turns their phone off (or on to flight mode, then closes the browser) in the middle of swiping. A
+      finishes. About 30 seconds after B went, A sees "B's phone has gone quiet." and "Carry on without B".
+      Not before. A taps it, and the round goes on.
+- [ ] B locks their phone in the middle of swiping until A sees that button. A does nothing. B unlocks it:
+      the button goes within a few seconds, and B carries on from the same card.
+- [ ] The same, but A taps the button while B's phone is locked. B unlocks it: "You're no longer in this
+      group." After the round, A clicks Play again, and B can join with the same code.
+- [ ] A finishes step 1 and locks their phone. B finishes. "Choosing what's on the menu…" lasts up to about
+      a minute, then B sees "You're now the host." and step 2 starts. A unlocks their phone: "Your phone
+      went quiet, so someone else is the host now.", and A is on step 2 with B. (Some Android phones keep the app
+      going for a while when locked. Then A's phone starts step 2 itself and stays host, which is fine.)
+- [ ] The same, but A unlocks their phone as soon as B has finished. Step 2 starts, and A is still the host.
 
 **Solo**
 - [ ] Solo mode still works, including the Dishes deck, with no group rows created.

@@ -10,7 +10,7 @@ function HomeScreen({ onCreateGroup, onJoinGroup, onPlaySolo, onHowItWorks }) {
     <div className="screen home-screen">
       <h1>Find a restaurant your whole group agrees on.</h1>
       <p className="subline">
-        Everyone swipes on cuisines. Meal Match picks the place that's fairest on everyone's journey.
+        Everyone swipes on cuisines. Dishagree picks the place that's fairest on everyone's journey.
       </p>
 
       <figure className="preview-card" aria-label="Example result">

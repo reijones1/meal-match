@@ -92,7 +92,7 @@ function HowItWorksScreen({ onBack }) {
         How it works
       </h1>
       <p className="help-intro">
-        Meal Match helps a group decide what to eat. Everyone swipes yes or no on types of food, the app finds what
+        Dishagree helps a group decide what to eat. Everyone swipes yes or no on types of food, the app finds what
         most of you want, then shows good places nearby.
       </p>
 

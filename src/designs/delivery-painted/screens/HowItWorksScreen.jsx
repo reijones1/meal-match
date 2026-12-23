@@ -85,10 +85,10 @@ function HowItWorksScreen({ onBack }) {
   return (
     <div className="help-screen">
       <h1 ref={headingRef} tabIndex={-1}>
-        How Meal Match works
+        How Dishagree works
       </h1>
       <p className="help-intro">
-        Meal Match helps a group decide what to eat. Everyone swipes yes or no on types of food, the app finds what
+        Dishagree helps a group decide what to eat. Everyone swipes yes or no on types of food, the app finds what
         most of you want, then shows good places nearby.
       </p>
 

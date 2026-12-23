@@ -4,12 +4,12 @@ import { describe, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { clearInviteFromAddress, inviteLink, readInviteCode, sendInvite } from '../../src/lib/invite.js'
 
-const SITE = { origin: 'https://meal-match-reijones1.vercel.app', pathname: '/' }
+const SITE = { origin: 'https://www.dishagree.com', pathname: '/' }
 const LINK = inviteLink('KX7M2P', SITE)
 
 describe('the link', () => {
   test('carries the code after the #, the part browsers never send to a website', () => {
-    assert.equal(LINK, 'https://meal-match-reijones1.vercel.app/#join=KX7M2P')
+    assert.equal(LINK, 'https://www.dishagree.com/#join=KX7M2P')
     const { hash, search } = new URL(LINK)
     assert.equal(search, '')
     assert.equal(readInviteCode({ hash }), 'KX7M2P')

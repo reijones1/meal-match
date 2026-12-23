@@ -24,7 +24,7 @@ function GroupSwipeScreen({
   return (
     <div className="app">
       {!isFinished && <SoundToggle />}
-      <h1 className="app-title">Meal Match</h1>
+      <h1 className="app-title">Dishagree</h1>
       <p className="group-progress">
         {totalMembers == null ? 'Loading group…' : `${finishedCount} of ${totalMembers} have finished`}
       </p>

@@ -34,7 +34,7 @@ function SoloScreen({
           <GearIcon />
         </button>
 
-        <h1 className="app-title">Meal Match</h1>
+        <h1 className="app-title">Dishagree</h1>
         {deckError && <p className="form-error">{deckError}</p>}
         <button type="button" className="btn btn-primary" onClick={handleStart} disabled={building}>
           {building ? 'Starting…' : 'Start swiping'}
@@ -55,7 +55,7 @@ function SoloScreen({
   return (
     <div className="app">
       {!isFinished && <SoundToggle />}
-      <h1 className="app-title">Meal Match</h1>
+      <h1 className="app-title">Dishagree</h1>
 
       {isFinished ? (
         <ResultContainer

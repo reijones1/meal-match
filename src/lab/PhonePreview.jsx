@@ -79,7 +79,7 @@ function PhonePreview({ designId, sizeId, onSizeChange, onClose }) {
       <div className="lab-phone-screen" style={{ width: shownWidth, height: Math.round(size.height * scale) }}>
         <iframe
           ref={frameRef}
-          title={`Meal Match at ${size.width}×${size.height}`}
+          title={`Dishagree at ${size.width}×${size.height}`}
           src={src}
           onLoad={() => {
             send({ designId })

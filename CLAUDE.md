@@ -1,6 +1,8 @@
-# Meal Match
+# Dishagree
 
-A group food-decision app. Friends join a group, swipe on cuisines, and the group gets a winning cuisine plus nearby restaurants. Solo mode exists too. Live at meal-match-reijones1.vercel.app.
+A group food-decision app. Friends join a group, swipe on cuisines, and the group gets a winning cuisine plus nearby restaurants. Solo mode exists too. Live at www.dishagree.com (the old address, meal-match-reijones1.vercel.app, still works).
+
+The app was called Meal Match until December 2026. The old name survives on purpose where nobody sees it: the `meal-match` design id and folder, and the `mealmatch-*` keys saved in people's browsers. Don't rename those keys: people would lose their settings and their place in a round.
 
 Owner: Rei (not a professional developer). Explain what you changed and why in plain words, and say what you ran and what you didn't.
 
@@ -36,7 +38,7 @@ supabase/        migrations/, rollback/, TEST_CHECKLIST.md
 - **Visual-only work** (new look, fonts, colours, layout) touches `src/designs/<id>/` only. Don't change `src/core/` or `src/lib/`, and don't change Supabase. If a design needs data it doesn't get, say so instead of reaching into logic.
 - Design tokens are CSS custom properties in each design's `tokens.css`. Use tokens, not hard-coded colours.
 - `src/designs/README.md` explains how to add a design.
-- Default design is `delivery-painted`, shown as Meal Match v3 (`DEFAULT_DESIGN_ID`). The e2e tests and `capture-help` still use `meal-match` (v1.1) wording and pass it explicitly.
+- Default design is `delivery-painted`, shown as Dishagree v3 (`DEFAULT_DESIGN_ID`). The e2e tests and `capture-help` still use `meal-match` (v1.1) wording and pass it explicitly.
 
 ## Group flow (what the tests protect)
 

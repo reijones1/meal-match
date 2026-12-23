@@ -14,7 +14,7 @@
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs'
 import { createClient } from '@supabase/supabase-js'
 
-const LIVE_SITE = 'https://meal-match-reijones1.vercel.app'
+const LIVE_SITE = 'https://www.dishagree.com'
 const SESSION_CACHE = 'node_modules/.cache/db-review/sessions.json'
 
 // ---------------------------------------------------------------------------------------

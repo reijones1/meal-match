@@ -1,5 +1,5 @@
 // Invite links: an address that opens the Join screen with the group's code already filled in, such as
-// https://meal-match-reijones1.vercel.app/#join=KX7M2P. No database or React here, so it can be tested alone.
+// https://www.dishagree.com/#join=KX7M2P. No database or React here, so it can be tested alone.
 //
 // The code goes after the # because browsers keep that part to themselves: it isn't sent to Vercel, or
 // told to Google or Supabase as the page the visitor is on. The link follows the code's own rules (24
@@ -21,7 +21,7 @@ export function clearInviteFromAddress({ location, history } = window) {
   if (readInviteCode(location)) history.replaceState(history.state, '', location.pathname + location.search)
 }
 
-const MESSAGE = { title: 'Meal Match', text: 'Help us pick somewhere to eat. Join our group on Meal Match:' }
+const MESSAGE = { title: 'Dishagree', text: 'Help us pick somewhere to eat. Join our group on Dishagree:' }
 
 // Must be called straight from a tap: browsers refuse to open the share menu or copy otherwise.
 // Resolves to 'shared' (the share menu opened, whether or not they went on to send it), 'copied', or

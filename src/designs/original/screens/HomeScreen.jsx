@@ -1,7 +1,7 @@
 function HomeScreen({ onCreateGroup, onJoinGroup, onPlaySolo, onHowItWorks }) {
   return (
     <div className="home-screen">
-      <h1 className="app-title">Meal Match</h1>
+      <h1 className="app-title">Dishagree</h1>
       <p className="home-subtitle">Decide what to eat, together.</p>
 
       <div className="home-actions">

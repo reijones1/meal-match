@@ -1,4 +1,4 @@
-# Meal Match: database rules review
+# Dishagree: database rules review
 
 Review date: 15 November 2026. Branch `review/db-rules` (from `design-lab`, commit `757d991`).
 

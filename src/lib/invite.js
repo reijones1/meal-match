@@ -1,3 +1,5 @@
+import { share } from './share.js'
+
 // Invite links: an address that opens the Join screen with the group's code already filled in, such as
 // https://www.dishagree.com/#join=KX7M2P. No database or React here, so it can be tested alone.
 //
@@ -23,25 +25,9 @@ export function clearInviteFromAddress({ location, history } = window) {
 
 const MESSAGE = { title: 'Dishagree', text: 'Help us pick somewhere to eat. Join our group on Dishagree:' }
 
-// Must be called straight from a tap: browsers refuse to open the share menu or copy otherwise.
-// Resolves to 'shared' (the share menu opened, whether or not they went on to send it), 'copied', or
-// 'failed' if this browser allows neither.
-export async function sendInvite(url, { navigator, matchMedia } = window) {
-  // Some computers have a share menu too, but there a copied link is quicker to paste into a chat.
-  if (navigator.share && matchMedia('(pointer: coarse)').matches) {
-    try {
-      await navigator.share({ ...MESSAGE, url })
-      return 'shared'
-    } catch (err) {
-      if (err.name === 'AbortError') return 'shared' // they closed the menu
-    }
-  }
-  try {
-    await navigator.clipboard.writeText(url)
-    return 'copied'
-  } catch {
-    return 'failed'
-  }
+// See share() for what this resolves to. The link is kept out of the message, or some chats would show it twice.
+export function sendInvite(url, browser) {
+  return share({ ...MESSAGE, url }, url, browser)
 }
 
 // What to say when a link doesn't work, by the database's error. Someone who tapped a link never typed a

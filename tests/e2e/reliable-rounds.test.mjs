@@ -299,7 +299,8 @@ describe('playing again', () => {
 
       // Google is blocked, so this saves what the host's app would have found for this round, and an earlier
       // win for the other cuisine. It has to wait for step 2, because starting that clears any saved list.
-      const oldPlaces = ['Made-up Place One', 'Made-up Place Two']
+      // One place, because two or more go to a vote before anyone sees the list.
+      const oldPlaces = ['Made-up Place']
       await host.evaluate(
         async ([cuisine, names, pastWinner]) => {
           const { supabase } = await import('/src/lib/supabase.js')
@@ -327,8 +328,7 @@ describe('playing again', () => {
       await Promise.all(everyone.map((p) => swipeAll(p, [A])))
       for (const p of everyone) {
         await headline(p, `${A} it is.`).waitFor(RESULT)
-        await looked(p)
-        assert.deepEqual(await oldPlacesOn(p), oldPlaces, 'the first round shows its own list')
+        await p.getByText(oldPlaces[0]).waitFor() // the first round shows its own list
       }
 
       for (const p of everyone) await p.getByRole('button', { name: 'Play again' }).click()
@@ -338,6 +338,7 @@ describe('playing again', () => {
         await headline(p, `${B} it is.`).waitFor()
         await looked(p)
       }
+      await host.waitForTimeout(2000) // a list shows a moment after that, once it's known there's no vote on it
       assert.deepEqual(await Promise.all(everyone.map(oldPlacesOn)), [[], []], "nobody sees the last round's places")
       const saved = await host.evaluate(async () => {
         const { fetchGroupRestaurantResults } = await import('/src/lib/groupRestaurantResults.js')

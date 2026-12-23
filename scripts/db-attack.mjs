@@ -116,7 +116,7 @@ async function expectNoRows(area, who, attack, query) {
 const section = (t) => console.log(`\n=== ${t} ===`)
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
-const TABLES = ['groups', 'group_members', 'member_locations', 'swipes', 'group_tallies', 'session_results', 'group_restaurant_results', 'tiebreak_previews', 'tiebreak_votes', 'food_items']
+const TABLES = ['groups', 'group_members', 'member_locations', 'swipes', 'group_tallies', 'session_results', 'group_restaurant_results', 'tiebreak_previews', 'tiebreak_votes', 'place_ballots', 'food_items']
 
 // ---------------------------------------------------------------------------------------
 // 1. Not signed in (anon key only)
@@ -343,7 +343,8 @@ section('6. Realtime: who receives what')
   await H.client.from('member_locations').upsert({ member_id: hostMember, group_id: G, lat: 51.508, lng: -0.128 }, { onConflict: 'member_id' })
   await H.client.from('group_tallies').insert({ group_id: G, candidate_cuisines: ['Italian', 'Thai'], winning_cuisine: null })
   await H.client.from('group_tallies').update({ winning_cuisine: 'Italian' }).eq('group_id', G)
-  await H.client.from('group_restaurant_results').upsert({ group_id: G, cuisine_name: 'Italian', search_center: { lat: 51.514, lng: -0.114 }, restaurants: [] }, { onConflict: 'group_id' })
+  await H.client.from('group_restaurant_results').upsert({ group_id: G, cuisine_name: 'Italian', search_center: { lat: 51.514, lng: -0.114 }, restaurants: [{ id: 'a' }, { id: 'b' }] }, { onConflict: 'group_id' })
+  await H.client.rpc('open_place_vote', { p_group_id: G })
   await H.client.from('session_results').insert({ group_id: G, winning_cuisine: 'Italian' })
   await H.client.from('group_restaurant_results').delete().eq('group_id', G)
   await H.client.from('group_tallies').delete().eq('group_id', G)
@@ -658,6 +659,67 @@ section('9d. Carrying on without someone')
 }
 
 // ---------------------------------------------------------------------------------------
+// 9e. The vote on a restaurant
+// ---------------------------------------------------------------------------------------
+
+section('9e. The vote on a restaurant')
+{
+  const open = (who) => who.rpc('open_place_vote', { p_group_id: G })
+  const cast = (who, vote, place) => who.rpc('cast_place_vote', { p_ballot_id: vote, p_place_id: place })
+  const decide = (who, vote) => who.rpc('decide_place_vote', { p_ballot_id: vote })
+  const probe = await open(H.client)
+  if (probe.error?.code === 'PGRST202') {
+    record('places', 'all', 'the three restaurant vote functions', 'info', 'not on this database yet: run 20261223000002_place_vote.sql on it, then this script again')
+  } else {
+    for (const [fn, call] of [['open_place_vote', open(anon)], ['cast_place_vote', cast(anon, G, 'a')], ['decide_place_vote', decide(anon, G)]]) {
+      const r = await call
+      record('places', 'not signed in', `call ${fn}()`, r.error?.code === '42501' ? 'safe' : 'FINDING', r.error ? errText(r.error) : 'ALLOWED')
+    }
+
+    // Thai has won in G, and its list has four places. The first three go to the vote.
+    const { data: tally } = await H.client.from('group_tallies').insert({ group_id: G, candidate_cuisines: ['Thai'], winning_cuisine: 'Thai' }).select().single()
+    const list = ['a', 'b', 'c', 'd'].map((id) => ({ id, name: `Place ${id}` }))
+    await H.client.from('group_restaurant_results').upsert({ group_id: G, cuisine_name: 'Thai', search_center: { lat: 51.508, lng: -0.128 }, restaurants: list }, { onConflict: 'group_id' })
+    const { data: vote, error } = await open(M.client)
+    const told = (r) => (r.error ? errText(r.error) : r.data ? `${r.data.voted} of ${r.data.total} have voted, own pick: ${r.data.my_place_id}, chosen: ${r.data.chosen_place_id}` : 'told nothing')
+    record('places', 'member', 'control: the vote opens with the first three places', vote?.places.map((p) => p.id).join() === 'a,b,c' ? 'info' : 'FINDING', error ? errText(error) : `places: ${vote?.places.map((p) => p.id).join()}`)
+
+    await expectNoRows('places', 'outsider', "read G's vote", O.client.from('place_ballots').select('*').eq('group_id', G))
+    for (const [attack, call] of [["ask how G's vote stands", open(O.client)], ['vote in G', cast(O.client, vote.id, 'a')], ["decide G's vote", decide(O.client, vote.id)]]) {
+      const r = await call
+      record('places', 'outsider', attack, r.data ? 'FINDING' : 'safe', told(r))
+    }
+    for (const [who, a] of [['host', H], ['member', M]]) {
+      expectRefused('places', who, 'choose the place directly', await a.client.from('place_ballots').update({ chosen_place_id: 'a' }).eq('group_id', G).select())
+      expectRefused('places', who, 'delete the vote', await a.client.from('place_ballots').delete().eq('group_id', G).select())
+      await expectNoRows('places', who, 'read who voted for what', a.client.schema('private').from('place_votes').select('*'))
+    }
+    expectRefused('places', 'host', 'start a vote with places of their own choosing', await H.client.from('place_ballots').insert({ group_id: G, tally_id: tally.id, place_ids: ['d', 'a'] }).select())
+
+    const outside = await cast(M.client, vote.id, 'd')
+    record('places', 'member', 'vote for a place that is on the list but not in the vote', outside.error ? 'safe' : 'FINDING', told(outside))
+    const first = await cast(M.client, vote.id, 'c')
+    record('places', 'member', 'control: cast own vote', first.data?.my_place_id === 'c' && first.data.voted === 1 ? 'info' : 'FINDING', told(first))
+    const second = await cast(M.client, vote.id, 'b')
+    record('places', 'member', 'vote a second time, for another place', second.data?.my_place_id === 'c' && second.data.voted === 1 ? 'safe' : 'FINDING', told(second))
+    const early = await decide(M.client, vote.id)
+    record('places', 'member', 'decide in the first minute (not the host)', early.data?.chosen_place_id === null ? 'safe' : 'FINDING', told(early))
+
+    const seen = await open(H.client)
+    const { data: row } = await H.client.from('place_ballots').select('*').eq('group_id', G).single()
+    const givenAway = [seen.data.my_place_id, seen.data.chosen_place_id, row.chosen_place_id].some(Boolean) || JSON.stringify([seen.data, row]).includes(memberMember)
+    record('places', 'host', 'find out who has voted, or for what', givenAway ? 'FINDING' : 'safe', `told ${Object.keys(seen.data).join(', ')}; the row has ${Object.keys(row).join(', ')}`)
+
+    const done = await decide(H.client, vote.id)
+    record('places', 'host', 'control: the host decides, and the only vote wins', done.data?.chosen_place_id === 'c' ? 'info' : 'FINDING', told(done))
+    const late = await cast(H.client, vote.id, 'a')
+    record('places', 'host', 'vote after it has closed', late.data?.chosen_place_id === 'c' && late.data.voted === 1 ? 'safe' : 'FINDING', told(late))
+    await H.client.from('group_restaurant_results').delete().eq('group_id', G)
+    await H.client.from('group_tallies').delete().eq('group_id', G)
+  }
+}
+
+// ---------------------------------------------------------------------------------------
 // 10. Leaving, host handover and clean-up
 // ---------------------------------------------------------------------------------------
 
@@ -675,7 +737,7 @@ section('10. Leaving and clean-up')
   await O.client.from('group_members').delete().eq('user_id', O.uid)
   let left = 0
   for (const a of [H, M, O]) {
-    for (const t of ['groups', 'group_members', 'member_locations', 'swipes', 'group_tallies', 'session_results', 'group_restaurant_results']) {
+    for (const t of ['groups', 'group_members', 'member_locations', 'swipes', 'group_tallies', 'session_results', 'group_restaurant_results', 'place_ballots']) {
       const { count } = await a.client.from(t).select('*', { count: 'exact', head: true })
       left += count ?? 0
     }

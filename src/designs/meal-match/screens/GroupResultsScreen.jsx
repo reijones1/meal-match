@@ -18,6 +18,7 @@ function GroupResultsScreen({
   decideError,
   rematchError,
   headToHead,
+  placeVote,
   handleDecide,
   handlePickRandom,
   handleSkipRematch,
@@ -39,6 +40,7 @@ function GroupResultsScreen({
         cuisines={winnerItems ?? resolvedItems}
         answers={winnerAnswers}
         predeterminedWinner={winnerItem}
+        placeVote={placeVote}
         onRestart={handleBackHome}
         restartLabel="Leave group"
         secondaryAction={playAgain}
@@ -48,6 +50,7 @@ function GroupResultsScreen({
             isHost={isHost}
             cuisine={displayedCuisine}
             sessionWinnerName={tally.winning_cuisine}
+            placeVote={placeVote}
           />
         )}
       />

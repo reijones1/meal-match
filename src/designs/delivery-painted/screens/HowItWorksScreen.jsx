@@ -55,8 +55,8 @@ const STEPS = [
     shots: [{ name: 'swipe', alt: 'A cuisine card with the pass and yes buttons below it' }],
   },
   {
-    title: 'See the winner and places to eat',
-    text: "When everyone's finished, the majority wins. If it's a draw, the host can play one rematch round or pick. Then you'll see restaurants near the group on a map, with travel times for everyone.",
+    title: 'See the winner and pick a place',
+    text: "When everyone's finished, the food with the most yeses wins. If it's a draw, you vote between the ones that tied. Then the three best places near the group go to a vote, and everyone sees the one that wins, with directions.",
     shots: [
       { name: 'results', alt: 'Results screen showing the winning cuisine' },
       { name: 'restaurants', alt: 'Map and list of nearby restaurants for the winning cuisine' },

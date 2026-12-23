@@ -1329,6 +1329,53 @@
   align-self: flex-start;
 }
 
+/* ---------- The vote on a place (the screen is design 5's) ---------- */
+
+.place-vote {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.place-vote .restaurant-item {
+  cursor: default;
+}
+
+.place-vote .restaurant-address {
+  white-space: normal;
+}
+
+.btn-vote {
+  grid-column: 2 / -1;
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-width) solid var(--rule-strong);
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.btn-vote[aria-pressed='true'] {
+  background: var(--action);
+  color: var(--on-action);
+  opacity: 1;
+}
+
+.place-photo {
+  height: 176px;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+}
+
+.place-photo-missing {
+  display: none;
+}
+
+.place-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
 /* ---------- Map ---------- */
 
 .restaurant-map {

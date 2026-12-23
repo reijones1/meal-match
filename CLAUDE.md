@@ -48,9 +48,10 @@ Home → Start a group / Join → **Lobby** (room code, host starts) → **Swipe
 - Nobody liked anything: "Nothing got a yes."
 - Tie: **"It's a draw."** → everyone votes between the tied cuisines (up to 4, shown with nearby restaurants), or the host taps **Skip and decide now**.
 - Still tied after the vote, or skipped: **"It's a tie."** → host picks one, or **Just pick for us** (random among the tied).
-- Then restaurants near the group's midpoint (host runs the search). Only the host can change the search area; in v3 the distance choice is inside **Adjust search area**.
+- Then restaurants near the group's midpoint (host runs the search). The best three go to a vote: only a count is shown, never who voted for what, and every phone ends on the same place ("Basil & Lime it is."). A tie goes to the one higher on the list, and the host can **Decide now**. **See all 10 places** is the whole list.
+- Only the host can change the search area, which starts that vote again; in v3 the distance choice is inside **Adjust search area**.
 
-Rules the code relies on: joining after swiping starts is refused; the host's actions broadcast to everyone through Supabase Realtime (`group_tallies`, `groups`); each browser context is a separate anonymous identity (two tabs in one browser are one person).
+Rules the code relies on: joining after swiping starts is refused; the host's actions broadcast to everyone through Supabase Realtime (`group_tallies`, `groups`); the restaurant vote is run by the database (`place_vote` migration), not the host's phone; each browser context is a separate anonymous identity (two tabs in one browser are one person).
 
 ## Testing
 

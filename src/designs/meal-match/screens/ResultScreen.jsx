@@ -13,6 +13,8 @@ function ResultScreen({
   others,
   displayedCuisine,
   setActiveCuisine,
+  vote,
+  placeVote,
   celebrating,
   setSelectedWinner,
   pickRandom,
@@ -55,14 +57,16 @@ function ResultScreen({
 
   return (
     <div className="results">
-      <div>
-        <h1 className="result-headline">{winner.name} it is.</h1>
-        {others.length > 0 && (
-          <p className="subline">Also in the running: {formatList(others.map((c) => c.name))}.</p>
+      <div aria-live="polite">
+        <h1 className="result-headline">{vote?.chosen?.name ?? winner.name} it is.</h1>
+        {vote ? (
+          <p className="subline">{placeVote.message}</p>
+        ) : (
+          others.length > 0 && <p className="subline">Also in the running: {formatList(others.map((c) => c.name))}.</p>
         )}
       </div>
 
-      {others.length > 0 && !celebrating && (
+      {others.length > 0 && !celebrating && !vote && (
         <div className="also-liked">
           <p className="settings-label" id="see-restaurants-for">
             See restaurants for

@@ -59,7 +59,8 @@ function searchAreaLabel(groupRow, members) {
   return null
 }
 
-export function useGroupRestaurants({ group, isHost, cuisine, sessionWinnerName }) {
+// `placeVote` (see usePlaceVote): only from designs that have the vote on a restaurant.
+export function useGroupRestaurants({ group, isHost, cuisine, sessionWinnerName, placeVote }) {
   const [groupRow, setGroupRow] = useState(null)
   const [members, setMembers] = useState([])
   const [resultRow, setResultRow] = useState(null)
@@ -158,6 +159,28 @@ export function useGroupRestaurants({ group, isHost, cuisine, sessionWinnerName 
     { everyMs: waitingForList ? WAITING_MS : null },
   )
   useQuietPeople({ groupId: group.id, waitingForHost: !isHost && !loading && waitingForList }) // only the host's app searches
+
+  // The best places on each new list go to a vote. The first list stays hidden until this phone knows about it,
+  // or the whole list would show for a moment before the vote does.
+  const [voteChecked, setVoteChecked] = useState(false)
+  const askAboutVote = placeVote?.ask
+  useEffect(() => {
+    if (!resultRow || !askAboutVote) return undefined
+    let cancelled = false
+    askAboutVote().then(() => {
+      if (!cancelled) setVoteChecked(true)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [resultRow, askAboutVote])
+
+  // A new vote, or the answer to one, isn't left hidden behind something open on top of the screen.
+  const voteStage = placeVote?.stage
+  useEffect(() => {
+    setMapExpanded(false)
+    setPanelOpen(false)
+  }, [voteStage])
 
   // The search area/travel mode/radius are all session-wide — everyone needs to see the same
   // change the moment anyone applies one.
@@ -401,7 +424,9 @@ export function useGroupRestaurants({ group, isHost, cuisine, sessionWinnerName 
 
   // resultRow when looking at the actual winner (shared/synced), previewRow when browsing a
   // runner-up (local/per-device) — everything below renders from whichever is relevant.
-  const activeRow = isWinnerCuisine ? resultRow : previewRow
+  const waitingForVote = Boolean(placeVote) && !placeVote.vote && !voteChecked
+  const winnerRow = waitingForVote ? null : resultRow
+  const activeRow = isWinnerCuisine ? winnerRow : previewRow
   const restaurants = activeRow?.restaurants ?? []
   const metricKey = 'avgMinutes'
   const sortedRestaurants = useMemo(() => {
@@ -409,6 +434,14 @@ export function useGroupRestaurants({ group, isHost, cuisine, sessionWinnerName 
     if (sortMode === 'closest') return sortByClosest(restaurants, metricKey)
     return sortByBest(restaurants)
   }, [restaurants, sortMode])
+  // The vote, if that's what's on the screen. The map then has only the places in it, or the one that won. Those
+  // stay the same until the vote's next stage, and the map must too: a new view would undo any moving around on it.
+  const vote = placeVote?.shown ?? null
+  const mapRestaurants = useMemo(() => {
+    if (!vote) return sortedRestaurants
+    return vote.chosen ? [vote.chosen] : vote.places
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [vote ? voteStage : null, sortedRestaurants])
   // Filtered straight from the same shared candidate set the Restaurants tab uses — no
   // separate search, per how the delivery flag is fetched once alongside everything else in
   // computeGroupRestaurantResults/expandGroupRestaurantResults.
@@ -417,7 +450,7 @@ export function useGroupRestaurants({ group, isHost, cuisine, sessionWinnerName 
   const areaLabel = searchAreaLabel(groupRow, members)
   const mapCenter = activeRow?.search_center ?? myLocation
 
-  const searching = isWinnerCuisine ? !resultRow && !computeError : previewLoading
+  const searching = isWinnerCuisine ? !winnerRow && !vote && !computeError : previewLoading
   const selectedRestaurant = sortedRestaurants.find((r) => r.id === activeId) ?? sortedRestaurants[0]
 
   return {
@@ -450,6 +483,8 @@ export function useGroupRestaurants({ group, isHost, cuisine, sessionWinnerName 
     activeRow,
     restaurants,
     sortedRestaurants,
+    vote,
+    mapRestaurants,
     deliveryRestaurants,
     areaLabel,
     mapCenter,

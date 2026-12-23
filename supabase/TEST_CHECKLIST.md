@@ -61,7 +61,7 @@ also needs an https address, so do the phone checks on the live site.)
 - [ ] A opens their own link in the same browser: A comes back as themselves, not as a second person.
 
 **Lobby map** (needs `20261126000001_lobby_member_locations.sql` applied on dev; allow location in both windows)
-- [ ] A and B both see a map in the lobby with a pin for each person and a "Midpoint" label. B sees
+- [ ] A and B both see a map in the lobby with a pin for each person. B sees
       A's pin too, not just their own.
 - [ ] Both see "Everyone in this group can see roughly where you are."
 - [ ] Pins are approximate for B (a kilometre or so out is expected) and closer for A (the host).
@@ -95,7 +95,7 @@ also needs an https address, so do the phone checks on the live site.)
 - [ ] A and B like different cuisines in step 2: both see "It's a draw." with one card per tied cuisine and
       "0 of 2 have voted". There is no "Start a rematch round".
 - [ ] Each card has a summary line like "6 open nearby · £–££ · closest 8 min walk", a small map with
-      the midpoint, and 3 restaurants with name, rating, price (£), travel time and whether it's open.
+      where the host is, and 3 restaurants with name, rating, price (£), travel time and whether it's open.
 - [ ] Maps load as each card scrolls into view (Network tab: `maps/api/js` once per window, not per card).
 - [ ] Tap a card's map: the full map and list open, and close again.
 - [ ] A votes: A sees "You voted for X. 1 of 2 have voted." and B sees "1 of 2 have voted". Nobody sees totals
@@ -137,7 +137,7 @@ also needs an https address, so do the phone checks on the live site.)
       requests shortly after the lobby opens (nobody else sends any). Each asks only for `places.id`.
 - [ ] Cloud Console > Billing > Reports, group by SKU: those requests count as Text Search Essentials (IDs Only), not Pro.
 - [ ] Step 2 shows "Only cuisines with good options near you." and every cuisine on it has at least 3
-      restaurants open now within 5 miles of the group's midpoint (spot-check two in Google Maps).
+      restaurants open now within 5 miles of the host (spot-check two in Google Maps).
 - [ ] A host in a place with few restaurants (move the test location, or pick a quiet spot) hides moods
       with fewer than 2 cuisines nearby but always keeps at least 3.
 - [ ] Block `places.googleapis.com` in DevTools: the round still works, with no filter and no

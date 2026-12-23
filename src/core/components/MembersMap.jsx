@@ -2,9 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import { createHtmlOverlayMarker } from '../../lib/htmlMarker'
 import { useDesign } from '../designContext'
 
-// A small map of group members and their midpoint, for designs with a lobby map.
-// Pin looks come from the design (map.decorateMemberPin / map.decorateMidpoint).
-function MembersMap({ points, midpoint, className = '', onError }) {
+// A small map of group members, for designs with a lobby map.
+// Pin looks come from the design (map.decorateMemberPin).
+function MembersMap({ points, className = '', onError }) {
   const { map: designMap } = useDesign()
   const divRef = useRef(null)
   const mapRef = useRef(null)
@@ -16,7 +16,7 @@ function MembersMap({ points, midpoint, className = '', onError }) {
     window.google.maps.importLibrary('maps').then(({ Map }) => {
       if (cancelled || !divRef.current) return
       mapRef.current = new Map(divRef.current, {
-        center: midpoint ?? points[0] ?? { lat: 51.5, lng: -0.12 },
+        center: points[0] ?? { lat: 51.5, lng: -0.12 },
         zoom: 14,
         styles: designMap.styles(),
         disableDefaultUI: true,
@@ -35,7 +35,7 @@ function MembersMap({ points, midpoint, className = '', onError }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  const signature = JSON.stringify([points, midpoint])
+  const signature = JSON.stringify(points)
   useEffect(() => {
     if (!ready || !mapRef.current) return
     markersRef.current.forEach((m) => m.setMap(null))
@@ -45,11 +45,6 @@ function MembersMap({ points, midpoint, className = '', onError }) {
       const el = document.createElement('div')
       designMap.decorateMemberPin(el, point)
       markersRef.current.push(createHtmlOverlayMarker(mapRef.current, point, el))
-    }
-    if (midpoint) {
-      const el = document.createElement('div')
-      designMap.decorateMidpoint(el)
-      markersRef.current.push(createHtmlOverlayMarker(mapRef.current, midpoint, el))
     }
     if (points.length >= 2) {
       const bounds = new google.maps.LatLngBounds()

@@ -561,7 +561,7 @@
   gap: var(--space-3);
 }
 
-/* Lobby map: members as round initials, the midpoint as a label. */
+/* Lobby map: members as round initials. */
 
 .lobby-map-block {
   display: flex;
@@ -605,17 +605,6 @@
 .member-pin-self {
   background: var(--select);
   color: #1b1b1f;
-}
-
-.midpoint-pin {
-  padding: 2px var(--space-2);
-  border: var(--border-width) solid var(--rule-strong);
-  border-radius: var(--radius-sm);
-  background: var(--action);
-  color: var(--on-action);
-  font-size: 12px;
-  font-weight: 600;
-  white-space: nowrap;
 }
 
 /* ---------- Swipe ---------- */

@@ -18,7 +18,7 @@ const CHAT = [
 const STEPS = [
   { title: 'Get everyone in', text: 'Send a link or read out the code. Nothing to download.' },
   { title: 'Swipe on food', text: 'Everyone gets the same cards. “I don’t mind” is not one of them.' },
-  { title: 'Go and eat', text: 'The favourite wins, and you get places near the middle of you all.' },
+  { title: 'Go and eat', text: 'The favourite wins, and you get places to eat nearby.' },
 ]
 
 function HomeScreen({ onCreateGroup, onJoinGroup, onPlaySolo, onHowItWorks }) {

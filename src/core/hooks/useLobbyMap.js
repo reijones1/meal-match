@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { getCurrentPosition } from '../../lib/geolocation'
 import { fetchLobbyLocations, updateMemberLocation } from '../../lib/groups'
-import { centroidOf } from '../../lib/distance'
 
 const REFRESH_MS = 15000
 // Someone with no stored location this long after we first saw them is shown as "Location off".
@@ -81,7 +80,6 @@ export function useLobbyMap({ group, memberId, isHost, members }) {
       lng: byMember.get(m.id).lng,
       isSelf: m.id === memberId,
     }))
-  const midpoint = points.length >= 2 ? centroidOf(points) : null
 
   // 'shared' | 'locating' | 'off' for each member, for the member list.
   const locationStates = {}
@@ -95,7 +93,6 @@ export function useLobbyMap({ group, memberId, isHost, members }) {
   return {
     mapStatus: selfStatus === 'denied' ? 'denied' : locations ? 'ready' : 'locating',
     points,
-    midpoint,
     locationStates,
     seesEveryone: true,
     isHost,

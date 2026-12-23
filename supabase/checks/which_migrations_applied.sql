@@ -56,6 +56,14 @@ select * from (values
      and coalesce(pg_get_functiondef(to_regprocedure('public.member_check_in(uuid)')) like '%member_last_seen%', false)),
   ('quiet_after_20_seconds (20261223000001)',
      coalesce(pg_get_functiondef(to_regprocedure('private.is_quiet(uuid)')) like '%20 seconds%', false)),
+  ('place_vote (20261223000002)',
+     to_regclass('public.place_ballots') is not null
+     and to_regclass('private.place_votes') is not null
+     and to_regprocedure('public.open_place_vote(uuid)') is not null
+     and to_regprocedure('public.cast_place_vote(uuid,text)') is not null
+     and to_regprocedure('public.decide_place_vote(uuid)') is not null),
+  ('place_vote_just_look (20261223000003)',
+     coalesce(pg_get_functiondef(to_regprocedure('public.open_place_vote(uuid)')) like '%Just looking%', false)),
   ('pg_cron switched on',
      exists (select 1 from pg_extension where extname = 'pg_cron'))
 ) as t(what, applied);

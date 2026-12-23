@@ -72,6 +72,15 @@ it by passing `quiet` to its own `QuietPeople`, which names the person and has t
 button. Designs 2 and 5 do both; the others have no button. In every design, someone else becomes host
 automatically if the group is waiting for a host whose phone has gone quiet.
 
+### The vote on a restaurant (shared, not lab-only)
+
+Once a cuisine has won, `usePlaceVote` (`core/hooks/`) shows how the group's vote on the best three places
+stands, and passes on taps. The database runs the vote (`20261223000002_place_vote.sql`): it chooses the
+places from the saved list, counts, settles ties and closes it, so no phone has to stay awake. A design gets
+it by listing a `PlaceVote` screen and showing that instead of the list while `vote` is set (see
+`GroupRestaurantResults` and `ResultScreen` in designs 2 and 5, which share one `PlaceVote`). In the other
+designs, and with a database that doesn't have that migration, a round ends on the list.
+
 ### Lab-only logic (design 4)
 
 These exist only on this branch, in `core/hooks/lab/` and `lib/travelPreference.js`, and only

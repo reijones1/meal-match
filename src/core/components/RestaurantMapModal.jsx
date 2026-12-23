@@ -4,7 +4,7 @@ import { useDialogFocus } from '../../lib/useDialogFocus'
 import { useDesign } from '../designContext'
 
 // Full-screen map with the list beside it. Cards and the close icon come from the design.
-function RestaurantMapModal({ userLocation, restaurants, activeId, onSelect, muted, cuisineEmoji, travelMode, groupMode = false, onClose }) {
+function RestaurantMapModal({ userLocation, restaurants, activeId, onSelect, muted, shortlist, cuisineEmoji, travelMode, groupMode = false, onClose }) {
   const itemRefs = useRef({})
   const { RestaurantCard } = useDesign().screens
   const { CloseIcon } = useDesign().icons
@@ -35,6 +35,7 @@ function RestaurantMapModal({ userLocation, restaurants, activeId, onSelect, mut
             activeId={activeId}
             onMarkerClick={onSelect}
             muted={muted}
+            shortlist={shortlist}
             cuisineEmoji={cuisineEmoji}
           />
           <button type="button" className="map-modal-close" onClick={onClose} aria-label="Close map">

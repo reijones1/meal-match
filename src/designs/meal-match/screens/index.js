@@ -12,6 +12,7 @@ import HeadToHead from './HeadToHead'
 import ResultScreen from './ResultScreen'
 import GroupRestaurantResults from './GroupRestaurantResults'
 import RestaurantResults from './RestaurantResults'
+import PlaceVote from '../../delivery-painted/screens/PlaceVote'
 import RestaurantCard from './RestaurantCard'
 import { AddressSearchTab, MapPickerTab } from './AdjustSearchAreaPanel'
 
@@ -34,6 +35,7 @@ export default {
   HeadToHead,
   Result: ResultScreen,
   GroupRestaurants: GroupRestaurantResults,
+  PlaceVote,
   SoloRestaurants: RestaurantResults,
   RestaurantCard,
   AddressSearchTab,

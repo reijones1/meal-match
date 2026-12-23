@@ -24,11 +24,12 @@ function styles() {
 }
 
 // Numbered squares in the text colour; #1 in the accent, with its travel time on the pin.
-// A runner-up cuisine's preview is muted.
-function decoratePin(pin, { restaurant, index, muted }) {
-  const time = index === 0 && !muted ? travelLabel(restaurant) : null
+// A runner-up cuisine's preview is muted. In a shortlist (the group's vote) they all look the same.
+function decoratePin(pin, { restaurant, index, muted, shortlist }) {
+  const top = index === 0 && !muted && !shortlist
+  const time = top ? travelLabel(restaurant) : null
   if (muted) pin.classList.add('map-pin-muted')
-  else if (index === 0) pin.classList.add('map-pin-top')
+  else if (top) pin.classList.add('map-pin-top')
   pin.textContent = time ? `1 · ${time}` : String(index + 1)
   pin.setAttribute('aria-label', `${index + 1}. ${restaurant.name}${time ? `, ${time}` : ''}`)
 }

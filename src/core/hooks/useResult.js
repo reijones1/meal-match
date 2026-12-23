@@ -9,7 +9,9 @@ const CELEBRATION_MS = 1100
 // its own majority/tiebreak system, before this component ever mounts) — when set, the
 // liked/tie-break logic below is only used to derive "also in the running" runner-ups, never
 // to decide the winner itself or to prompt a redundant tie-break screen.
-export function useResult({ cuisines, answers, predeterminedWinner }) {
+//
+// `placeVote` (groups only, see usePlaceVote): the vote on a restaurant, which takes the list's place.
+export function useResult({ cuisines, answers, predeterminedWinner, placeVote }) {
   const liked = cuisines.filter((c) => answers[c.id])
   const [selectedWinner, setSelectedWinner] = useState(null)
   const [activeCuisine, setActiveCuisine] = useState(null)
@@ -37,7 +39,14 @@ export function useResult({ cuisines, answers, predeterminedWinner }) {
   // none-liked | tiebreak (several liked and none picked yet) | winner
   const phase = liked.length === 0 ? 'none-liked' : !predeterminedWinner && liked.length > 1 && !winner ? 'tiebreak' : 'winner'
   const others = winner ? liked.filter((c) => c.id !== winner.id) : []
-  const displayedCuisine = activeCuisine ?? winner
+  const vote = celebrating ? null : (placeVote?.shown ?? null)
+  const displayedCuisine = vote ? winner : (activeCuisine ?? winner)
+
+  // Whoever was looking at a runner-up's restaurants comes back to the winner's, which is what "See all places" says.
+  const isVoteShown = vote !== null
+  useEffect(() => {
+    if (isVoteShown) setActiveCuisine(null)
+  }, [isVoteShown])
 
   // "Just pick for us" on your own: a random one of the cuisines you liked.
   function pickRandom() {
@@ -51,6 +60,7 @@ export function useResult({ cuisines, answers, predeterminedWinner }) {
     others,
     displayedCuisine,
     setActiveCuisine,
+    vote,
     celebrating,
     setSelectedWinner,
     pickRandom,

@@ -371,8 +371,6 @@ body:has(.home-screen) {
   width: min(380px, 100%);
   height: auto;
   aspect-ratio: 1;
-  /* Lifts the picture's off-white edges to pure white, so no faint square shows around it. */
-  filter: brightness(1.025);
 }
 
 /* ---------- Lobby ---------- */

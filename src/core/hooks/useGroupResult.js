@@ -22,6 +22,7 @@ import { fetchTiebreakPreviews, fetchTiebreakVotes, recordTiebreakVote, saveTieb
 import { supabase } from '../../lib/supabase'
 import { useDesign } from '../designContext'
 import { useCatchUp, WAITING_MS } from './useCatchUp'
+import { usePlaceVote } from './usePlaceVote'
 import { useQuietPeople } from './useQuietPeople'
 
 // Once there's a result nobody is waiting on the vote, only for the host to start another round.
@@ -61,7 +62,8 @@ export function useGroupResult({ group, memberId, isHost, onLeave, onPlayAgain, 
   // The restaurant head-to-head after a draw: a preview of each tied cuisine's restaurants (written
   // by the host's app), and everyone's vote. Only designs with a HeadToHead screen get it; others
   // just offer the host's pick, so no searches are paid for there.
-  const supportsHeadToHead = Boolean(useDesign().screens.HeadToHead)
+  const { screens } = useDesign()
+  const supportsHeadToHead = Boolean(screens.HeadToHead)
   const [previews, setPreviews] = useState([])
   const [previewsLoaded, setPreviewsLoaded] = useState(false) // whether the saved ones have been read
   const [votes, setVotes] = useState([])
@@ -456,6 +458,9 @@ export function useGroupResult({ group, memberId, isHost, onLeave, onPlayAgain, 
     onGone: (id) => setMemberIds((prev) => prev?.filter((other) => other !== id) ?? prev),
   })
 
+  // Designs without a PlaceVote screen end on the list of restaurants.
+  const placeVote = usePlaceVote({ groupId: group.id, active: phase === 'winner' && Boolean(screens.PlaceVote), memberIds })
+
   // resolvedItems is exactly the tally's candidate pool (the cuisines tied for the lead, or just
   // the winner). Marking them all "liked" lets the result screen's "also in the running" row show
   // the ones that didn't win, with no tracking beyond what group_tallies records.
@@ -520,6 +525,7 @@ export function useGroupResult({ group, memberId, isHost, onLeave, onPlayAgain, 
     deciding,
     decideError,
     headToHead,
+    placeVote,
     // Designs without a head-to-head screen: "Start a rematch round" now means "decide now".
     rematching: false,
     rematchError: skipError,

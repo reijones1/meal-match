@@ -41,10 +41,11 @@ function styles() {
   return document.documentElement.dataset.theme === 'dark' ? DARK : LIGHT
 }
 
-// Restaurant pins: numbered squares. #1 is mustard; a runner-up cuisine's preview is muted.
-function decoratePin(pin, { restaurant, index, muted }) {
+// Restaurant pins: numbered squares. #1 is mustard; a runner-up cuisine's preview is muted. In a shortlist (the
+// group's vote) they all look the same.
+function decoratePin(pin, { restaurant, index, muted, shortlist }) {
   if (muted) pin.classList.add('map-pin-muted')
-  else if (index === 0) pin.classList.add('map-pin-top')
+  else if (index === 0 && !shortlist) pin.classList.add('map-pin-top')
   pin.textContent = String(index + 1)
   pin.setAttribute('aria-label', `${index + 1}. ${restaurant.name}`)
 }

@@ -189,8 +189,8 @@ await Promise.all(people.map((p) => swipeAll(p, MOOD, p === alex ? photographMoo
 await Promise.all(people.map((p) => p.getByText('Most yeses wins.').waitFor({ timeout: 60_000 })))
 await Promise.all(people.map((p) => swipeAll(p, WINNER)))
 
-// Results and restaurants (the host's screen runs the search)
-await alex.locator('.restaurant-list li').first().waitFor({ timeout: 60_000 })
+// Results: the vote on a restaurant (the host's screen runs the search)
+await alex.getByRole('button', { name: /^Vote for / }).first().waitFor({ timeout: 60_000 })
 await alex.evaluate(() => window.scrollTo(0, 0))
 await settle(alex)
 await shot(alex, 'results', { highlight: [contents(alex.locator('.result-headline'))] })

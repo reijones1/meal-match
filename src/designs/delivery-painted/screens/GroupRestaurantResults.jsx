@@ -11,6 +11,7 @@ import AdjustSearchAreaPanel from './AdjustSearchAreaPanel'
 import DirectionsButton from './DirectionsButton'
 import { ResultsLoading } from './Loading'
 import MapHero from './MapHero'
+import PlaceVote from './PlaceVote'
 import DeliveryLink from './DeliveryLink'
 import { DELIVERY_ENABLED } from '../../../lib/features'
 
@@ -44,6 +45,9 @@ function GroupRestaurantResults({
   activeRow,
   restaurants,
   sortedRestaurants,
+  vote,
+  placeVote,
+  mapRestaurants,
   deliveryRestaurants,
   areaLabel,
   mapCenter,
@@ -89,12 +93,18 @@ function GroupRestaurantResults({
         </div>
       )}
 
+      {!vote && placeVote?.vote && (
+        <button type="button" className="btn-text" onClick={placeVote.handleBack}>
+          Back to {placeVote.vote.chosen?.name ?? 'the vote'}
+        </button>
+      )}
+
       {/* Search area and radius are session-wide settings tied to the group's actual
           winner — previewing a runner-up shows that same shared search from a fixed snapshot
           of the current settings, without exposing controls that would otherwise look like
           they're adjusting the *session's* search when they're really just about to switch
           back to the winner anyway. */}
-      {isWinnerCuisine && (
+      {isWinnerCuisine && !vote && (
         <>
           <div className="adjust-search-row">
             <p className="radius-label">
@@ -129,7 +139,7 @@ function GroupRestaurantResults({
       {!isWinnerCuisine && areaLabel && <p className="radius-label">{areaLabel}</p>}
 
       {isWinnerCuisine
-        ? computeError && <p className="restaurant-status restaurant-error">{computeError}</p>
+        ? computeError && !vote && <p className="restaurant-status restaurant-error">{computeError}</p>
         : previewError && <p className="restaurant-status restaurant-error">{previewError}</p>}
 
       {searching && <ResultsLoading headline={loadingHeadline} />}
@@ -140,16 +150,18 @@ function GroupRestaurantResults({
 
       {activeTab === 'restaurants' && (
         <>
-          {activeRow && restaurants.length > 0 && mapCenter && (
+          {/* The same map all the way from the vote to the list: Google charges for each new one. */}
+          {mapRestaurants.length > 0 && mapCenter && (
             <MapHero>
               <RestaurantMap
-              variant="preview"
-              userLocation={mapCenter}
-              restaurants={sortedRestaurants}
-              activeId={activeId}
-              onMarkerClick={setActiveId}
-              muted={!isWinnerCuisine}
-              onExpandRequest={() => setMapExpanded(true)}
+                variant="preview"
+                userLocation={mapCenter}
+                restaurants={mapRestaurants}
+                activeId={activeId}
+                onMarkerClick={setActiveId}
+                muted={!isWinnerCuisine}
+                shortlist={Boolean(vote)}
+                onExpandRequest={() => setMapExpanded(true)}
               />
             </MapHero>
           )}
@@ -157,17 +169,20 @@ function GroupRestaurantResults({
           {mapExpanded && mapCenter && (
             <RestaurantMapModal
               userLocation={mapCenter}
-              restaurants={sortedRestaurants}
+              restaurants={mapRestaurants}
               activeId={activeId}
               onSelect={setActiveId}
               muted={!isWinnerCuisine}
+              shortlist={Boolean(vote)}
               travelMode={travelMode}
               groupMode
               onClose={() => setMapExpanded(false)}
             />
           )}
 
-          {activeRow && restaurants.length > 0 && (
+          {vote && <PlaceVote {...placeVote} listLength={restaurants.length} travelMode={travelMode} origin={myLocation} />}
+
+          {activeRow && restaurants.length > 0 && !vote && (
             <>
               <div className="pill-tabs" role="group" aria-label="Sort restaurants">
                 {SORT_OPTIONS.map((option) => (

@@ -148,6 +148,8 @@ also needs an https address, so do the phone checks on the live site.)
 **Swiping and results**
 - [ ] A: Start swiping. B moves to the deck too.
 - [ ] Both finish swiping. Both move to results and see the same winner and restaurants.
+- [ ] Tap **See all 10 places** in both windows for the next checks (once the restaurant vote is on the
+      database, the list is behind that).
 - [ ] A sees the radius, travel mode, Show more and Adjust search area controls.
 - [ ] B sees none of those controls, and sees the radius and travel mode as text.
 - [ ] A: Change the radius, then the travel mode. B's list updates, and neither window goes back to
@@ -159,6 +161,22 @@ also needs an https address, so do the phone checks on the live site.)
 - [ ] After the host picks, B taps a runner-up under "also in the running" and sees restaurants with a single travel time.
 - [ ] Both click Play again. A clicks Start swiping, and B moves to the deck. B must not move to the
       deck before that.
+
+**The vote on a restaurant** (needs `20261223000002_place_vote.sql` and then
+`20261223000003_place_vote_just_look.sql` applied on dev. Undo of both: `rollback/undo_place_vote.sql`. The automatic tests use made-up places, so these are for real ones. Uses Google.)
+- [ ] `DB_REVIEW_DEV=yes node scripts/db-attack.mjs`: section 9e has no line that says `FOUND`.
+- [ ] After "Thai it is." both windows show the same three places, with pins 1 to 3 on a small map. They are
+      the first three on the whole list (**See all 10 places**).
+- [ ] A votes. A sees "You voted for X. 1 of 2 have voted.", and B sees only "1 of 2 have voted". B votes for
+      the same place: both see "X it is." with its photo, address and directions.
+- [ ] A and B vote for different places: both get the one higher on the list, and "It was a tie".
+- [ ] A (the host) taps **Decide now** before B has voted: both get A's place.
+- [ ] After an answer, A changes the search area: both get new places to vote on, starting from 0.
+- [ ] On a phone, **Send to the chat** opens the share menu. What arrives is the name and a link, and the link
+      opens that place in Google Maps.
+- [ ] A votes and locks their phone. B votes. A unlocks it: A is on the answer within a few seconds.
+- [ ] Cloud Console > Billing: a round costs the same as before the vote (one Places search and its travel
+      times, and one map per person).
 
 **Use another member's location**
 - [ ] A: Open **Adjust search area** > **Anchor to a person**. B is listed.

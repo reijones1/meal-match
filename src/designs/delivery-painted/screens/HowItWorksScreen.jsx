@@ -40,9 +40,9 @@ const STEPS = [
     shot: { name: 'moods', alt: 'The Noodles & rice mood card with the Pass and Yes please buttons below it' },
   },
   {
-    title: 'See where to eat',
-    text: 'The most yeses wins, and a draw goes to a quick vote. Then you’ll see restaurants near everyone. (The ones shown here are made up.)',
-    shot: { name: 'results', alt: 'Results screen saying Thai it is, with a map and list of nearby restaurants' },
+    title: 'Pick a place',
+    text: 'The most yeses wins, and a draw goes to a quick vote. Then you all vote on the three best places near everyone. (The ones shown here are made up.)',
+    shot: { name: 'results', alt: 'Results screen saying Thai it is, with a map and a vote between nearby restaurants' },
   },
 ]
 

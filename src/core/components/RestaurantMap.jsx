@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { createHtmlOverlayMarker } from '../../lib/htmlMarker'
 import { placeMapsUrl } from '../../lib/mapsUrl'
+import { viewOf } from '../../lib/mapView'
 import { onThemeChange } from '../../lib/theme'
 import { useDesign } from '../designContext'
 
@@ -28,6 +29,13 @@ function restaurantSetSignature(userLocation, restaurants) {
   return `${userLocation?.lat},${userLocation?.lng}|${ids}`
 }
 
+const DEFAULT_ZOOM = 14
+// For a shortlist, in pixels: room at the top for the pins, which stand on their places, at the sides for the
+// "Expand map" button, and at the bottom for Google's logo.
+const SHORTLIST_FIT = { padding: { top: 44, right: 64, bottom: 28, left: 64 }, maxZoom: 16 }
+
+// `shortlist`: these are the few places in the group's vote, or the one that won it. The map zooms so that they and
+// the search centre are all on it, and no pin stands out from the others.
 function RestaurantMap({
   userLocation,
   restaurants,
@@ -35,6 +43,7 @@ function RestaurantMap({
   onMarkerClick,
   muted = false,
   cuisineEmoji,
+  shortlist = false,
   variant = 'full',
   onExpandRequest,
 }) {
@@ -99,7 +108,7 @@ function RestaurantMap({
         if (cancelled || !mapDivRef.current) return
         mapRef.current = new Map(mapDivRef.current, {
           center: userLocation,
-          zoom: 14,
+          zoom: DEFAULT_ZOOM,
           styles: designMap.styles(),
           clickableIcons: false,
           // A marker double-click opens its listing, not a map zoom — see the pins' own
@@ -144,7 +153,15 @@ function RestaurantMap({
       Object.values(markerEntriesRef.current).forEach(({ marker }) => marker.setMap(null))
       markerEntriesRef.current = {}
 
-      mapRef.current.setCenter(userLocation)
+      const view = shortlist
+        ? viewOf(
+            [userLocation, ...restaurants.map((r) => r.location).filter(Boolean)],
+            { width: mapDivRef.current.clientWidth, height: mapDivRef.current.clientHeight },
+            SHORTLIST_FIT,
+          )
+        : { center: userLocation, zoom: DEFAULT_ZOOM }
+      mapRef.current.setCenter(view.center)
+      if (isPreview || shortlist) mapRef.current.setZoom(view.zoom) // for the whole list, people zoom the big map themselves
 
       const userPin = document.createElement('div')
       userPin.className = 'map-user-pin'
@@ -163,7 +180,7 @@ function RestaurantMap({
           pin.style.animationDelay = `${Math.min(index * 45, 400)}ms`
         }
         // What the pin looks like is up to the design (numbered squares, emoji pins, ...).
-        designMap.decoratePin(pin, { restaurant, index, muted, cuisineEmoji })
+        designMap.decoratePin(pin, { restaurant, index, muted, cuisineEmoji, shortlist })
 
         const marker = createHtmlOverlayMarker(mapRef.current, restaurant.location, pin)
 
@@ -189,7 +206,7 @@ function RestaurantMap({
       cancelled = true
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [restaurants, userLocation, onMarkerClick, muted, cuisineEmoji, isPreview, designMap])
+  }, [restaurants, userLocation, onMarkerClick, muted, cuisineEmoji, shortlist, isPreview, designMap])
 
   // Map colours follow the light/dark theme.
   useEffect(() => {

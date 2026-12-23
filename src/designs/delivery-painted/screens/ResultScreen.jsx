@@ -17,6 +17,8 @@ function ResultScreen({
   others,
   displayedCuisine,
   setActiveCuisine,
+  vote,
+  placeVote,
   celebrating,
   setSelectedWinner,
   pickRandom,
@@ -62,16 +64,18 @@ function ResultScreen({
         <span className="sheet-handle" aria-hidden="true" />
 
         <div className="sheet-head">
-          <div>
-            <h1 className="result-headline">{winner.name} it is.</h1>
-            {others.length > 0 && (
-              <p className="subline">{formatList(others.map((c) => c.name))} also in the running.</p>
+          <div aria-live="polite">
+            <h1 className="result-headline">{vote?.chosen?.name ?? winner.name} it is.</h1>
+            {vote ? (
+              <p className="subline">{placeVote.message}</p>
+            ) : (
+              others.length > 0 && <p className="subline">{formatList(others.map((c) => c.name))} also in the running.</p>
             )}
           </div>
           <RisoImage cuisine={winner} size="thumb" />
         </div>
 
-        {others.length > 0 && !celebrating && (
+        {others.length > 0 && !celebrating && !vote && (
           <div className="also-liked">
             <p className="settings-label" id="see-restaurants-for">
               See restaurants for

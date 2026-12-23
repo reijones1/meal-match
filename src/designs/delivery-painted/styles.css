@@ -360,10 +360,23 @@ body:has(.home-screen) {
   padding-top: var(--space-2);
 }
 
+.home-screen h1 {
+  font-size: clamp(30px, 9.6vw, 42px);
+  letter-spacing: -0.02em;
+}
+
+.home-pun {
+  display: block;
+  color: var(--accent);
+}
+
 .home-hero {
+  position: relative;
+  align-self: center;
+  width: min(400px, 100%);
   display: flex;
   justify-content: center;
-  padding: var(--space-3) 0;
+  padding: var(--space-5) 0 var(--space-3);
 }
 
 /* The picture has a white background of its own, so it sits straight on the page. */
@@ -371,6 +384,148 @@ body:has(.home-screen) {
   width: min(380px, 100%);
   height: auto;
   aspect-ratio: 1;
+}
+
+/* The argument: chat bubbles in the empty corners around the bowl, one after another. */
+.home-chat {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  pointer-events: none;
+}
+
+.home-bubble {
+  position: absolute;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sheet);
+  background: var(--surface);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.3;
+  animation: bubble-pop 0.35s cubic-bezier(0.2, 1.4, 0.4, 1) backwards;
+  animation-delay: calc(0.4s + var(--i) * 0.7s);
+}
+
+.home-bubble-top-left {
+  top: 0;
+  left: 0;
+  border-bottom-left-radius: var(--space-1);
+}
+
+.home-bubble-top-right {
+  top: var(--space-4);
+  right: 0;
+  border-bottom-right-radius: var(--space-1);
+}
+
+.home-bubble-bottom-left {
+  bottom: 17%;
+  left: 0;
+  border-bottom-left-radius: var(--space-1);
+}
+
+.home-bubble-verdict {
+  right: 0;
+  bottom: 5%;
+  border-bottom-right-radius: var(--space-1);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 17px;
+  font-weight: 600;
+}
+
+@keyframes bubble-pop {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.8);
+  }
+}
+
+/* A slow drift of dishes, edge to edge on a phone. */
+.home-strip {
+  margin: var(--space-4) calc(-1 * var(--space-4)) 0;
+  overflow: hidden;
+}
+
+.home-strip-track {
+  display: flex;
+  width: max-content;
+  animation: strip-drift 60s linear infinite;
+}
+
+.home-strip:hover .home-strip-track {
+  animation-play-state: paused;
+}
+
+/* Spacing is on each dish, not a gap, so half the track is exactly one full set. */
+.home-dish {
+  margin: 0;
+  padding-right: var(--space-4);
+  text-align: center;
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+.home-dish img {
+  display: block;
+  width: 96px;
+  height: 96px;
+  margin-bottom: var(--space-2);
+  border-radius: var(--radius-full);
+}
+
+@keyframes strip-drift {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.home-steps {
+  padding: var(--space-6) 0 calc(var(--space-9) + env(safe-area-inset-bottom));
+}
+
+.home-steps ol {
+  margin: var(--space-5) 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.home-steps li {
+  position: relative;
+  padding-left: var(--space-9);
+  counter-increment: step;
+}
+
+.home-steps li::before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  top: -4px;
+  color: var(--accent);
+  font: 800 40px/1 var(--display);
+}
+
+.home-steps p {
+  margin-top: var(--space-1);
+  font-size: 15px;
+  color: var(--text-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-bubble,
+  .home-strip-track {
+    animation: none;
+  }
+
+  .home-strip {
+    overflow-x: auto;
+  }
 }
 
 /* ---------- Lobby ---------- */

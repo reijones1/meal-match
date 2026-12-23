@@ -1,9 +1,4 @@
-import { cuisines } from '../../../data/cuisines'
-import { cuisineStyle } from '../cuisineThemes'
-import RisoImage from './RisoImage'
-
-// A single floating dish so the start page is photo-led like the rest of the design.
-const HERO = cuisines.find((c) => c.name === 'Japanese') ?? cuisines[0]
+import londonCurry from '../home-hero.jpg'
 
 function HomeScreen({ onCreateGroup, onJoinGroup, onPlaySolo, onHowItWorks }) {
   return (
@@ -13,8 +8,9 @@ function HomeScreen({ onCreateGroup, onJoinGroup, onPlaySolo, onHowItWorks }) {
         Everyone swipes on cuisines. Meal Match picks the place that's fairest on everyone's journey.
       </p>
 
-      <div className="home-hero" style={cuisineStyle(HERO)}>
-        <RisoImage cuisine={HERO} />
+      <div className="home-hero">
+        {/* A katsu curry that is also a little London. Its floor shadow is part of the picture. */}
+        <img src={londonCurry} alt="" width="900" height="900" draggable={false} />
       </div>
 
       <div className="bottom-bar">

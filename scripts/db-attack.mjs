@@ -705,6 +705,29 @@ section('9e. The vote on a restaurant')
     const early = await decide(M.client, vote.id)
     record('places', 'member', 'decide in the first minute (not the host)', early.data?.chosen_place_id === null ? 'safe' : 'FINDING', told(early))
 
+    // Asking Gemini about a place in the vote: the daily count that runs first.
+    const claim = (client, place) => client.rpc('claim_place_description', { p_group_id: G, p_place_id: place })
+    const counted = await claim(M.client, 'a')
+    if (counted.error?.code === 'PGRST202') {
+      record('places', 'all', 'claim_place_description', 'info', 'not on this database yet: run 20261223000004_place_descriptions.sql on it, then this script again')
+    } else {
+      const said = (r) => (r.error ? errText(r.error) : JSON.stringify(r.data))
+      // This identity is kept between runs, so a second run on the same day starts at the limit.
+      record('places', 'member', 'control: ask about a place in the vote', counted.data?.name === 'Place a' || counted.data?.allowed === false ? 'info' : 'FINDING', said(counted))
+      for (const [who, attack, call] of [
+        ['not signed in', "ask about a place in G's vote", claim(anon, 'a')],
+        ['outsider', "ask about a place in G's vote", claim(O.client, 'a')],
+        ['member', 'ask about a place that is not in the vote', claim(M.client, 'd')],
+      ]) {
+        const r = await call
+        record('places', who, attack, r.data ? 'FINDING' : 'safe', said(r))
+      }
+      await expectNoRows('places', 'member', 'read how much people have asked', M.client.schema('private').from('description_counts').select('*'))
+      let last
+      for (let i = 0; i < 30; i++) last = await claim(M.client, 'a')
+      record('places', 'member', 'ask more than 30 times in a day', last.data?.allowed === false ? 'safe' : 'FINDING', said(last))
+    }
+
     const seen = await open(H.client)
     const { data: row } = await H.client.from('place_ballots').select('*').eq('group_id', G).single()
     const givenAway = [seen.data.my_place_id, seen.data.chosen_place_id, row.chosen_place_id].some(Boolean) || JSON.stringify([seen.data, row]).includes(memberMember)

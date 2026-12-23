@@ -170,4 +170,13 @@ export function pretendGoogle() {
   }
   maps.importLibrary = async () => maps
   window.google = { maps }
+
+  // What Gemini says about each place in the vote, instead of asking the describe-place server.
+  const DESCRIPTIONS = ['Small, busy noodle and curry house\nOrder the green curry\nLively, good for groups', 'Smart Thai grill with open kitchen\nOrder the smoked duck\nCalm, good for a long catch-up', 'Family-run Thai café\nOrder the mango sticky rice\nRelaxed and quick']
+  const real = window.fetch
+  let asked = 0
+  window.fetch = async (url, options) => {
+    if (!String(url?.url ?? url).includes('/functions/v1/describe-place')) return real(url, options)
+    return Response.json({ text: DESCRIPTIONS[asked++ % DESCRIPTIONS.length], sources: [{ name: 'Google Maps page', url: 'https://maps.google.com/' }] })
+  }
 }

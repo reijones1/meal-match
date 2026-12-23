@@ -178,6 +178,12 @@ also needs an https address, so do the phone checks on the live site.)
 - [ ] Cloud Console > Billing: a round costs the same as before the vote (one Places search and its travel
       times, and one map per person).
 
+**What each place is like** (needs `20261223000004_place_descriptions.sql`, the `describe-place` function and the secret `GEMINI_API_KEY` on dev. Undo: `rollback/undo_place_descriptions.sql`, and delete the function. Uses Gemini.)
+- [ ] When the vote opens, three short lines (what it is, popular dishes, the mood) appear under each place without a tap, then "From Google Maps", which opens to show links to the right restaurant, and the right branch of a chain. The vote buttons don't move when they arrive.
+- [ ] Going to **See all 10 places** and back doesn't fetch them again.
+- [ ] After 30 in one day for one person, the vote shows without descriptions.
+
+
 **Use another member's location**
 - [ ] A: Open **Adjust search area** > **Anchor to a person**. B is listed.
 - [ ] A: Click **Use** next to B. The panel closes. Reopen it: B's button says **In use**.

@@ -4,6 +4,7 @@ import { describePlaceVote, placeMessage, sendPlace } from '../../lib/placeVote'
 import { castPlaceVote, decidePlaceVote, openPlaceVote } from '../../lib/placeVoteData'
 import { supabase } from '../../lib/supabase'
 import { useCatchUp, WAITING_MS } from './useCatchUp'
+import { usePlaceDescriptions } from './usePlaceDescriptions'
 import { useShare } from './useShare'
 
 // With no vote open there's nothing to wait for, only the host changing the search area.
@@ -106,6 +107,7 @@ export function usePlaceVote({ groupId, active, memberIds }) {
     if (stage) window.scrollTo(0, 0)
   }, [stage, browsing])
 
+  const descriptions = usePlaceDescriptions(groupId, active && open ? vote.places : [])
   const { outcome, handleShare } = useShare(() => sendPlace(vote.chosen))
 
   return {
@@ -116,6 +118,7 @@ export function usePlaceVote({ groupId, active, memberIds }) {
     sending,
     error,
     ask,
+    descriptions, // see usePlaceDescriptions.js
     handleVote: (placeId) => send(() => castPlaceVote(vote.id, placeId)),
     handleDecide: () => send(() => decidePlaceVote(vote.id)),
     handleBrowse: () => setListFor(stage),

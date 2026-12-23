@@ -20,6 +20,7 @@ function GroupRestaurantResults({
   members,
   loading,
   computeError,
+  canRetrySearch,
   myLocation,
   isWinnerCuisine,
   previewError,
@@ -51,6 +52,7 @@ function GroupRestaurantResults({
   mapCenter,
   searching,
   selectedRestaurant,
+  handleRetrySearch,
   handleOpenPanel,
   handleApplySearchArea,
   handleSelectTravelMode,
@@ -143,6 +145,12 @@ function GroupRestaurantResults({
       {isWinnerCuisine
         ? computeError && !vote && <p className="restaurant-status restaurant-error">{computeError}</p>
         : previewError && <p className="restaurant-status restaurant-error">{previewError}</p>}
+
+      {canRetrySearch && (
+        <button type="button" className="btn btn-primary" onClick={handleRetrySearch}>
+          Try again
+        </button>
+      )}
 
       {searching && <ResultsLoading headline={loadingHeadline} />}
 

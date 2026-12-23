@@ -66,6 +66,7 @@ export function useGroupRestaurants({ group, isHost, cuisine, sessionWinnerName,
   const [members, setMembers] = useState([])
   const [resultRow, setResultRow] = useState(null)
   const [loading, setLoading] = useState(true)
+  const [retries, setRetries] = useState(0)
   const [hostError, setComputeError] = useState('')
   // Only the host's app searches. If this person isn't host any more, the new host's list is what counts.
   const computeError = isHost ? hostError : ''
@@ -101,6 +102,7 @@ export function useGroupRestaurants({ group, isHost, cuisine, sessionWinnerName,
 
   useEffect(() => {
     resultRowRef.current = resultRow
+    if (resultRow) setComputeError('') // whatever failed before, there's a list now
   }, [resultRow])
 
   // Shares this device's own location for its own Directions/View-on-Maps buttons — separate
@@ -122,8 +124,8 @@ export function useGroupRestaurants({ group, isHost, cuisine, sessionWinnerName,
 
   useEffect(() => {
     let cancelled = false
-    // Runs again if this person becomes host, because that's when they need locations. Going
-    // back to loading stops the host search below from starting without them.
+    // Runs again if this person becomes host, because that's when they need locations, and on "Try
+    // again". Going back to loading stops the host search below from starting without them.
     setLoading(true)
     readGroup()
       .then(([groupData, memberData, resultData]) => {
@@ -140,13 +142,19 @@ export function useGroupRestaurants({ group, isHost, cuisine, sessionWinnerName,
       cancelled = true
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [group.id, isHost])
+  }, [group.id, isHost, retries])
 
   // Reads what the live updates below would have said, in case any were missed: without it, someone
   // whose phone was locked when the list was saved would be left looking at "Finding…". It only reads
   // the database. It never searches Google, and never clears a list that's already on screen (which
   // would make the host's app search again).
   const waitingForList = cuisine.name === sessionWinnerName && !resultRow && !computeError
+
+  // For "Try again": the host's search failed, and nothing will search again by itself. Left out when there's
+  // nowhere to search from, because that message already says what to do.
+  const hasSearchCenter = groupRow?.search_lat != null || members.some((m) => m.lat != null)
+  const canRetrySearch = isWinnerCuisine && !resultRow && Boolean(computeError) && hasSearchCenter
+
   const catchUp = useCatchUp(
     async (signal) => {
       if (loading) return // the first read is still on its way
@@ -323,6 +331,13 @@ export function useGroupRestaurants({ group, isHost, cuisine, sessionWinnerName,
     setResultRow(updated)
   }
 
+  // Loads this screen afresh, which searches if there's still no list. One tap is at most one search, because
+  // Google charges for each.
+  function handleRetrySearch() {
+    setComputeError('')
+    setRetries((n) => n + 1)
+  }
+
   // Fresh locations each time, so anyone whose GPS was slow still shows up under "Anchor to a
   // person". Locations aren't sent over Realtime, so the host can't hear about them otherwise.
   function handleOpenPanel() {
@@ -460,6 +475,7 @@ export function useGroupRestaurants({ group, isHost, cuisine, sessionWinnerName,
     resultRow,
     loading,
     computeError,
+    canRetrySearch,
     myLocation,
     isWinnerCuisine,
     previewLoading,
@@ -491,6 +507,7 @@ export function useGroupRestaurants({ group, isHost, cuisine, sessionWinnerName,
     mapCenter,
     searching,
     selectedRestaurant,
+    handleRetrySearch,
     handleOpenPanel,
     handleApplySearchArea,
     handleSelectTravelMode,

@@ -55,6 +55,38 @@ async function failFirst(page, method, table, times) {
   return seen
 }
 
+// Google is blocked in these tests. From here on this page gets a made-up one instead, through the app's own
+// loader. It finds one place, and counts the searches, because the real one charges for each.
+const unblockGoogle = (page) =>
+  page.route('https://maps.googleapis.com/**', (route) => route.fulfill({ contentType: 'text/javascript', body: `(${madeUpGoogle})()` }))
+
+function madeUpGoogle() {
+  const { maps } = window.google
+  const place = { id: 'made-up', displayName: 'Made-up Place', location: { lat: () => 51.508, lng: () => -0.128 } }
+  const tenMinutes = { status: 'OK', duration: { value: 600, text: '10 mins' } }
+  const libraries = {
+    places: {
+      Place: {
+        async searchByText() {
+          window.searches = (window.searches ?? 0) + 1
+          return { places: [place] }
+        },
+      },
+    },
+    routes: {
+      TravelMode: {},
+      DistanceMatrixService: class {
+        getDistanceMatrix({ origins }, answer) {
+          answer({ rows: origins.map(() => ({ elements: [tenMinutes] })) }, 'OK')
+        }
+      },
+    },
+  }
+  maps.UnitSystem = {}
+  maps.importLibrary = async (name) => libraries[name] ?? Promise.reject(new Error(`No made-up ${name}`))
+  maps.__ib__() // tells the loader it's ready
+}
+
 describe('bad signal', () => {
   test('a vote that fails to save is tried again, so nobody is left waiting', () =>
     withPeople(async (opened) => {
@@ -151,6 +183,26 @@ describe('steps that only the host can save', () => {
       await Promise.all(everyone.map((p) => swipeAll(p, [A])))
       for (const p of everyone) await headline(p, `${A} it is.`).waitFor(RESULT)
       assert.equal(saves.failed, 2)
+    }))
+
+  test('if the restaurant search fails, the host can try again, and everyone gets the list', () =>
+    withPeople(async (opened) => {
+      const { host, guests } = await lobbyOf(browser, 'Alex', ['Sam'])
+      const everyone = [host, ...guests]
+      opened.push(...everyone)
+      await startSwiping(host, everyone)
+      await swipeStepOne(everyone)
+      await Promise.all(everyone.map((p) => swipeAll(p, [A])))
+      const problem = host.getByText('Could not find restaurants for the group. Check your signal, then try again.')
+      await problem.waitFor(RESULT)
+      await headline(guests[0], `${A} it is.`).waitFor(RESULT)
+      assert.equal(await guests[0].getByRole('button', { name: 'Try again' }).count(), 0, 'only the host can try again')
+
+      await unblockGoogle(host)
+      await host.getByRole('button', { name: 'Try again' }).click()
+      for (const p of everyone) await p.getByText('Made-up Place').first().waitFor(RESULT)
+      assert.equal(await problem.count(), 0)
+      assert.equal(await host.evaluate(() => window.searches), 1, 'one tap is one search')
     }))
 })
 

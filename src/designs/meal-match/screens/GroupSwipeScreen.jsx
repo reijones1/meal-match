@@ -3,6 +3,7 @@ import SwipeDeck from './SwipeDeck'
 import MoodBackdrop from './MoodBackdrop'
 import { hasMoodBackdrop } from './moodPictures'
 import SoundToggle from './SoundToggle'
+import QuietPeople from './QuietPeople'
 import { LoadingBar } from './Loading'
 
 function GroupSwipeScreen({
@@ -22,6 +23,7 @@ function GroupSwipeScreen({
   choosingStep2,
   buildError,
   votesUnsaved,
+  quiet,
   handleRetryStep2,
   isHost,
   reactionsEnabled,
@@ -91,6 +93,7 @@ function GroupSwipeScreen({
               ? `Waiting for ${waiting} more ${waiting === 1 ? 'person' : 'people'} to finish…`
               : 'Counting the votes…'}
         </p>
+        <QuietPeople {...quiet} />
       </div>
     )
   }

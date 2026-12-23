@@ -612,6 +612,17 @@ body:has(.home-screen) {
   transition: color 350ms ease;
 }
 
+/* Someone the group is waiting for, whose phone has gone quiet. */
+.quiet-person {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  overflow-wrap: anywhere; /* names can be long */
+  border-radius: var(--radius-button);
+  background: var(--surface);
+}
+
 /* The whole screen in the cuisine's colour, fading as the cuisine changes. */
 .cuisine-backdrop {
   position: fixed;

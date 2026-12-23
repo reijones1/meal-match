@@ -48,6 +48,12 @@ select * from (values
      to_regclass('private.away_members') is not null
      and to_regprocedure('public.member_check_in(uuid)') is not null
      and to_regprocedure('public.member_step_away(uuid)') is not null),
+  ('carry_on_without (20261222000002)',
+     to_regclass('private.member_last_seen') is not null
+     and to_regprocedure('public.get_quiet_members(uuid)') is not null
+     and to_regprocedure('public.carry_on_without(uuid)') is not null
+     and to_regprocedure('public.take_over_hosting(uuid)') is not null
+     and coalesce(pg_get_functiondef(to_regprocedure('public.member_check_in(uuid)')) like '%member_last_seen%', false)),
   ('pg_cron switched on',
      exists (select 1 from pg_extension where extname = 'pg_cron'))
 ) as t(what, applied);

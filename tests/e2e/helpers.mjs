@@ -144,3 +144,31 @@ export async function swipeWith(page, { yes = [], craving = [], notTonight = [] 
 }
 
 export const headline = (page, text) => page.getByRole('heading', { name: text })
+
+// Someone closes their tab, and the app gets its last message out. It leaves the page first, because
+// closing it straight away now and then stops the page before it can say anything (about 1 time in 20 in
+// Safari's engine). vanish() is for that.
+export async function closeTab(page) {
+  await page.goto('about:blank')
+  await page.close()
+}
+
+// Someone's phone dies: nothing it sends arrives any more, not even that last message.
+export async function vanish(page) {
+  await page.evaluate(() => {
+    window.fetch = () => new Promise(() => {})
+  })
+  await page.close()
+}
+
+// Someone's phone is locked: the app is still open, but hidden. unlock() is looking at it again.
+export const lock = (page) =>
+  page.evaluate(() => {
+    Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' })
+    document.dispatchEvent(new Event('visibilitychange'))
+  })
+export const unlock = (page) =>
+  page.evaluate(() => {
+    delete document.visibilityState // back to the browser's own answer
+    document.dispatchEvent(new Event('visibilitychange'))
+  })

@@ -2,6 +2,7 @@ import { initialOf } from '../../../lib/initials'
 import { cuisineStyle } from '../cuisineThemes'
 import SwipeDeck from './SwipeDeck'
 import SoundToggle from './SoundToggle'
+import QuietPeople from './QuietPeople'
 import CuisineBackdrop from './CuisineBackdrop'
 import MoodBackdrop from './MoodBackdrop'
 import { hasMoodBackdrop } from './moodPictures'
@@ -25,6 +26,7 @@ function GroupSwipeScreen({
   choosingStep2,
   buildError,
   votesUnsaved,
+  quiet,
   handleRetryStep2,
   handleSwipe,
 }) {
@@ -95,6 +97,7 @@ function GroupSwipeScreen({
               ? `Waiting for ${waiting} more ${waiting === 1 ? 'person' : 'people'} to finish…`
               : 'Counting the votes…'}
         </p>
+        <QuietPeople {...quiet} />
       </div>
     )
   }

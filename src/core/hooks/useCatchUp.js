@@ -8,11 +8,12 @@ export const WAITING_MS = 5000
 // have been missed: when the page is looked at again, when the connection comes back and, with
 // `everyMs`, at a steady pace while the page is on screen. The hook also returns a function that asks
 // for a read, for when a live channel connects. `signal` is aborted once the screen has gone, so check
-// it after waiting for the database and before changing anything.
-export function useCatchUp(read, { everyMs = null } = {}) {
+// it after waiting for the database and before changing anything. After `stuckMs`, a read that hangs no
+// longer holds up the next one.
+export function useCatchUp(read, { everyMs = null, stuckMs } = {}) {
   const latest = useRef(read)
   const signal = useRef(null)
-  const [catchUp] = useState(() => createCatchUp(() => latest.current(signal.current)))
+  const [catchUp] = useState(() => createCatchUp(() => latest.current(signal.current), { stuckMs }))
 
   useEffect(() => {
     latest.current = read

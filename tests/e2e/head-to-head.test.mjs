@@ -3,7 +3,7 @@
 // works. Run with:  E2E_DEV_DB=yes npm run test:e2e   (needs the restaurant tiebreak migration on dev)
 import { after, before, describe, test } from 'node:test'
 import assert from 'node:assert/strict'
-import { headline, launch, lobbyOf, requireDevDatabase, startSwiping, swipeAll, swipeStepOne } from './helpers.mjs'
+import { closeTab, headline, launch, lobbyOf, requireDevDatabase, startSwiping, swipeAll, swipeStepOne } from './helpers.mjs'
 
 // Step 2 is the nine cuisines tagged Noodles & rice (see swipeStepOne), so these are always there.
 const A = 'Thai'
@@ -120,7 +120,7 @@ describe('restaurant head-to-head', () => {
       await vote(host, A)
       await vote(guests[0], A)
       await host.getByText(/2 of 3 have voted/).waitFor()
-      await guests[1].close() // Jordan closes their tab without voting
+      await closeTab(guests[1]) // Jordan closes their tab without voting
       await headline(host, `${A} it is.`).waitFor(RESULT)
       await headline(guests[0], `${A} it is.`).waitFor(RESULT)
     }))

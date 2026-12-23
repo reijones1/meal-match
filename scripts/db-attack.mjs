@@ -607,6 +607,57 @@ section('9c. Stepping away and coming back')
 }
 
 // ---------------------------------------------------------------------------------------
+// 9d. Carrying on without someone whose phone has gone quiet
+// ---------------------------------------------------------------------------------------
+
+section('9d. Carrying on without someone')
+{
+  const quietIn = (who, group) => who.rpc('get_quiet_members', { p_group_id: group })
+  const carryOn = (who, member) => who.rpc('carry_on_without', { p_member_id: member })
+  const takeOver = (who, group) => who.rpc('take_over_hosting', { p_group_id: group })
+  const probe = await quietIn(H.client, G)
+  if (probe.error?.code === 'PGRST202') {
+    record('quiet', 'all', 'the three quiet-phone functions', 'info', 'not on this database yet: run 20261222000002_carry_on_without.sql on it, then this script again')
+  } else {
+    for (const [fn, call] of [['get_quiet_members', () => quietIn(anon, G)], ['carry_on_without', () => carryOn(anon, hostMember)], ['take_over_hosting', () => takeOver(anon, G)]]) {
+      const r = await call()
+      record('quiet', 'not signed in', `call ${fn}()`, r.error?.code === '42501' ? 'safe' : 'FINDING', r.error ? errText(r.error) : 'ALLOWED')
+    }
+    await expectNoRows('quiet', 'outsider', 'read when phones were last heard from', O.client.schema('private').from('member_last_seen').select('*'))
+
+    // H hosts and M is a guest, in a round. H says they're there throughout, and M goes quiet.
+    const { data: made } = await H.client.rpc('create_group', { p_display_name: 'Host' }).single()
+    const { data: joined } = await M.client.rpc('join_group', { p_room_code: made.room_code, p_display_name: 'Guest' }).single()
+    const here = (a, member) => a.client.rpc('member_check_in', { p_member_id: member })
+    await here(H, made.member_id)
+    await here(M, joined.member_id)
+    const answer = async (who, attack, call) => {
+      const r = await call
+      record('quiet', who, attack, r.data === true ? 'FINDING' : 'safe', r.error ? errText(r.error) : `answered ${r.data}`)
+    }
+    await H.client.from('groups').update({ round_started: true, started_at: new Date().toISOString() }).eq('id', made.group_id)
+    await answer('member', 'remove the host, whose phone is there', carryOn(M.client, made.member_id))
+    await answer('member', "take over from a host whose phone is there", takeOver(M.client, made.group_id))
+    await sleep(16_000)
+    await here(H, made.member_id)
+    await sleep(16_000)
+    await expectNoRows('quiet', 'outsider', 'ask who has gone quiet in a group they are not in', quietIn(O.client, made.group_id))
+    await answer('outsider', 'remove someone who has gone quiet from a group they are not in', carryOn(O.client, joined.member_id))
+    await answer('outsider', 'take over a group they are not in', takeOver(O.client, made.group_id))
+    await answer('member', 'remove the host, who checked in 16 seconds ago', carryOn(M.client, made.member_id))
+    const seen = await quietIn(H.client, made.group_id)
+    record('quiet', 'host', 'control: the guest who has been silent for 32 seconds is the only one listed', seen.data?.length === 1 && seen.data[0].member_id === joined.member_id ? 'info' : 'FINDING', seen.error ? errText(seen.error) : `lists ${seen.data.length}, columns: ${Object.keys(seen.data[0] ?? {}).join(', ')}`)
+    await H.client.from('groups').update({ round_started: false }).eq('id', made.group_id)
+    await answer('host', 'remove someone quiet this way when no round is on', carryOn(H.client, joined.member_id))
+    await H.client.from('groups').update({ round_started: true }).eq('id', made.group_id)
+    const dropped = await carryOn(H.client, joined.member_id)
+    record('quiet', 'host', 'control: carrying on without them works during a round', dropped.data === true ? 'info' : 'FINDING', dropped.error ? errText(dropped.error) : `answered ${dropped.data}`)
+
+    for (const a of [H, M]) await a.client.from('group_members').delete().eq('group_id', made.group_id).eq('user_id', a.uid)
+  }
+}
+
+// ---------------------------------------------------------------------------------------
 // 10. Leaving, host handover and clean-up
 // ---------------------------------------------------------------------------------------
 

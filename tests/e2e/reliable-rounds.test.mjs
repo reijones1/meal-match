@@ -4,7 +4,7 @@
 // database. Without it a refresh still means leaving, so they are skipped, and say so.
 import { after, before, describe, test } from 'node:test'
 import assert from 'node:assert/strict'
-import { createGroup, headline, joinGroup, launch, lobbyOf, MOOD, newPerson, refresh, requireDevDatabase, startSwiping, swipeAll, swipeStepOne } from './helpers.mjs'
+import { closeTab, createGroup, headline, joinGroup, launch, lobbyOf, MOOD, newPerson, refresh, requireDevDatabase, startSwiping, swipeAll, swipeStepOne } from './helpers.mjs'
 
 const A = 'Thai'
 const B = 'Japanese'
@@ -230,7 +230,7 @@ describe('refreshing and leaving', () => {
       opened.push(host, ...guests)
       await startSwiping(host, [host, ...guests])
       await pass(host, 1)
-      await host.close()
+      await closeTab(host)
       await swipeStepOne(guests)
       await Promise.all(guests.map((p) => swipeAll(p, [A])))
       for (const p of guests) await headline(p, `${A} it is.`).waitFor(RESULT)

@@ -22,6 +22,7 @@ import { fetchTiebreakPreviews, fetchTiebreakVotes, recordTiebreakVote, saveTieb
 import { supabase } from '../../lib/supabase'
 import { useDesign } from '../designContext'
 import { useCatchUp, WAITING_MS } from './useCatchUp'
+import { useQuietPeople } from './useQuietPeople'
 
 // Once there's a result nobody is waiting on the vote, only for the host to start another round.
 const SETTLED_MS = 15000
@@ -393,6 +394,8 @@ export function useGroupResult({ group, memberId, isHost, onLeave, onPlayAgain, 
     // Everyone has voted and is waiting for this, so it keeps trying too.
     keepTrying(
       async () => {
+        const known = tallyRef.current
+        if (known?.winning_cuisine || known?.skip_rematch) return 'stop' // settled by whoever is host now
         const row = winner
           ? await resolveGroupTally(group.id, winner)
           : await narrowTally(group.id, leaders.length > 1 ? leaders : candidates)
@@ -442,6 +445,17 @@ export function useGroupResult({ group, memberId, isHost, onLeave, onPlayAgain, 
           ? 'draw'
           : 'tiebreak'
 
+  // Once this person has voted in the head-to-head, they're waiting for whoever hasn't. Counting votes,
+  // finding the previews, closing the head-to-head and picking after a tie are for the host or their app.
+  // (Without a head-to-head screen, a draw is the host's to settle too.)
+  const waitingForVotes = supportsHeadToHead && phase === 'draw' && previewsReady && !voteTally.allVoted
+  const quiet = useQuietPeople({
+    groupId: group.id,
+    waitingFor: waitingForVotes && myVote ? memberIds.filter((id) => id !== memberId && !votes.some((v) => v.member_id === id)) : [],
+    waitingForHost: !isHost && ((!loading && !tally) || phase === 'tiebreak' || (phase === 'draw' && !waitingForVotes)),
+    onGone: (id) => setMemberIds((prev) => prev?.filter((other) => other !== id) ?? prev),
+  })
+
   // resolvedItems is exactly the tally's candidate pool (the cuisines tied for the lead, or just
   // the winner). Marking them all "liked" lets the result screen's "also in the running" row show
   // the ones that didn't win, with no tracking beyond what group_tallies records.
@@ -488,8 +502,9 @@ export function useGroupResult({ group, memberId, isHost, onLeave, onPlayAgain, 
     myVote,
     tiedCount: Math.max(candidates.length, ...previews.map((p) => p.tied_count ?? 0)),
     travelMode: groupRow?.travel_mode ?? 'WALKING',
-    error: previewError || (myVote ? '' : voteError),
+    error: (isHost && previewError) || (myVote ? '' : voteError),
     voting,
+    quiet,
     handleVote,
     handleRetryPreviews,
   }

@@ -5,6 +5,7 @@ import { describeOpenStatus } from '../../../lib/openingHours'
 import { formatPrice } from '../../../lib/priceLevel'
 import { formatSummaryLine } from '../../../lib/tiebreak'
 import CuisineRow from './CuisineRow'
+import QuietPeople from './QuietPeople'
 
 // Loads the map only once its card is on screen: every map is a billed Google load, and with four
 // cuisines tied most of them start off screen.
@@ -98,7 +99,7 @@ function CuisineCard({ item, preview, travelMode, myVote, voting, onVote, onExpa
 
 // Shown after a draw: the tied cuisines side by side with real places, and one vote each. Only a
 // count of who has voted is shown, never who or what for, so nobody is swayed. Logic: core/hooks/useGroupResult.
-function HeadToHead({ items, voted, total, myVote, tiedCount, travelMode, error, voting, handleVote, handleRetryPreviews, isHost, onSkip }) {
+function HeadToHead({ items, voted, total, myVote, tiedCount, travelMode, error, voting, quiet, handleVote, handleRetryPreviews, isHost, onSkip }) {
   const [expanded, setExpanded] = useState(null) // cuisine name whose big map is open
   const [activeId, setActiveId] = useState(null)
   const open = items.find((entry) => entry.item.name === expanded)
@@ -112,6 +113,7 @@ function HeadToHead({ items, voted, total, myVote, tiedCount, travelMode, error,
       <p className="round-label">After round 1</p>
       <h1>It's a draw.</h1>
       <p className="subline" role="status">{countLine}</p>
+      <QuietPeople {...quiet} />
       {tiedCount > items.length && (
         <p className="h2h-note">
           {tiedCount} cuisines tied. Showing {items.length}, picked at random.

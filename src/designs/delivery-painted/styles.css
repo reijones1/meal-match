@@ -1892,6 +1892,8 @@ body:has(.place-vote) .map-hero .map-expand-hint {
   height: auto;
   border-radius: var(--radius-button);
   background: var(--surface);
+  /* The screens are white on a white page. A shadow, not a border, so the highlights stay lined up. */
+  box-shadow: 0 0 0 1px var(--rule);
 }
 
 .help-shot-mark {

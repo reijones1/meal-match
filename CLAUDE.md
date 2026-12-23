@@ -38,7 +38,7 @@ supabase/        migrations/, rollback/, TEST_CHECKLIST.md
 - **Visual-only work** (new look, fonts, colours, layout) touches `src/designs/<id>/` only. Don't change `src/core/` or `src/lib/`, and don't change Supabase. If a design needs data it doesn't get, say so instead of reaching into logic.
 - Design tokens are CSS custom properties in each design's `tokens.css`. Use tokens, not hard-coded colours.
 - `src/designs/README.md` explains how to add a design.
-- Default design is `delivery-painted`, shown as Dishagree v3 (`DEFAULT_DESIGN_ID`). The e2e tests and `capture-help` still use `meal-match` (v1.1) wording and pass it explicitly.
+- Default design is `delivery-painted`, shown as Dishagree v3 (`DEFAULT_DESIGN_ID`). The e2e tests still use `meal-match` (v1.1) wording and pass it explicitly. `capture-help` takes the How it works pictures from `delivery-painted`, with a pretend Google (`scripts/pretend-google.mjs`), so it costs nothing.
 
 ## Group flow (what the tests protect)
 

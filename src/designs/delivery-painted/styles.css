@@ -344,8 +344,7 @@
 
 /* ---------- Home ---------- */
 
-/* The picture is always its full size and the buttons sit just below it, with room for the picture's
-   blurred floor shadow so it never touches them. On a screen too short for all of it, the whole page
+/* The picture is always its full size and the buttons sit just below it. On a screen too short for all of it, the whole page
    scrolls together (the buttons are part of the page, not pinned over it). */
 body:has(.home-screen) {
   padding-bottom: 0;
@@ -364,11 +363,16 @@ body:has(.home-screen) {
 .home-hero {
   display: flex;
   justify-content: center;
-  padding: var(--space-3) 0 40px;
-  /* Home is a light screen: dark letter while the image loads, and the light-background
-     floor shadow. */
-  --c-text: var(--text);
-  --c-shadow: rgba(43, 26, 18, 0.3);
+  padding: var(--space-3) 0;
+}
+
+/* The picture has a white background of its own, so it sits straight on the page. */
+.home-hero img {
+  width: min(380px, 100%);
+  height: auto;
+  aspect-ratio: 1;
+  /* Lifts the picture's off-white edges to pure white, so no faint square shows around it. */
+  filter: brightness(1.025);
 }
 
 /* ---------- Lobby ---------- */

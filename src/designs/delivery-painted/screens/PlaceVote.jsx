@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { describeRestaurant } from '../../../lib/restaurantFacts'
 import DirectionsButton from './DirectionsButton'
+import PlaceDescription from './PlaceDescription'
 import { ShareIcon } from './icons'
 
 function Photo({ url, className }) {
@@ -25,7 +26,7 @@ function Facts({ place, travelMode }) {
 
 // One card per place, and one vote each. The line under the headline (see ResultScreen) says how many have
 // voted. Who has, and what for, isn't shown anywhere, so nobody is swayed.
-function Choices({ vote, travelMode, sending, handleVote }) {
+function Choices({ vote, travelMode, sending, handleVote, descriptions }) {
   return (
     <ol className="restaurant-list">
       {vote.places.map((place, index) => {
@@ -38,6 +39,7 @@ function Choices({ vote, travelMode, sending, handleVote }) {
               <h2 className="restaurant-name">{place.name}</h2>
               <Facts place={place} travelMode={travelMode} />
             </div>
+            <PlaceDescription description={descriptions[place.id]} />
             <button
               type="button"
               className="btn btn-vote"
@@ -82,13 +84,13 @@ function Answer({ place, travelMode, origin, sent, chatText, handleSend }) {
 }
 
 // The group's vote on one restaurant, then the answer, where the list would be. Logic: core/hooks/usePlaceVote.
-function PlaceVote({ vote, listLength, travelMode, origin, sending, error, sent, chatText, handleVote, handleDecide, handleBrowse, handleSend }) {
+function PlaceVote({ vote, listLength, travelMode, origin, sending, error, sent, chatText, descriptions, handleVote, handleDecide, handleBrowse, handleSend }) {
   return (
     <div className="place-vote">
       {vote.chosen ? (
         <Answer place={vote.chosen} travelMode={travelMode} origin={origin} sent={sent} chatText={chatText} handleSend={handleSend} />
       ) : (
-        <Choices vote={vote} travelMode={travelMode} sending={sending} handleVote={handleVote} />
+        <Choices vote={vote} travelMode={travelMode} sending={sending} handleVote={handleVote} descriptions={descriptions} />
       )}
       {error && !vote.chosen && <p className="form-error">{error}</p>}
       <div className="text-actions">

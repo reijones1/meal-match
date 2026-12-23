@@ -81,6 +81,9 @@ it by listing a `PlaceVote` screen and showing that instead of the list while `v
 `GroupRestaurantResults` and `ResultScreen` in designs 2 and 5, which share one `PlaceVote`). In the other
 designs, and with a database that doesn't have that migration, a round ends on the list.
 
+The vote also hands `PlaceVote` what Gemini says each place is like (`usePlaceDescriptions`), fetched as
+soon as the vote is on screen. Google's terms: show the text word for word, its Google Maps links straight after it, and never save it.
+
 ### Lab-only logic (design 4)
 
 These exist only on this branch, in `core/hooks/lab/` and `lib/travelPreference.js`, and only

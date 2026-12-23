@@ -152,6 +152,45 @@ describe('the vote on a restaurant', { concurrency: 4 }, () => {
       }),
     ))
 
+  test('what each place is like: there without a tap, asked once each, and the vote carries on without one', (t) =>
+    ifItHasTheVote(t, () =>
+      withGroup(['Sam'], async ({ host, guests: [sam] }) => {
+        await host.evaluate(() => {
+          window.questions = []
+          window.describePlace = async (placeId) => {
+            window.questions.push(placeId)
+            await new Promise((resolve) => (window.answerNow = [...(window.answerNow ?? []), resolve]))
+            if (placeId === 'made-up-2') return Response.json({ error: 'pretend' }, { status: 502 })
+            return Response.json({ text: `About ${placeId}\nOrder the green curry\nLively`, sources: [{ name: `Map of ${placeId}`, url: `https://maps.google.com/?q=${placeId}` }] })
+          }
+        })
+        await pickCuisine(host)
+        await headline(host, `${CUISINE} it is.`).waitFor(SOON)
+        await saveList(host, LIST)
+        await host.getByText('Reading the reviews…').nth(2).waitFor(SOON)
+        const buttonTop = async () => (await voteButton(host, THIRD).boundingBox()).y
+        const before = await buttonTop()
+        await host.evaluate(() => window.answerNow.forEach((answer) => answer()))
+
+        const texts = host.locator('.place-description-text')
+        await texts.nth(1).waitFor()
+        assert.equal(await buttonTop(), before, 'the vote buttons moved when the descriptions arrived')
+        assert.deepEqual(await texts.allTextContents(), ['made-up-1', 'made-up-3'].map((id) => `About ${id}\nOrder the green curry\nLively`))
+        await host.getByText('From Google Maps').first().click()
+        assert.equal(await host.getByRole('link', { name: 'Map of made-up-1' }).getAttribute('href'), 'https://maps.google.com/?q=made-up-1')
+        await host.getByText('No description for this one.').waitFor()
+
+        await seeAll(host, LIST.length).click()
+        await host.getByRole('button', { name: 'Back to the vote' }).click()
+        await texts.nth(1).waitFor()
+        assert.deepEqual(await host.evaluate(() => window.questions.sort()), ['made-up-1', 'made-up-2', 'made-up-3'])
+
+        // Sam's phone has had its limit for the day: no descriptions, and the vote is as it was.
+        await voteButton(sam, FIRST).waitFor(SOON)
+        assert.equal(await sam.locator('.place-description').count(), 0)
+        await vote(host, SECOND)
+      })))
+
   test('a tie goes to the place higher on the list, and anyone can send it to the chat', (t) =>
     withVote(t, ['Sam'], async ({ host, guests: [sam], everyone }) => {
       await vote(host, THIRD)

@@ -8,7 +8,7 @@ Owner: Rei (not a professional developer). Explain what you changed and why in p
 
 ## Stack
 
-React 19 + Vite 8, plain JS (no TypeScript), Supabase (Postgres, Realtime, anonymous auth), Google Maps / Places (New) / Distance Matrix, Vercel. **There is no server code**: every API call comes from the browser, so anything in `VITE_*` is public.
+React 19 + Vite 8, plain JS (no TypeScript), Supabase (Postgres, Realtime, anonymous auth), Google Maps / Places (New) / Distance Matrix, Vercel. **The only server code is one Supabase Edge Function**, `supabase/functions/describe-place`, which keeps the Gemini key private. Every other API call comes from the browser, so anything in `VITE_*` is public.
 
 Commands: `npm run dev` (port 5173), `npm run build`, `npm run lint` (oxlint), `npm run test:unit`, `npm run test:e2e`, `npm run capture-help`.
 
@@ -32,7 +32,7 @@ src/lab/         design switcher (dev only: Shift+D, ?design=<id>).
 src/lib/         Supabase and Google API wrappers (groups, swipes, places ...) and the pure rules
                  for voting, tiebreaks and decks (voteRules, tiebreak, deck, moodDeck)
 src/data/        cuisines.js (37 cuisines) and moods.js (6 moods)
-supabase/        migrations/, rollback/, TEST_CHECKLIST.md
+supabase/        migrations/, rollback/, functions/ (pasted into Supabase by hand), TEST_CHECKLIST.md
 ```
 
 - **Visual-only work** (new look, fonts, colours, layout) touches `src/designs/<id>/` only. Don't change `src/core/` or `src/lib/`, and don't change Supabase. If a design needs data it doesn't get, say so instead of reaching into logic.
@@ -48,7 +48,7 @@ Home → Start a group / Join → **Lobby** (room code, host starts) → **Swipe
 - Nobody liked anything: "Nothing got a yes."
 - Tie: **"It's a draw."** → everyone votes between the tied cuisines (up to 4, shown with nearby restaurants), or the host taps **Skip and decide now**.
 - Still tied after the vote, or skipped: **"It's a tie."** → host picks one, or **Just pick for us** (random among the tied).
-- Then restaurants near the group's midpoint (host runs the search). The best three go to a vote: only a count is shown, never who voted for what, and every phone ends on the same place ("Basil & Lime it is."). A tie goes to the one higher on the list, and the host can **Decide now**. **See all 10 places** is the whole list.
+- Then restaurants near the group's midpoint (host runs the search). The best three go to a vote: only a count is shown, never who voted for what, and every phone ends on the same place ("Basil & Lime it is."). A tie goes to the one higher on the list, and the host can **Decide now**. **See all 10 places** is the whole list. Under each of the three are three lines from Gemini: every phone asks for its own, and they're never shared or saved (Google's terms).
 - Only the host can change the search area, which starts that vote again; in v3 the distance choice is inside **Adjust search area**.
 
 Rules the code relies on: joining after swiping starts is refused; the host's actions broadcast to everyone through Supabase Realtime (`group_tallies`, `groups`); the restaurant vote is run by the database (`place_vote` migration), not the host's phone; each browser context is a separate anonymous identity (two tabs in one browser are one person).
@@ -70,7 +70,7 @@ E2E_DEV_DB=yes npm run test:e2e      # terminal 2
 
 ## Costs and privacy
 
-Google Places and Distance Matrix are billed per call and are called from the browser, so avoid loops or extra calls. `AUDIT.md` (local, gitignored) records the findings on exposed data, retention and cost; check it before changing what gets stored or sent. Don't add analytics, tracking, ads or affiliate parameters without asking.
+Google Places and Distance Matrix are billed per call and are called from the browser, so avoid loops or extra calls. Gemini is billed too; the database allows 30 questions a day each and 150 in all. `AUDIT.md` (local, gitignored) records the findings on exposed data, retention and cost; check it before changing what gets stored or sent. Don't add analytics, tracking, ads or affiliate parameters without asking.
 
 ## Style
 

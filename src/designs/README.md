@@ -67,7 +67,7 @@ code, but have no button.
 ### Carry on without someone (shared, not lab-only)
 
 `useQuietPeople` (`core/hooks/`) notices when someone the group is waiting for hasn't been heard from for
-30 seconds. The group swipe screen gets the answer as `quiet`, and so does the head-to-head. A design shows
+20 seconds. The group swipe screen gets the answer as `quiet`, and so does the head-to-head. A design shows
 it by passing `quiet` to its own `QuietPeople`, which names the person and has the "Carry on without"
 button. Designs 2 and 5 do both; the others have no button. In every design, someone else becomes host
 automatically if the group is waiting for a host whose phone has gone quiet.

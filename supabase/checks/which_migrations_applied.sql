@@ -54,6 +54,8 @@ select * from (values
      and to_regprocedure('public.carry_on_without(uuid)') is not null
      and to_regprocedure('public.take_over_hosting(uuid)') is not null
      and coalesce(pg_get_functiondef(to_regprocedure('public.member_check_in(uuid)')) like '%member_last_seen%', false)),
+  ('quiet_after_20_seconds (20261223000001)',
+     coalesce(pg_get_functiondef(to_regprocedure('private.is_quiet(uuid)')) like '%20 seconds%', false)),
   ('pg_cron switched on',
      exists (select 1 from pg_extension where extname = 'pg_cron'))
 ) as t(what, applied);

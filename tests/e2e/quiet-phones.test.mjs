@@ -2,8 +2,9 @@
 // others must still be able to finish, and someone whose phone is only locked must keep their place.
 // Run with:  E2E_DEV_DB=yes npm run test:e2e
 // These need supabase/migrations/20261222000002_carry_on_without.sql on the dev database. Without it
-// nobody ever counts as quiet, so they are skipped, and say so.
-// Someone counts as quiet after 30 seconds, so the tests spend that time waiting side by side.
+// nobody ever counts as quiet, so they are skipped, and say so. They also need
+// 20261223000001_quiet_after_20_seconds.sql, or the waits below can be too short.
+// Someone counts as quiet after 20 seconds, so the tests spend that time waiting side by side.
 import { after, before, describe, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createGroup, headline, joinGroup, launch, lobbyOf, lock, MOOD, newPerson, requireDevDatabase, startSwiping, swipeAll, swipeStepOne, unlock, vanish } from './helpers.mjs'
@@ -11,7 +12,7 @@ import { createGroup, headline, joinGroup, launch, lobbyOf, lock, MOOD, newPerso
 const A = 'Thai'
 const B = 'Japanese'
 const RESULT = { timeout: 60_000 }
-const QUIET = { timeout: 60_000 } // 30 seconds of silence, then up to 5 until the others next look
+const QUIET = { timeout: 60_000 } // 20 seconds of silence, then up to 5 until the others next look
 const TAKEN_OVER = { timeout: 90_000 } // the same, then 15 more in case the host is about to look at their phone
 
 let browser
@@ -185,7 +186,7 @@ describe('a phone that has gone quiet', { concurrency: 4 }, () => {
     for (const p of everyone) await headline(p, "It's a draw.").waitFor(RESULT)
     await vote(host, A)
     await lock(host)
-    await host.waitForTimeout(31_000)
+    await host.waitForTimeout(21_000)
     await vote(sam, B)
     await sam.getByText('Waiting for the host to pick one…').waitFor(RESULT)
   }
@@ -221,7 +222,7 @@ async function vote(page, cuisine) {
   await page.getByText(`You voted for ${cuisine}.`).waitFor()
 }
 
-// What the database says when this person's phone next checks in, within 10 seconds or so.
+// What the database says when this person's phone next checks in, within 6 seconds or so.
 async function isHost(page) {
   const answer = await page.waitForResponse((r) => r.url().endsWith('/rpc/member_check_in') && r.request().method() === 'POST')
   return (await answer.json())[0].is_host

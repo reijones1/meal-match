@@ -11,10 +11,10 @@ import { useCatchUp } from './useCatchUp'
 const HOST_NOTICE_MS = 5000
 // How often each person in a group says they're still there (see checkIn). Someone who closes their
 // tab is removed by the first of these more than 15 seconds later.
-const CHECK_IN_MS = 10000
-// One check-in that hangs must not cost the next one too: someone the database hasn't heard from for 30
+const CHECK_IN_MS = 6000
+// One check-in that hangs must not cost the next one too: someone the database hasn't heard from for 20
 // seconds counts as quiet, and the others may carry on without them (see useQuietPeople).
-const CHECK_IN_STUCK_MS = 8000
+const CHECK_IN_STUCK_MS = 5000
 // How long a refresh waits to get back into the group before showing the home page instead.
 const RETURN_TIMEOUT_MS = 15000
 

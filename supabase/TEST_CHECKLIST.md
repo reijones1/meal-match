@@ -174,7 +174,7 @@ also needs an https address, so do the phone checks on the live site.)
       the Start swiping button.
 - [ ] B leaves too. In **Table Editor**, the group is gone, along with its members and swipes.
 - [ ] Mid-round, close one window. The other window waits at most about 25 seconds, then finishes the
-      round. (Now and then the closing window can't say it's going. Then it takes about 35 seconds, and the
+      round. (Now and then the closing window can't say it's going. Then it takes about 25 seconds, and the
       other window gets a "Carry on without" button instead.)
 - [ ] A: During a round, open a second tab, join with the same code, then close that tab. The first
       tab carries on as if nothing happened.
@@ -199,12 +199,13 @@ lock a phone.)
       the cuisines" and Try again. A turns it off: step 2 starts, by itself or with Try again.
 - [ ] Leave the group with the button, then refresh: you stay on the home page.
 
-**A phone that goes quiet** (needs `20261222000002_carry_on_without.sql` applied on dev. Undo:
-`rollback/undo_carry_on_without.sql`. Do these on real phones, with A as the host. On a computer, a tab
+**A phone that goes quiet** (needs `20261222000002_carry_on_without.sql` and
+`20261223000001_quiet_after_20_seconds.sql` applied on dev. Undo: `rollback/undo_quiet_after_20_seconds.sql`,
+then `rollback/undo_carry_on_without.sql`. Do these on real phones, with A as the host. On a computer, a tab
 that isn't in front, or a window completely covered by another, counts as a locked phone.)
 - [ ] `DB_REVIEW_DEV=yes node scripts/db-attack.mjs`: section 9d has no line that says `FOUND`.
 - [ ] B turns their phone off (or on to flight mode, then closes the browser) in the middle of swiping. A
-      finishes. About 30 seconds after B went, A sees "B's phone has gone quiet." and "Carry on without B".
+      finishes. About 20 seconds after B went, A sees "B's phone has gone quiet." and "Carry on without B".
       Not before. A taps it, and the round goes on.
 - [ ] B locks their phone in the middle of swiping until A sees that button. A does nothing. B unlocks it:
       the button goes within a few seconds, and B carries on from the same card.

@@ -273,7 +273,7 @@ export function stepAwayBeacon(memberId) {
 // until one turns out to be missing.
 let canSpotQuiet = true
 
-// The people in this group whose phones the database hasn't heard from for 30 seconds, as
+// The people in this group whose phones the database hasn't heard from for 20 seconds, as
 // { id, name, isHost }. Never the person asking. A phone that is only locked is quiet too, so this is no
 // reason to drop anyone by itself. On a database without that migration, nobody ever counts as quiet.
 export async function fetchQuietMembers(groupId) {

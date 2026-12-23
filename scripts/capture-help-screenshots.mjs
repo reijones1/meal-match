@@ -1,53 +1,62 @@
-// Captures the screenshots used on the "How it works" page.
+// Captures the pictures used on the "How it works" page of the live design (delivery-painted).
 //
 //   1. Point .env.local at the DEV Supabase project and run `npm run dev`.
 //   2. In another terminal: npm run capture-help
-//      Options: npm run capture-help -- <url> <design id>  (defaults: http://localhost:5173 meal-match)
+//      Option: npm run capture-help -- <url>  (default: http://localhost:5173)
 //
-// The steps below use meal-match's wording (Start a group, Join code, Pass/Yes), so it works for
-// meal-match and its token-only variants. A design with different labels needs its own copy.
+// Run it again whenever a screen on that page changes. The steps below use delivery-painted's
+// wording, so a design with different labels needs its own copy.
 //
 // It plays one real group round with three made-up people (Alex hosts, Sam and Jordan join)
-// in separate browser profiles, at a fixed public location, then saves compressed WebP files
-// to src/assets/help/, plus shots.json with each image's size and highlight positions (worked
-// out from the real buttons, so they follow any layout change). Restaurant photos are hidden,
-// as they can show real people. It makes a few real Google Maps requests, so it costs a little.
+// in separate browser profiles, at fixed public places, then saves compressed WebP files to
+// src/designs/delivery-painted/help/, plus shots.json with each image's size and highlight
+// positions (worked out from the real buttons, so they follow any layout change). Google is
+// blocked and replaced by scripts/pretend-google.mjs, so the map and restaurants are made up
+// and it costs nothing.
 
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { chromium } from 'playwright'
+import { pretendGoogle } from './pretend-google.mjs'
 
 const BASE_URL = process.argv[2] ?? 'http://localhost:5173'
-const DESIGN = process.argv[3] ?? 'meal-match'
+const DESIGN = 'delivery-painted'
 const OUT_DIR = new URL(`../src/designs/${DESIGN}/help/`, import.meta.url)
-// A generic public spot (Trafalgar Square, London), never anyone's real location.
-const LOCATION = { latitude: 51.508, longitude: -0.128 }
-// Step 1 (six moods): everyone likes this mood, so step 2 is its nine cuisines, which include the winner.
+// Public spots in central London, never anyone's real location.
+const GREEN_PARK = { latitude: 51.5067, longitude: -0.1428 }
+const CLERKENWELL_GREEN = { latitude: 51.5228, longitude: -0.1055 }
+const WATERLOO = { latitude: 51.5032, longitude: -0.1123 }
+// Step 1 (six moods): everyone likes this mood, so step 2 is its cuisines, which include the winner.
 const MOOD = 'Noodles & rice'
 const WINNER = 'Thai'
 const VIEWPORT = { width: 390, height: 844 }
 const OUTPUT_WIDTH = 720
 const WEBP_QUALITY = 0.8
 
-const browser = await chromium.launch()
+// Real Google is unreachable from these browsers, so nothing here can be billed.
+const browser = await chromium.launch({
+  args: ['--host-resolver-rules=MAP maps.googleapis.com ~NOTFOUND, MAP places.googleapis.com ~NOTFOUND'],
+})
 const MANIFEST_URL = new URL('shots.json', OUT_DIR)
-// Updated after every image, so a run that stops partway (e.g. a Google quota error) still
+// Updated after every image, so a run that stops partway still
 // leaves each image matching its size and highlight positions.
 const manifest = JSON.parse(await readFile(MANIFEST_URL, 'utf8').catch(() => '{}'))
 
-async function newPerson() {
+async function newPerson(location) {
   const context = await browser.newContext({
     viewport: VIEWPORT,
     deviceScaleFactor: 2,
     isMobile: true,
     hasTouch: true,
-    geolocation: LOCATION,
+    geolocation: location,
     permissions: ['geolocation'],
     colorScheme: 'light',
   })
+  await context.addInitScript(pretendGoogle)
   const page = await context.newPage()
-  // Surfaces app errors (e.g. a Google quota error) if a step times out.
+  // Surfaces app errors if a step times out.
   page.on('console', (message) => {
-    if (message.type() === 'error') console.error('  page error:', message.text())
+    const blocked = message.text().includes('ERR_NAME_NOT_RESOLVED') // Google, on purpose
+    if (message.type() === 'error' && !blocked) console.error('  page error:', message.text())
   })
   await page.goto(`${BASE_URL}/?design=${DESIGN}`)
   // The design lab's switcher isn't part of the app.
@@ -96,7 +105,6 @@ async function boxOf(item) {
 // Captures the top `height` CSS pixels of the screen (grown to fit every highlight, so a tiny
 // height means "just down to the highlight"), and records each highlight in percent of the image.
 async function shot(page, name, { height = VIEWPORT.height, highlight = [] } = {}) {
-  await page.addStyleTag({ content: '.restaurant-photo img { visibility: hidden; }' })
   const boxes = []
   for (const item of highlight) boxes.push(await boxOf(item))
   const lowest = Math.max(0, ...boxes.map((b) => b.y + b.height + MARK_PAD + 6))
@@ -119,98 +127,73 @@ async function joinAs(page, name, code) {
   await page.getByLabel('Join code').fill(code)
 }
 
-async function swipeAll(page, yes) {
-  for (;;) {
-    const card = page.locator('.card-stack > .card:not(.card-peek)')
-    if (!(await card.count())) return
-    const name = await card.locator('h2').textContent()
-    await page.getByRole('button', { name: name === yes ? 'Yes' : 'Pass', exact: true }).click()
-    await page.waitForFunction(
-      (previous) => document.querySelector('.card-stack > .card:not(.card-peek) h2')?.textContent !== previous,
-      name,
-    )
+// The card on top. Its name also tells us when the next one has arrived.
+const cardName = (page) => page.locator('.float-card h2')
+
+// Swipes the whole deck, saying yes to one card. `onCard` runs when that card is showing.
+async function swipeAll(page, yes, onCard) {
+  while (await cardName(page).count()) {
+    const name = await cardName(page).textContent()
+    if (name === yes) await onCard?.()
+    await page.getByRole('button', { name: name === yes ? 'Yes please' : 'Pass', exact: true }).click()
+    await page.waitForFunction((previous) => document.querySelector('.float-card h2')?.textContent !== previous, name)
   }
 }
 
+// Pictures loaded, and the colours and pins finished moving.
+async function settle(page) {
+  await page.waitForFunction(() => [...document.images].every((img) => img.complete || img.loading === 'lazy'))
+  await page.waitForTimeout(1500)
+}
+
+const passAndYes = (page) => [
+  page.getByRole('button', { name: 'Pass', exact: true }),
+  page.getByRole('button', { name: 'Yes please', exact: true }),
+]
+
 await mkdir(OUT_DIR, { recursive: true })
 
-// Solo
-const solo = await newPerson()
-await solo.getByRole('button', { name: 'Play solo' }).click()
-await shot(solo, 'solo', {
-  highlight: [solo.getByRole('button', { name: 'Session settings' }), solo.getByRole('button', { name: 'Start swiping' })],
-})
-await solo.close()
-
-// Home, create, lobby
-const alex = await newPerson()
-await shot(alex, 'home', {
-  highlight: [
-    alex.getByRole('button', { name: 'Start a group' }),
-    alex.getByRole('button', { name: 'Have a code? Join a group' }),
-  ],
-})
+// Create, join, lobby
+const alex = await newPerson(GREEN_PARK)
 await alex.getByRole('button', { name: 'Start a group' }).click()
 await alex.getByLabel('Your name').fill('Alex')
 await alex.getByLabel('Your name').press('Enter')
 const code = (await alex.locator('.room-code-display').textContent()).trim()
 
-const sam = await newPerson()
+const sam = await newPerson(CLERKENWELL_GREEN)
 await joinAs(sam, 'Sam', code)
-await sam.evaluate(() => document.activeElement.blur()) // no focus ring competing with the highlight
-await shot(sam, 'join', { height: 490, highlight: [sam.getByLabel('Join code')] })
 await sam.getByLabel('Join code').press('Enter')
 await sam.locator('.member-list').waitFor()
 
-const jordan = await newPerson()
+const jordan = await newPerson(WATERLOO)
 await joinAs(jordan, 'Jordan', code)
 await jordan.getByLabel('Join code').press('Enter')
 await jordan.locator('.member-list').waitFor()
 
-await alex.getByRole('button', { name: 'Refresh' }).click()
 await alex.locator('.member-list li').nth(2).waitFor()
+await alex.locator('.member-pin').nth(2).waitFor()
+await settle(alex)
 await shot(alex, 'lobby', {
   highlight: [
-    alex.locator('.room-code-display'),
-    alex.getByRole('button', { name: 'Session settings' }),
+    alex.getByRole('button', { name: 'Invite friends' }),
     alex.getByRole('button', { name: 'Start swiping' }),
   ],
 })
 
-await alex.getByRole('button', { name: 'Session settings' }).click()
-await alex.getByRole('dialog').waitFor()
-await shot(alex, 'settings', {
-  highlight: [
-    contents(alex.getByRole('group', { name: 'Cards' })),
-    contents(alex.getByRole('group', { name: 'Deck size' })),
-  ],
-})
-await alex.keyboard.press('Escape')
-
 // Swiping
 await alex.getByRole('button', { name: 'Start swiping' }).click()
 const people = [alex, sam, jordan]
-await Promise.all(people.map((p) => p.locator('.card-stack .card').first().waitFor()))
-await shot(alex, 'swipe', {
-  highlight: [alex.getByRole('button', { name: 'Pass', exact: true }), alex.getByRole('button', { name: 'Yes', exact: true })],
-})
-await Promise.all(people.map((p) => swipeAll(p, MOOD)))
-await Promise.all(people.map((p) => p.getByText('Step 2 of 2').waitFor({ timeout: 60_000 })))
-await Promise.all(people.map((p) => p.locator('.card-stack .card').first().waitFor()))
+await Promise.all(people.map((p) => cardName(p).waitFor()))
+const photographMoods = () => settle(alex).then(() => shot(alex, 'moods', { highlight: passAndYes(alex) }))
+await Promise.all(people.map((p) => swipeAll(p, MOOD, p === alex ? photographMoods : undefined)))
+await Promise.all(people.map((p) => p.getByText('Most yeses wins.').waitFor({ timeout: 60_000 })))
 await Promise.all(people.map((p) => swipeAll(p, WINNER)))
 
 // Results and restaurants (the host's screen runs the search)
 await alex.locator('.restaurant-list li').first().waitFor({ timeout: 60_000 })
-await alex.waitForTimeout(2500) // let the map tiles and pins finish drawing
 await alex.evaluate(() => window.scrollTo(0, 0))
-await shot(alex, 'results', { height: 1, highlight: [alex.locator('.result-headline')] })
-await alex.evaluate(() => document.querySelector('.results-tabbar').scrollIntoView({ block: 'start' }))
-await shot(alex, 'restaurants', {
-  highlight: [
-    contents(alex.getByRole('group', { name: 'Travel mode' })),
-    alex.locator('.restaurant-list li').first().locator('.restaurant-meta'),
-  ],
-})
+await settle(alex)
+await shot(alex, 'results', { highlight: [contents(alex.locator('.result-headline'))] })
 
 // Leaving tidies the dev database: the group is deleted once everyone's gone.
 for (const p of [jordan, sam, alex]) await p.close()

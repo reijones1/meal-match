@@ -1,17 +1,12 @@
 import { useEffect, useRef } from 'react'
-import home from '../../meal-match/help/home.webp'
-import join from '../../meal-match/help/join.webp'
-import lobby from '../../meal-match/help/lobby.webp'
-import settings from '../../meal-match/help/settings.webp'
-import swipe from '../../meal-match/help/swipe.webp'
-import results from '../../meal-match/help/results.webp'
-import restaurants from '../../meal-match/help/restaurants.webp'
-import solo from '../../meal-match/help/solo.webp'
-import shots from '../../meal-match/help/shots.json'
+import lobby from '../help/lobby.webp'
+import moods from '../help/moods.webp'
+import results from '../help/results.webp'
+import shots from '../help/shots.json'
 
 // The images, their sizes and highlight positions all come from
 // scripts/capture-help-screenshots.mjs, so re-running it updates everything here.
-const IMAGES = { home, join, lobby, settings, swipe, results, restaurants, solo }
+const IMAGES = { lobby, moods, results }
 
 // Highlights are CSS outlines placed over the image (in percent of its size) rather than baked
 // into it, so they stay sharp at any size.
@@ -32,35 +27,22 @@ function Screenshot({ name, alt }) {
   )
 }
 
+// One picture per step: more made the page long without explaining more.
 const STEPS = [
   {
-    title: 'Create or join a group',
-    text: "One person taps Start a group, then Invite friends to send everyone a link. They open it, type their name and they're in. Or read out the six-character join code: friends tap “Have a code? Join a group” and type it in.",
-    shots: [
-      { name: 'home', alt: 'Start page with Start a group and Have a code? Join a group' },
-      { name: 'join', alt: 'Join screen with a name and join code filled in' },
-    ],
-  },
-  {
-    title: 'Wait in the lobby',
-    text: "The lobby shows the join code and who's joined. The host can open settings with the gear icon, then taps Start swiping when everyone's in.",
-    shots: [
-      { name: 'lobby', alt: 'Lobby showing the join code and three members, with the host marked' },
-      { name: 'settings', alt: 'Settings with card type, deck size and appearance' },
-    ],
+    title: 'Get everyone in',
+    text: 'Start a group and tap Invite friends to send the link, or read out the code. When everyone’s in, the host taps Start swiping.',
+    shot: { name: 'lobby', alt: 'Lobby with the Invite friends button, a map and list of three people, and Start swiping' },
   },
   {
     title: 'Swipe',
-    text: 'Swipe right or tap the tick for food you fancy. Swipe left or tap the cross to pass. Everyone sees the same cards.',
-    shots: [{ name: 'swipe', alt: 'A cuisine card with the pass and yes buttons below it' }],
+    text: 'Right for yes, left to pass. Moods come first, then cuisines to match.',
+    shot: { name: 'moods', alt: 'The Noodles & rice mood card with the Pass and Yes please buttons below it' },
   },
   {
-    title: 'See the winner and places to eat',
-    text: "When everyone's finished, the majority wins. If it's a draw, the host can play one rematch round or pick. Then you'll see restaurants near the group on a map, with travel times for everyone.",
-    shots: [
-      { name: 'results', alt: 'Results screen showing the winning cuisine' },
-      { name: 'restaurants', alt: 'Map and list of nearby restaurants for the winning cuisine' },
-    ],
+    title: 'See where to eat',
+    text: 'The most yeses wins, and a draw goes to a quick vote. Then you’ll see restaurants near everyone. (The ones shown here are made up.)',
+    shot: { name: 'results', alt: 'Results screen saying Thai it is, with a map and list of nearby restaurants' },
   },
 ]
 
@@ -99,9 +81,7 @@ function HowItWorksScreen({ onBack }) {
             <h3>{step.title}</h3>
             <p>{step.text}</p>
             <div className="help-shots">
-              {step.shots.map((shot) => (
-                <Screenshot key={shot.alt} {...shot} />
-              ))}
+              <Screenshot {...step.shot} />
             </div>
           </li>
         ))}
@@ -109,9 +89,6 @@ function HowItWorksScreen({ onBack }) {
 
       <h2>Playing solo</h2>
       <p>Tap Play solo to swipe on your own. At the end you'll see your favourite and restaurants near you.</p>
-      <div className="help-shots">
-        <Screenshot name="solo" alt="Solo start screen with the settings button and Start swiping" />
-      </div>
 
       <h2>Things to know</h2>
       <ul className="help-notes">

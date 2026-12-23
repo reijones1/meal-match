@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { milesBetween } from '../../lib/distance'
+import { friendlyMessage } from '../../lib/friendlyMessage'
 import { getCurrentPosition } from '../../lib/geolocation'
 import { getTravelPreference } from '../../lib/travelPreference'
 import { geocodeLocationText } from '../../lib/geocode'
@@ -95,7 +96,7 @@ export function useSoloRestaurants({ cuisine }) {
       setCoords({ lat: result.lat, lng: result.lng })
       setLocationStatus('ready')
     } catch (err) {
-      setManualLocationError(err.message || 'Could not look up that location. Please try again.')
+      setManualLocationError(friendlyMessage(err, 'Could not look up that location. Please try again.'))
     } finally {
       setManualLocationChecking(false)
     }
@@ -119,7 +120,7 @@ export function useSoloRestaurants({ cuisine }) {
       )
       setPanelOpen(false)
     } catch (err) {
-      setApplyError(err.message || 'Could not update the search area. Please try again.')
+      setApplyError(friendlyMessage(err, 'Could not update the search area. Please try again.'))
     } finally {
       setApplying(false)
     }
@@ -155,7 +156,7 @@ export function useSoloRestaurants({ cuisine }) {
         setSearchStatus('success')
       } catch (err) {
         if (cancelled) return
-        setSearchError(err.message || 'Something went wrong while searching for restaurants.')
+        setSearchError(friendlyMessage(err, 'Something went wrong while searching for restaurants.'))
         setSearchStatus('error')
       }
     }
@@ -191,7 +192,7 @@ export function useSoloRestaurants({ cuisine }) {
       .catch((err) => {
         if (cancelled) return
         // Non-fatal: the list already has straight-line distances to fall back on.
-        setTravelTimeError(err.message || 'Could not calculate travel times.')
+        setTravelTimeError(friendlyMessage(err, 'Could not calculate travel times.'))
       })
 
     return () => {

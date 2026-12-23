@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { buildDeck, DEFAULT_SETTINGS } from '../../lib/deck'
+import { friendlyMessage } from '../../lib/friendlyMessage'
 import { getCurrentPosition } from '../../lib/geolocation'
 import { createNearbyChecker } from '../../lib/nearbyCuisines'
 
@@ -55,7 +56,7 @@ export function useSoloSession() {
       setAnswers({})
       setPhase('swiping')
     } catch (err) {
-      setDeckError(err.message || 'Could not build the deck. Please try again.')
+      setDeckError(friendlyMessage(err, 'Could not build the deck. Please try again.'))
     } finally {
       setBuilding(false)
     }

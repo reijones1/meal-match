@@ -5,6 +5,7 @@ import { withGroupBestScore, sortByBest } from './ranking'
 import { pickTopRestaurants, summariseCandidates } from './tiebreak'
 import { centroidOf, formatGroupTravelLabel, milesBetween, roundPoint } from './distance'
 import { DELIVERY_ENABLED } from './features'
+import { ErrorForPeople } from './friendlyMessage'
 
 const MAX_RESULTS_PER_BATCH = 10
 
@@ -169,7 +170,7 @@ export async function computeGroupRestaurantResults(
   const searchCenter = resolveSearchCenter(groupRow, membersWithLocation)
 
   if (!searchCenter) {
-    throw new Error("No one's location is available yet. Use \"Adjust search area\" to enter one manually.")
+    throw new ErrorForPeople("No one's location is available yet. Use \"Adjust search area\" to enter one manually.")
   }
 
   const origins = membersWithLocation.length > 0 ? membersWithLocation : [searchCenter]
@@ -197,7 +198,7 @@ export async function expandGroupRestaurantResults(
   const searchCenter = existingResultRow?.search_center ?? resolveSearchCenter(groupRow, membersWithLocation)
 
   if (!searchCenter) {
-    throw new Error("No one's location is available yet. Use \"Adjust search area\" to enter one manually.")
+    throw new ErrorForPeople("No one's location is available yet. Use \"Adjust search area\" to enter one manually.")
   }
 
   const origins = membersWithLocation.length > 0 ? membersWithLocation : [searchCenter]
@@ -237,7 +238,7 @@ export async function previewGroupRestaurantResults(
   const searchCenter = resolveSearchCenter(groupRow, membersWithLocation) ?? fallbackCenter
 
   if (!searchCenter) {
-    throw new Error("No one's location is available yet. Use \"Adjust search area\" to enter one manually.")
+    throw new ErrorForPeople("No one's location is available yet. Use \"Adjust search area\" to enter one manually.")
   }
 
   const origins = membersWithLocation.length > 0 ? membersWithLocation : [searchCenter]

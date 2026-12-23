@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { unlessSame } from '../../lib/catchUp'
 import { CARD_TYPES, resolveDeckItems } from '../../lib/deck'
+import { friendlyMessage } from '../../lib/friendlyMessage'
 import { DEFAULT_RADIUS_MILES, fetchGroup, fetchGroupMembers, fetchGroupMembersWithLocations, leaveGroup } from '../../lib/groups'
 import { keepTrying } from '../../lib/keepTrying'
 import { fetchGroupSwipes } from '../../lib/swipes'
@@ -253,7 +254,7 @@ export function useGroupResult({ group, memberId, isHost, onLeave, onPlayAgain, 
       setTally(row)
       await recordSessionResult(group.id, cuisine.name)
     } catch (err) {
-      setDecideError(err.message || 'Could not save the result. Please try again.')
+      setDecideError(friendlyMessage(err, 'Could not save the result. Please try again.'))
     } finally {
       setDeciding(false)
     }
@@ -267,7 +268,7 @@ export function useGroupResult({ group, memberId, isHost, onLeave, onPlayAgain, 
       const row = await skipRematch(group.id)
       setTally(row)
     } catch (err) {
-      setSkipError(err.message || 'Could not skip. Please try again.')
+      setSkipError(friendlyMessage(err, 'Could not skip. Please try again.'))
     }
   }
 
@@ -371,8 +372,7 @@ export function useGroupResult({ group, memberId, isHost, onLeave, onPlayAgain, 
         )
         setPreviewError('')
       } catch (err) {
-        console.error('Could not set up the head-to-head:', err)
-        setPreviewError(err.message || 'Could not load the restaurants. Please try again.')
+        setPreviewError(friendlyMessage(err, 'Could not load the restaurants. Please try again.'))
       } finally {
         previewingRef.current = false
       }
@@ -422,7 +422,7 @@ export function useGroupResult({ group, memberId, isHost, onLeave, onPlayAgain, 
     } catch (err) {
       // Already saved: an earlier tap got through and only the answer was lost. Show that vote.
       if (err.code === ALREADY_SAVED) await loadHeadToHeadRef.current?.()
-      else setVoteError(err.message || 'Could not save your vote. Please try again.')
+      else setVoteError(friendlyMessage(err, 'Could not save your vote. Please try again.'))
     } finally {
       setVoting(false)
     }

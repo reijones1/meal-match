@@ -2,13 +2,13 @@
 
 A group food-decision app. Friends join a group, swipe on cuisines, and the group gets a winning cuisine plus nearby restaurants. Solo mode exists too. Live at meal-match-reijones1.vercel.app.
 
-Owner: Rei (not a professional developer). Explain changes in plain words and say what you ran and what you didn't.
+Owner: Rei (not a professional developer). Explain what you changed and why in plain words, and say what you ran and what you didn't.
 
 ## Stack
 
 React 19 + Vite 8, plain JS (no TypeScript), Supabase (Postgres, Realtime, anonymous auth), Google Maps / Places (New) / Distance Matrix, Vercel. **There is no server code**: every API call comes from the browser, so anything in `VITE_*` is public.
 
-Commands: `npm run dev` (port 5173), `npm run build`, `npm run lint` (oxlint), `npm run test:e2e`, `npm run capture-help`.
+Commands: `npm run dev` (port 5173), `npm run build`, `npm run lint` (oxlint), `npm run test:unit`, `npm run test:e2e`, `npm run capture-help`.
 
 ## Hard rules
 
@@ -23,12 +23,13 @@ Commands: `npm run dev` (port 5173), `npm run build`, `npm run lint` (oxlint), `
 ## Architecture
 
 ```
-src/core/        all behaviour (hooks, containers, Router, shared components). Logic lives here only.
+src/core/        app behaviour (hooks, containers, Router, shared components).
 src/designs/<id> visual designs: tokens.css, styles.css, screens/. Screens are presentational:
                  they get props and never call Supabase or Google.
-src/lab/         design switcher (dev only: Shift+D, ?design=<id>). The `design-lab` branch is never merged.
-src/lib/         Supabase and Google API wrappers (groups, swipes, groupTallies, places, distanceMatrix ...)
-src/data/        cuisines.js, the 15 cuisines
+src/lab/         design switcher (dev only: Shift+D, ?design=<id>).
+src/lib/         Supabase and Google API wrappers (groups, swipes, places ...) and the pure rules
+                 for voting, tiebreaks and decks (voteRules, tiebreak, deck, moodDeck)
+src/data/        cuisines.js (37 cuisines) and moods.js (6 moods)
 supabase/        migrations/, rollback/, TEST_CHECKLIST.md
 ```
 
@@ -39,13 +40,13 @@ supabase/        migrations/, rollback/, TEST_CHECKLIST.md
 
 ## Group flow (what the tests protect)
 
-Home → Start a group / Join → **Lobby** (room code, host starts) → **Swipe** (everyone swipes the same 15 cuisines, shuffled per person) → **Results**:
+Home → Start a group / Join → **Lobby** (room code, host starts) → **Swipe** in two steps (six moods, then a deck of cuisines from the moods the group liked, 10 by default; everyone gets the same cards, shuffled per person) → **Results**:
 
-- Strict most-liked cuisine wins: "X it is."
+- Strict most-liked cuisine wins: "X it is." If the host switches on Craving and Not tonight (off by default), a Craving counts as 1½ yeses and a Not tonight rules the cuisine out, unless that would leave nothing.
 - Nobody liked anything: "Nothing got a yes."
-- Tie: **"It's a draw."** → host can **Start a rematch round** (sudden death with only the tied cuisines) or **Skip and decide now**.
-- Still tied after the rematch, or skipped: **"It's a tie."** → host picks one, or **Just pick for us** (random among the tied).
-- Then restaurants near the group's midpoint (host runs the search). Only the host sees radius/travel/area controls.
+- Tie: **"It's a draw."** → everyone votes between the tied cuisines (up to 4, shown with nearby restaurants), or the host taps **Skip and decide now**.
+- Still tied after the vote, or skipped: **"It's a tie."** → host picks one, or **Just pick for us** (random among the tied).
+- Then restaurants near the group's midpoint (host runs the search). Only the host can change the search area; in v3 the distance choice is inside **Adjust search area**.
 
 Rules the code relies on: joining after swiping starts is refused; the host's actions broadcast to everyone through Supabase Realtime (`group_tallies`, `groups`); each browser context is a separate anonymous identity (two tabs in one browser are one person).
 
@@ -61,8 +62,7 @@ E2E_DEV_DB=yes npm run test:e2e      # terminal 2
 
 - `E2E_DEV_DB=yes` is a deliberate confirmation that you're on dev; the tests refuse to run without it.
 - Optional: `E2E_BASE_URL` (default `http://localhost:5173`), `E2E_DESIGN` (default `meal-match`). Selectors use the `meal-match` design's wording; another design with different labels needs its own run.
-- Covered: create and join (wrong code refused), join-after-start refused, single winner, nobody likes anything, draw, sudden-death rematch, tie → "Just pick for us" (same winner for host and guest), skip → manual tiebreak, three-person majority.
-- Not covered yet: solo mode, kick/leave/host handover, radius and travel-mode changes, anchoring to a member, the restaurant list itself (needs Google; costs money per session). `supabase/TEST_CHECKLIST.md` is the manual list for those.
+- Not covered yet: solo mode, kicking someone, changing the distance, anchoring to a member, the restaurant list itself (the tests block Google, which costs money per session). `supabase/TEST_CHECKLIST.md` is the manual list for those.
 - If a test fails, don't loosen the assertion to make it pass; work out whether the app or the test is wrong, and tell Rei which.
 
 ## Costs and privacy
@@ -71,4 +71,4 @@ Google Places and Distance Matrix are billed per call and are called from the br
 
 ## Style
 
-British English in user-facing text. Short, plain, friendly copy. Keep changes small and say what you changed and why.
+British English in user-facing text. Short, plain, friendly copy. Keep changes small.

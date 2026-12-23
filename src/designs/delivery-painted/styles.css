@@ -1595,6 +1595,49 @@ body:has(.place-vote) .map-hero .map-expand-hint {
   white-space: normal;
 }
 
+/* Under the place, in line with its vote button: about seven words fit on a line. */
+.place-description {
+  grid-column: 2 / -1;
+  min-width: 0;
+  min-height: 92px; /* three lines and the link, before they arrive */
+  overflow-wrap: anywhere;
+}
+
+.place-description p {
+  margin: 0;
+}
+
+/* Gemini's own line breaks are kept. */
+.place-description-text {
+  font-size: 15px;
+  white-space: pre-line;
+}
+
+.place-description .place-description-note {
+  margin-top: var(--space-1);
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.place-description-note a {
+  color: inherit;
+}
+
+.place-description-note summary {
+  width: fit-content;
+  cursor: pointer;
+}
+
+.place-description-note ul {
+  margin: 0;
+  padding: var(--space-1) 0 0;
+  list-style: none;
+}
+
+.google-maps {
+  white-space: nowrap;
+}
+
 /* Restaurant names can be long, so the button grows instead of cutting them off. */
 .btn-vote {
   grid-column: 2 / -1;

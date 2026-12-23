@@ -31,6 +31,17 @@ const launchSafari = () => webkit.launch({ proxy: { server: 'http://127.0.0.1:9'
 // `npx playwright install webkit` once.
 export const launch = process.env.E2E_BROWSER === 'safari' ? launchSafari : launchChrome
 
+// Gemini costs money too, so its server is never asked: every place in a vote goes without a description, unless a
+// test sets window.describePlace to a function of the place's id. Replaced in the page rather than intercepted, as above.
+function pretendNoDescriptions() {
+  const real = window.fetch
+  window.fetch = async (url, options) => {
+    if (!String(url?.url ?? url).includes('/functions/v1/describe-place')) return real(url, options)
+    const { placeId } = JSON.parse(options.body)
+    return window.describePlace ? window.describePlace(placeId) : Response.json({ unavailable: 'limit' })
+  }
+}
+
 // One browser context per person, because each context gets its own anonymous Supabase identity.
 // `shareLocation: false` simulates someone who refuses the location prompt. `openAt` is the address
 // they arrive at, such as an invite link; otherwise it's the start page.
@@ -42,6 +53,7 @@ export async function newPerson(browser, { shareLocation = true, openAt = `${BAS
     ...(shareLocation ? { geolocation: LOCATION, permissions: ['geolocation'] } : {}),
     colorScheme: 'light',
   })
+  await context.addInitScript(pretendNoDescriptions)
   const page = await context.newPage()
   page.on('console', (m) => m.type() === 'error' && console.error('  page error:', m.text()))
   await openAddress(page, openAt)

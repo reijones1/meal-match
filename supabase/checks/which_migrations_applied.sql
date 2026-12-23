@@ -64,6 +64,9 @@ select * from (values
      and to_regprocedure('public.decide_place_vote(uuid)') is not null),
   ('place_vote_just_look (20261223000003)',
      coalesce(pg_get_functiondef(to_regprocedure('public.open_place_vote(uuid)')) like '%Just looking%', false)),
+  ('place_descriptions (20261223000004)',
+     to_regclass('private.description_counts') is not null
+     and to_regprocedure('public.claim_place_description(uuid,text)') is not null),
   ('pg_cron switched on',
      exists (select 1 from pg_extension where extname = 'pg_cron'))
 ) as t(what, applied);

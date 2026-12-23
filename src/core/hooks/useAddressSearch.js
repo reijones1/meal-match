@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { createAutocompleteSessionToken, fetchAddressSuggestions, resolveSuggestion } from '../../lib/autocomplete'
+import { friendlyMessage } from '../../lib/friendlyMessage'
 
 // "Adjust search area" by address: debounced suggestions, then applying the picked place.
 export function useAddressSearch({ onApply }) {
@@ -46,7 +47,7 @@ export function useAddressSearch({ onApply }) {
       await onApply({ mode: 'manual', lat: resolved.lat, lng: resolved.lng, label: resolved.formattedAddress })
       tokenRef.current = await createAutocompleteSessionToken()
     } catch (err) {
-      setError(err.message || 'Could not use that address. Please try again.')
+      setError(friendlyMessage(err, 'Could not use that address. Please try again.'))
     }
   }
 

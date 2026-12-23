@@ -5,6 +5,7 @@ import { fetchGroupSessionResults, recordSessionResult } from '../../lib/session
 import { clearGroupTally, createGroupTally, fetchGroupTally } from '../../lib/groupTallies'
 import { clearGroupRestaurantResults } from '../../lib/groupRestaurantResults'
 import { unlessSame } from '../../lib/catchUp'
+import { friendlyMessage } from '../../lib/friendlyMessage'
 import { buildDeck, CARD_TYPES, GROUP_DEFAULT_SETTINGS, normalizeSettings } from '../../lib/deck'
 import { chooseVisibleMoods, moodCardsFor, rememberOffCuisines, rememberStep2Size } from '../../lib/moodDeck'
 import { peekNearbyChecker } from '../../lib/nearbyCuisines'
@@ -124,7 +125,7 @@ export function useLobby({ group, memberId, isHost, seenTallyId, onLeave, onStar
       setMembers(data)
       setMembersStatus('ready')
     } catch (err) {
-      setMembersError(err.message || 'Could not load group members.')
+      setMembersError(friendlyMessage(err, 'Could not load group members.'))
       setMembersStatus('error')
     }
   }
@@ -246,7 +247,7 @@ export function useLobby({ group, memberId, isHost, seenTallyId, onLeave, onStar
       // The group_members DELETE broadcast above removes them from `members` for
       // everyone, including the person who got kicked — no local update needed here.
     } catch (err) {
-      setKickError(err.message || 'Could not remove that member. Please try again.')
+      setKickError(friendlyMessage(err, 'Could not remove that member. Please try again.'))
     } finally {
       setKickingId(null)
     }
@@ -298,7 +299,7 @@ export function useLobby({ group, memberId, isHost, seenTallyId, onLeave, onStar
       // for the clicker too rather than waiting on our own round-trip.
       onStart(memberId)
     } catch (err) {
-      setStartError(err.message || 'Could not start the swipe session. Please try again.')
+      setStartError(friendlyMessage(err, 'Could not start the swipe session. Please try again.'))
       setStarting(false)
     }
   }
@@ -317,7 +318,7 @@ export function useLobby({ group, memberId, isHost, seenTallyId, onLeave, onStar
       // INSERT broadcast above; do it immediately here too rather than waiting on it.
       onQuickResult(memberId)
     } catch (err) {
-      setQuickPickError(err.message || 'Could not use that pick. Please try again.')
+      setQuickPickError(friendlyMessage(err, 'Could not use that pick. Please try again.'))
       setQuickPicking(false)
     }
   }

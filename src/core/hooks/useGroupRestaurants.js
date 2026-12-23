@@ -15,6 +15,7 @@ import {
   previewGroupRestaurantResults,
 } from '../../lib/groupRestaurantResults'
 import { unlessSame } from '../../lib/catchUp'
+import { friendlyMessage } from '../../lib/friendlyMessage'
 import { sortByBest, sortByCheapest, sortByClosest } from '../../lib/ranking'
 import { supabase } from '../../lib/supabase'
 import { DELIVERY_ENABLED } from '../../lib/features'
@@ -268,7 +269,7 @@ export function useGroupRestaurants({ group, isHost, cuisine, sessionWinnerName,
     })
       .then(setResultRow)
       .catch((err) => {
-        setComputeError(err.message || 'Could not find restaurants for the group. Please try again.')
+        setComputeError(friendlyMessage(err, 'Could not find restaurants for the group. Please try again.'))
         hostComputedRef.current = false
       })
   }, [isHost, loading, resultRow, groupRow, members, group.id, sessionWinnerName])
@@ -298,7 +299,7 @@ export function useGroupRestaurants({ group, isHost, cuisine, sessionWinnerName,
       })
       .catch((err) => {
         if (previewRequestRef.current !== requestId) return
-        setPreviewError(err.message || `Could not find restaurants for ${cuisine.name}. Please try again.`)
+        setPreviewError(friendlyMessage(err, `Could not find restaurants for ${cuisine.name}. Please try again.`))
       })
       .finally(() => {
         if (previewRequestRef.current === requestId) setPreviewLoading(false)
@@ -350,7 +351,7 @@ export function useGroupRestaurants({ group, isHost, cuisine, sessionWinnerName,
       await replaceResults({ groupRowOverride: updatedGroupRow })
       setPanelOpen(false)
     } catch (err) {
-      setApplyError(err.message || 'Could not update the search area. Please try again.')
+      setApplyError(friendlyMessage(err, 'Could not update the search area. Please try again.'))
     } finally {
       setApplying(false)
     }
@@ -369,7 +370,7 @@ export function useGroupRestaurants({ group, isHost, cuisine, sessionWinnerName,
       // there's no way to patch that in place, so this always replaces, never appends.
       await replaceResults({ travelModeOverride: mode })
     } catch (err) {
-      setComputeError(err.message || 'Could not update travel mode. Please try again.')
+      setComputeError(friendlyMessage(err, 'Could not update travel mode. Please try again.'))
     }
   }
 
@@ -394,7 +395,7 @@ export function useGroupRestaurants({ group, isHost, cuisine, sessionWinnerName,
         await replaceResults({ radiusOverride: newRadius })
       }
     } catch (err) {
-      setComputeError(err.message || 'Could not update the search radius. Please try again.')
+      setComputeError(friendlyMessage(err, 'Could not update the search radius. Please try again.'))
     } finally {
       setRadiusBusy(false)
     }
@@ -416,7 +417,7 @@ export function useGroupRestaurants({ group, isHost, cuisine, sessionWinnerName,
       })
       setResultRow(updated)
     } catch (err) {
-      setComputeError(err.message || 'Could not find more restaurants. Please try again.')
+      setComputeError(friendlyMessage(err, 'Could not find more restaurants. Please try again.'))
     } finally {
       setShowingMore(false)
     }

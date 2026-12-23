@@ -1,3 +1,5 @@
+import { ErrorForPeople } from './friendlyMessage.js'
+
 const TIMEOUT_MS = 8000
 
 // A misconfigured API key (e.g. the key's "API restrictions" allowlist doesn't include
@@ -6,7 +8,7 @@ const TIMEOUT_MS = 8000
 function withTimeout(promise, message) {
   return Promise.race([
     promise,
-    new Promise((_, reject) => setTimeout(() => reject(new Error(message)), TIMEOUT_MS)),
+    new Promise((_, reject) => setTimeout(() => reject(new ErrorForPeople(message)), TIMEOUT_MS)),
   ])
 }
 
@@ -37,7 +39,7 @@ async function fetchTravelTimes(origin, destinations, travelMode) {
       },
       (response, status) => {
         if (status !== 'OK') {
-          reject(new Error('Could not calculate travel times right now.'))
+          reject(new ErrorForPeople('Could not calculate travel times right now.'))
           return
         }
         const elements = response?.rows?.[0]?.elements ?? []
@@ -101,7 +103,7 @@ async function fetchGroupTravelTimeMatrix(origins, destinations, travelMode) {
         },
         (response, status) => {
           if (status !== 'OK') {
-            reject(new Error('Could not calculate travel times right now.'))
+            reject(new ErrorForPeople('Could not calculate travel times right now.'))
             return
           }
           resolve(

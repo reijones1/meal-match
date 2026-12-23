@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { friendlyMessage } from '../../lib/friendlyMessage'
 import { INVITE_ERRORS } from '../../lib/invite'
 
 // Shared by "Create a group" and "Join a group". Both ask for a name up front, because the
@@ -25,7 +26,7 @@ export function useJoinForm({ mode, inviteCode = null, onSubmit }) {
       await onSubmit({ roomCode, displayName: name.trim() })
     } catch (err) {
       const inviteError = roomCode === inviteCode ? INVITE_ERRORS[err.code] : null
-      setError(inviteError || err.message || 'Something went wrong. Please try again.')
+      setError(inviteError || friendlyMessage(err, 'Something went wrong. Please try again.'))
       setChecking(false)
     }
   }

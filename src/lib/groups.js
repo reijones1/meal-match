@@ -4,6 +4,7 @@ import { clearGroupSwipes, clearVotesFor } from './swipes'
 import { clearGroupRestaurantResults } from './groupRestaurantResults'
 import { clearTiebreak } from './tiebreakData'
 import { roundPoint } from './distance'
+import { ErrorForPeople } from './friendlyMessage'
 
 export const DEFAULT_RADIUS_MILES = 5
 
@@ -20,10 +21,12 @@ const FRIENDLY_ERRORS = {
 }
 
 // `code` is the database's name for the problem (GROUP_NOT_FOUND ...), for screens with their own wording.
+// A problem with no text above is technical, so it's passed on as it is for the screen to word.
 function friendlyError(error) {
+  const text = FRIENDLY_ERRORS[error.message]
+  if (!text) return error
   console.error('Group request failed:', error.code, error.message, error.hint ?? '')
-  const text = FRIENDLY_ERRORS[error.message] ?? 'Something went wrong. Please try again.'
-  return Object.assign(new Error(text), { code: error.message })
+  return Object.assign(new ErrorForPeople(text), { code: error.message })
 }
 
 // Creating and joining go through database functions because a non-member can't read groups,

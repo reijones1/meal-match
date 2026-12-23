@@ -103,6 +103,22 @@ describe('bad signal', () => {
       await Promise.all(everyone.map((p) => swipeAll(p, [A])))
       for (const p of everyone) await headline(p, `${A} it is.`).waitFor(RESULT)
     }))
+
+  test("something that fails in the lobby is explained in the app's words, not the browser's", () =>
+    withPeople(async (opened) => {
+      const host = await newPerson(browser)
+      opened.push(host)
+      const logged = []
+      host.on('console', (m) => logged.push(m.text()))
+      await createGroup(host, 'Alex')
+      const saves = await failFirst(host, 'DELETE', 'group_tallies', 1)
+      await host.getByRole('button', { name: 'Start swiping' }).click()
+      assert.equal(await host.locator('.form-error').textContent(), 'Could not start the swipe session. Check your signal, then try again.')
+      assert.equal(saves.failed, 1)
+      await startSwiping(host, [host]) // trying again works
+      // What the browser said, in Chrome's words or Safari's, is only for the console.
+      assert.match(logged.join('\n'), /Could not start.*TypeError: (Failed to fetch|Load failed)/)
+    }))
 })
 
 describe('steps that only the host can save', () => {

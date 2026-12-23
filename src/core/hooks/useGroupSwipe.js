@@ -4,6 +4,7 @@ import { centroidOf } from '../../lib/distance'
 import { CARD_TYPES, resolveDeckItems } from '../../lib/deck'
 import { DEFAULT_RADIUS_MILES, fetchGroup, fetchGroupMembers, fetchLobbyLocations, startCuisineStage, updateMemberLocation } from '../../lib/groups'
 import { unlessSame } from '../../lib/catchUp'
+import { friendlyMessage } from '../../lib/friendlyMessage'
 import { keepTrying } from '../../lib/keepTrying'
 import { buildCuisineDeck, chooseKeptMoods, getOffCuisines, getStep2Size, resolveMoodItems } from '../../lib/moodDeck'
 import { getNearbyChecker, peekNearbyChecker } from '../../lib/nearbyCuisines'
@@ -85,7 +86,7 @@ export function useGroupSwipe({ group, memberId, isHost, onAllFinished }) {
         setDeck(carryOn.deck)
         setIndex(carryOn.index)
       } catch (err) {
-        if (!cancelled) setDeckError(err.message || 'Could not load the deck. Please try again.')
+        if (!cancelled) setDeckError(friendlyMessage(err, 'Could not load the deck. Please try again.'))
       }
     }
 

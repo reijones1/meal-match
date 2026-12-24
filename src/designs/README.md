@@ -54,7 +54,7 @@ half-swiped deck), because the hooks live in the containers, not in the screens.
 `useLobbyMap` (`core/hooks/`) shares each person's location from the lobby and loads everyone's
 points through the database function `get_group_member_locations`: the host gets ~100 m points,
 everyone else about 1 km, outsiders nothing. A design shows it by providing a `LobbyMap` screen
-(rendered through `LobbyMapContainer`) and `decorateMemberPin` / `decorateMidpoint` in its
+(rendered through `LobbyMapContainer`) and `decorateMemberPin` in its
 `map.js`. Designs 2 (`meal-match`) and 4 do; the others don't render it, so they never run it.
 
 ### Invite friends (shared, not lab-only)

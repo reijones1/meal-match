@@ -4,13 +4,13 @@ function toRadians(degrees) {
   return (degrees * Math.PI) / 180
 }
 
-// A plain average of lat/lng is a fine "initial candidate area" for the group centroid at
-// city scale (per the group-location feature's own step 1a) — the travel-time-weighted
-// ranking that follows is what actually accounts for real routes, not straight lines.
-export function centroidOf(points) {
-  if (points.length === 0) return null
-  const sum = points.reduce((acc, p) => ({ lat: acc.lat + p.lat, lng: acc.lng + p.lng }), { lat: 0, lng: 0 })
-  return { lat: sum.lat / points.length, lng: sum.lng / points.length }
+// Where a group's search starts unless the host picks somewhere else: the host's own location, or if
+// they haven't shared one, that of the first person to join who has. null if nobody has.
+// `members` are in the order they joined, with `lat` and `lng` for those who shared a location.
+export function startingPointOf(members) {
+  const located = members.filter((m) => m.lat != null && m.lng != null)
+  const from = located.find((m) => m.is_host) ?? located[0]
+  return from ? { lat: from.lat, lng: from.lng } : null
 }
 
 // 3 decimal places is roughly 100 m. Anything stored is rounded to this, here and again by the

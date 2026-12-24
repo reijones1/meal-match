@@ -51,7 +51,7 @@ const THINGS_TO_KNOW = [
   'If the host leaves, the next person to have joined becomes host.',
   'Invite links and join codes work for 24 hours, and not once a round has started.',
   "To let new people in after a round, the host taps Play again. That reopens the group.",
-  'The app asks for your location to find restaurants near the group. The host can search from one member’s location instead.',
+  'The app asks for your location to show the group on a map and find restaurants. The search starts from where the host is, and they can change that.',
   'Each browser counts as one person. To try it with several people, use different browsers or devices, not several private windows.',
 ]
 

@@ -443,20 +443,25 @@ body:has(.home-screen) {
   }
 }
 
-/* A slow drift of dishes, edge to edge on a phone. */
+/* A slow drift of dishes, edge to edge on a phone. DishStrip moves it, and lets you swipe it. Swiping up
+   or down on it still scrolls the page. */
 .home-strip {
   margin: var(--space-4) calc(-1 * var(--space-4)) 0;
   overflow: hidden;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  cursor: grab;
+}
+
+.home-strip:active {
+  cursor: grabbing;
 }
 
 .home-strip-track {
   display: flex;
   width: max-content;
-  animation: strip-drift 60s linear infinite;
-}
-
-.home-strip:hover .home-strip-track {
-  animation-play-state: paused;
 }
 
 /* Spacing is on each dish, not a gap, so half the track is exactly one full set. */
@@ -472,14 +477,7 @@ body:has(.home-screen) {
   display: block;
   width: 96px;
   height: 96px;
-  margin-bottom: var(--space-2);
-  border-radius: var(--radius-full);
-}
-
-@keyframes strip-drift {
-  to {
-    transform: translateX(-50%);
-  }
+  margin-bottom: var(--space-1);
 }
 
 .home-steps {
@@ -518,13 +516,8 @@ body:has(.home-screen) {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .home-bubble,
-  .home-strip-track {
+  .home-bubble {
     animation: none;
-  }
-
-  .home-strip {
-    overflow-x: auto;
   }
 }
 
@@ -1041,7 +1034,7 @@ body:has(.home-screen) {
   }
 }
 
-/* ---------- Lobby map: members as round initials, the midpoint as a label ---------- */
+/* ---------- Lobby map: members as round initials ---------- */
 
 .lobby-map-block {
   display: flex;
@@ -1084,16 +1077,6 @@ body:has(.home-screen) {
 .member-pin-self {
   background: var(--action);
   color: var(--on-action);
-}
-
-.midpoint-pin {
-  padding: 2px var(--space-2);
-  border-radius: var(--radius-chip);
-  background: var(--accent);
-  color: var(--on-accent);
-  font-size: 12px;
-  font-weight: 600;
-  white-space: nowrap;
 }
 
 /* ---------- Draw and tie ---------- */

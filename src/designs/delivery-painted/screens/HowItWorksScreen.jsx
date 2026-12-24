@@ -88,7 +88,7 @@ function HowItWorksScreen({ onBack }) {
       </ol>
 
       <h2>Playing solo</h2>
-      <p>Tap Play solo to swipe on your own. At the end you'll see your favourite and restaurants near you.</p>
+      <p>Tap Play solo to swipe on your own: moods first, then cuisines. Pick one of the best three places near you, get directions, or send it to a friend.</p>
 
       <h2>Things to know</h2>
       <ul className="help-notes">

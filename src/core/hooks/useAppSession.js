@@ -3,7 +3,7 @@ import { checkIn, createGroup, fetchGroup, joinGroupByCode, resetGroupRound, ste
 import { fetchGroupTally } from '../../lib/groupTallies'
 import { clearInviteFromAddress, readInviteCode } from '../../lib/invite'
 import { keepTrying } from '../../lib/keepTrying'
-import { clearSession, readSession, saveSession, screenToReturnTo } from '../../lib/savedSession'
+import { clearSession, readSession, readSolo, saveSession, screenToReturnTo } from '../../lib/savedSession'
 import { supabase } from '../../lib/supabase'
 import { useCatchUp } from './useCatchUp'
 
@@ -50,7 +50,7 @@ export function useAppSession() {
   })
   const [returning, setReturning] = useState(saved !== null)
   // home | help | create | join | lobby | swipe | results | solo
-  const [screen, setScreen] = useState(inviteCode ? 'join' : 'home')
+  const [screen, setScreen] = useState(() => (inviteCode ? 'join' : !saved && readSolo() ? 'solo' : 'home'))
   const [activeGroup, setActiveGroup] = useState(null)
   const [activeMemberId, setActiveMemberId] = useState(null)
   const [isHost, setIsHost] = useState(false)

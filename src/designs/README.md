@@ -84,6 +84,13 @@ designs, and with a database that doesn't have that migration, a round ends on t
 The vote also hands `PlaceVote` what Gemini says each place is like (`usePlaceDescriptions`), fetched as
 soon as the vote is on screen. Google's terms: show the text word for word, its Google Maps links straight after it, and never save it.
 
+### Solo (shared, not lab-only)
+
+`useSoloSession` runs the same two steps as a group: `step` is 1 for moods and 2 for cuisines, and
+`choosingStep2` is true for a moment in between. Every design gets that. Picking one of the first three places
+(`shortlist`, `handlePick`, `pickedPlace`) needs the design to hand `pickedPlace` and `setPickedPlace` from its
+`Result` screen to `SoloRestaurantsContainer`. Only design 5 does; the others show the whole list.
+
 ### Lab-only logic (design 4)
 
 These exist only on this branch, in `core/hooks/lab/` and `lib/travelPreference.js`, and only

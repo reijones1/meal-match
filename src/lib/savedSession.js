@@ -33,6 +33,35 @@ export function clearSession({ storage } = {}) {
   }
 }
 
+// The same for a round on your own: the cards, the answers so far and the settings. No location, no restaurants.
+const SOLO_KEY = 'mealmatch-solo'
+
+export function saveSolo(round, { storage, now = Date.now() } = {}) {
+  try {
+    ;(storage ?? sessionStorage).setItem(SOLO_KEY, JSON.stringify({ ...round, savedAt: now }))
+  } catch {
+    // Storage blocked: a refresh goes to the home page.
+  }
+}
+
+export function readSolo({ storage, now = Date.now() } = {}) {
+  try {
+    const saved = JSON.parse((storage ?? sessionStorage).getItem(SOLO_KEY))
+    if (!saved?.deck?.length || !(now - saved.savedAt < MAX_AGE_MS)) return null
+    return saved
+  } catch {
+    return null
+  }
+}
+
+export function clearSolo({ storage } = {}) {
+  try {
+    ;(storage ?? sessionStorage).removeItem(SOLO_KEY)
+  } catch {
+    // Nothing was stored.
+  }
+}
+
 // Which screen someone belongs on when they come back, from what the database says now rather than
 // where they were, because the group may have moved on without them.
 //  - A round is under way and has no result yet: swiping. (Votes already in are remembered there.)

@@ -130,7 +130,7 @@ also needs an https address, so do the phone checks on the live site.)
 - [ ] You can't switch off so many that fewer than 3 moods (or 5 cuisines) remain: the last ones are greyed out.
 - [ ] Switch off three cuisines (open "Choose cuisines"), then play a full round a couple of times: none of them ever appears in step 2.
 - [ ] Switch everything back on ("Switch all cuisines on"): the round is the same as before.
-- [ ] Solo mode's settings are unchanged (no Moods or Cuisines sections).
+- [ ] Solo mode's settings have Moods and Cuisines too, but no Craving and Not tonight.
 
 **Only cuisines with places nearby** (uses Google; needs the Places API (New) quota available)
 - [ ] Both windows allow location. In DevTools > Network, filter `searchText`: the host's window sends about 32
@@ -246,7 +246,12 @@ that isn't in front, or a window completely covered by another, counts as a lock
 - [ ] The same, but A unlocks their phone as soon as B has finished. Step 2 starts, and A is still the host.
 
 **Solo**
-- [ ] Solo mode still works, including the Dishes deck, with no group rows created.
+- [ ] Play solo: six moods, then 10 cuisines from the moods you liked. No group rows are created.
+- [ ] Like several cuisines: "You liked 3." and Just pick for me. Like one: straight to its restaurants.
+- [ ] The best three places come first. Cheapest and Closest change which three. See all places shows the whole list.
+- [ ] Pick a place: "(Its name) it is.", directions, and Send to a friend. Pick somewhere else goes back.
+- [ ] On a phone, open Directions, come back, and refresh the page: you're still on your cuisine, not the home page.
+- [ ] Block `maps.googleapis.com` in DevTools before the restaurants load: a message and Try again. Unblock it: Try again works.
 
 ## 3. Coordinates are rounded
 

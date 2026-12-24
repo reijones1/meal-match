@@ -6,6 +6,8 @@ import SoundToggle from './SoundToggle'
 import { GearIcon } from './icons'
 import { LoadingBar } from './Loading'
 import CuisineBackdrop from './CuisineBackdrop'
+import MoodBackdrop from './MoodBackdrop'
+import { hasMoodBackdrop } from './moodPictures'
 import { cuisineStyle } from '../cuisineThemes'
 
 function SoloScreen({
@@ -21,6 +23,10 @@ function SoloScreen({
   index,
   answers,
   isFinished,
+  step,
+  choosingStep2,
+  winnerId,
+  setWinnerId,
   handleStart,
   handleSwipe,
   handleRestart,
@@ -39,7 +45,7 @@ function SoloScreen({
         </button>
 
         <h1>Swipe on your own.</h1>
-        <p className="subline">Say yes or pass to each cuisine, then see places near you for your favourite.</p>
+        <p className="subline">Pick the moods you fancy, then the cuisines. You'll get the best three places near you.</p>
         {deckError && <p className="form-error">{deckError}</p>}
 
         <div className="bottom-bar">
@@ -53,7 +59,7 @@ function SoloScreen({
 
         {settingsOpen && (
           <Modal title="Settings" onClose={() => setSettingsOpen(false)}>
-            <SwipeSettings settings={settings} onChange={setSettings} disabled={building} />
+            <SwipeSettings settings={settings} onChange={setSettings} disabled={building} twoStep solo />
           </Modal>
         )}
       </div>
@@ -65,24 +71,43 @@ function SoloScreen({
       <ResultContainer
         cuisines={deck}
         answers={answers}
+        winnerId={winnerId}
+        onWinner={setWinnerId}
         onRestart={handleRestart}
         secondaryAction={{ label: 'Back to home', onClick: onExit }}
       />
     )
   }
 
+  if (choosingStep2) {
+    return (
+      <div className="swipe-screen">
+        <LoadingBar label="Choosing your cuisines" />
+        <h1>Choosing what's on the menu…</h1>
+        <p className="subline">Picking the cuisines that fit your moods.</p>
+      </div>
+    )
+  }
+
+  // Step 1 swipes moods: paint the whole screen in the mood that is showing.
+  const moodId = step === 1 && hasMoodBackdrop(deck[index].id) ? deck[index].id : null
+
   return (
-    <div className="swipe-screen cuisine-screen" style={cuisineStyle(deck[index])}>
+    <div className={`swipe-screen cuisine-screen${moodId ? ' mood-screen' : ''}`} style={cuisineStyle(deck[index])}>
       <CuisineBackdrop />
+      {moodId && <MoodBackdrop moodId={moodId} />}
       <SoundToggle />
       <SwipeDeck
         deck={deck}
         index={index}
         onSwipe={handleSwipe}
         footer={
-          <button type="button" className="btn-text swipe-exit" onClick={onExit}>
-            Back to home
-          </button>
+          <>
+            {step === 1 && <p className="swipe-footer">Pick the moods you fancy. Next, cuisines to match.</p>}
+            <button type="button" className="btn-text swipe-exit" onClick={onExit}>
+              Back to home
+            </button>
+          </>
         }
       />
     </div>

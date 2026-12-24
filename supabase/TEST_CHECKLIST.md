@@ -178,6 +178,10 @@ also needs an https address, so do the phone checks on the live site.)
 - [ ] Cloud Console > Billing: a round costs the same as before the vote (one Places search and its travel
       times, and one map per person).
 
+**Best / Cheapest** (no database change. The automatic tests use made-up prices, so this is for real ones.)
+- [ ] During the vote the host taps **Cheapest**: both phones show three places with the lowest prices, and "Here are some new places". The other phone says "The cheapest nearby."
+- [ ] **Best** brings back the first three. The browser's network tab shows no new Google search for either tap.
+
 **Wrong join codes** (needs `20261223000005_wrong_codes_limit.sql` on dev. Undo: `rollback/undo_wrong_codes_limit.sql`)
 
 - [ ] In B, type a wrong code 10 times. Each time: "No group found with that code."

@@ -38,6 +38,10 @@ function GroupRestaurantResults({
   applyError,
   radiusBusy,
   showingMore,
+  order,
+  canOrder,
+  ordering,
+  orderError,
   travelMode,
   currentRadius,
   nextRadiusTier,
@@ -57,6 +61,7 @@ function GroupRestaurantResults({
   handleApplySearchArea,
   handleSelectTravelMode,
   handleSelectRadius,
+  handleSelectOrder,
   handleShowMore,
 }) {
   const loadingHeadline = isWinnerCuisine
@@ -187,7 +192,20 @@ function GroupRestaurantResults({
             />
           )}
 
-          {vote && <PlaceVote {...placeVote} listLength={restaurants.length} travelMode={travelMode} origin={myLocation} />}
+          {vote && (
+            <PlaceVote
+              {...placeVote}
+              listLength={restaurants.length}
+              travelMode={travelMode}
+              origin={myLocation}
+              isHost={isHost}
+              order={order}
+              canOrder={canOrder}
+              ordering={ordering}
+              orderError={orderError}
+              handleSelectOrder={handleSelectOrder}
+            />
+          )}
 
           {activeRow && restaurants.length > 0 && !vote && (
             <>

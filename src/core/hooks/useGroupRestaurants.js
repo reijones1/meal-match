@@ -13,10 +13,11 @@ import {
   expandGroupRestaurantResults,
   fetchGroupRestaurantResults,
   previewGroupRestaurantResults,
+  reorderGroupRestaurantResults,
 } from '../../lib/groupRestaurantResults'
 import { unlessSame } from '../../lib/catchUp'
 import { friendlyMessage } from '../../lib/friendlyMessage'
-import { sortByBest, sortByCheapest, sortByClosest } from '../../lib/ranking'
+import { canOrderByPrice, orderOf, sortByBest, sortByCheapest, sortByClosest } from '../../lib/ranking'
 import { supabase } from '../../lib/supabase'
 import { DELIVERY_ENABLED } from '../../lib/features'
 import { useCatchUp, WAITING_MS } from './useCatchUp'
@@ -86,7 +87,7 @@ export function useGroupRestaurants({ group, isHost, cuisine, sessionWinnerName,
   // what anyone else sees, unlike everything else on this screen (search area, radius, travel
   // mode), which is genuinely shared state.
   const [activeTab, setActiveTab] = useState('restaurants')
-  const [sortMode, setSortMode] = useState('best')
+  const [chosenSort, setSortMode] = useState(null) // null until they tap one: the list is in the group's order
   const [activeId, setActiveId] = useState(null)
   const [mapExpanded, setMapExpanded] = useState(false)
   const [panelOpen, setPanelOpen] = useState(false)
@@ -95,6 +96,8 @@ export function useGroupRestaurants({ group, isHost, cuisine, sessionWinnerName,
 
   const [radiusBusy, setRadiusBusy] = useState(false)
   const [showingMore, setShowingMore] = useState(false)
+  const [ordering, setOrdering] = useState(false)
+  const [orderError, setOrderError] = useState('')
 
   const sharedCenter = resultRow?.search_center ?? null
   const hostComputedRef = useRef(false)
@@ -327,6 +330,7 @@ export function useGroupRestaurants({ group, isHost, cuisine, sessionWinnerName,
       members,
       travelMode: travelModeOverride ?? travelMode,
       radiusMiles: radiusOverride ?? currentRadius,
+      order,
     })
     setResultRow(updated)
   }
@@ -374,6 +378,7 @@ export function useGroupRestaurants({ group, isHost, cuisine, sessionWinnerName,
 
   const travelMode = groupRow?.travel_mode ?? 'WALKING'
   const currentRadius = resultRow?.radius_miles ?? groupRow?.radius_miles ?? DEFAULT_RADIUS_MILES
+  const order = orderOf(resultRow?.restaurants)
   const nextRadiusTier = RADIUS_OPTIONS_MILES.find((r) => r > currentRadius)
 
   async function handleSelectTravelMode(mode) {
@@ -416,6 +421,21 @@ export function useGroupRestaurants({ group, isHost, cuisine, sessionWinnerName,
     }
   }
 
+  // Best or Cheapest, for the whole group: the first three places on the list are the ones in the vote.
+  async function handleSelectOrder(newOrder) {
+    if (!isHost || !resultRow || newOrder === order || ordering) return
+    setOrdering(true)
+    setOrderError('')
+    try {
+      setResultRow(await reorderGroupRestaurantResults(group.id, resultRow, newOrder))
+      setSortMode(null)
+    } catch (err) {
+      setOrderError(friendlyMessage(err, 'Could not change the places. Please try again.'))
+    } finally {
+      setOrdering(false)
+    }
+  }
+
   async function handleShowMore() {
     if (!isHost || !nextRadiusTier || showingMore || radiusBusy) return
     setShowingMore(true)
@@ -445,6 +465,7 @@ export function useGroupRestaurants({ group, isHost, cuisine, sessionWinnerName,
   const activeRow = isWinnerCuisine ? winnerRow : previewRow
   const restaurants = activeRow?.restaurants ?? []
   const metricKey = 'avgMinutes'
+  const sortMode = chosenSort ?? orderOf(restaurants)
   const sortedRestaurants = useMemo(() => {
     if (sortMode === 'cheapest') return sortByCheapest(restaurants)
     if (sortMode === 'closest') return sortByClosest(restaurants, metricKey)
@@ -494,6 +515,10 @@ export function useGroupRestaurants({ group, isHost, cuisine, sessionWinnerName,
     applyError,
     radiusBusy,
     showingMore,
+    order,
+    canOrder: canOrderByPrice(restaurants),
+    ordering,
+    orderError,
     travelMode,
     currentRadius,
     nextRadiusTier,
@@ -512,6 +537,7 @@ export function useGroupRestaurants({ group, isHost, cuisine, sessionWinnerName,
     handleApplySearchArea,
     handleSelectTravelMode,
     handleSelectRadius,
+    handleSelectOrder,
     handleShowMore,
   }
 }

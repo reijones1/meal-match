@@ -56,6 +56,42 @@ function Choices({ vote, travelMode, sending, handleVote, descriptions }) {
   )
 }
 
+const ORDERS = [
+  { id: 'best', label: 'Best' },
+  { id: 'cheapest', label: 'Cheapest' },
+]
+
+// Which three places the group is voting on. It's the same on every phone, so only the host can change it, and
+// everyone else is told which it is and who to ask.
+function OrderSwitch({ isHost, order, ordering, orderError, handleSelectOrder }) {
+  if (!isHost) {
+    return (
+      <p className="radius-label">
+        {order === 'cheapest' ? 'The cheapest nearby. The host can switch to the best.' : 'The best nearby. The host can switch to the cheapest.'}
+      </p>
+    )
+  }
+  return (
+    <div>
+      <div className="pill-tabs" role="group" aria-label="Which places to vote on">
+        {ORDERS.map(({ id, label }) => (
+          <button
+            key={id}
+            type="button"
+            className={`pill-tab${order === id ? ' pill-tab-active' : ''}`}
+            aria-pressed={order === id}
+            onClick={() => handleSelectOrder(id)}
+            disabled={ordering && order !== id}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      {orderError && <p className="form-error">{orderError}</p>}
+    </div>
+  )
+}
+
 // Where everyone is going: the same on every phone. The headline says its name.
 function Answer({ place, travelMode, origin, sent, chatText, handleSend }) {
   return (
@@ -84,9 +120,12 @@ function Answer({ place, travelMode, origin, sent, chatText, handleSend }) {
 }
 
 // The group's vote on one restaurant, then the answer, where the list would be. Logic: core/hooks/usePlaceVote.
-function PlaceVote({ vote, listLength, travelMode, origin, sending, error, sent, chatText, descriptions, handleVote, handleDecide, handleBrowse, handleSend }) {
+function PlaceVote({ isHost, order, canOrder, ordering, orderError, handleSelectOrder, vote, listLength, travelMode, origin, sending, error, sent, chatText, descriptions, handleVote, handleDecide, handleBrowse, handleSend }) {
   return (
     <div className="place-vote">
+      {!vote.chosen && canOrder && (
+        <OrderSwitch isHost={isHost} order={order} ordering={ordering} orderError={orderError} handleSelectOrder={handleSelectOrder} />
+      )}
       {vote.chosen ? (
         <Answer place={vote.chosen} travelMode={travelMode} origin={origin} sent={sent} chatText={chatText} handleSend={handleSend} />
       ) : (

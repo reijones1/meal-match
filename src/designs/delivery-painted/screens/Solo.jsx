@@ -23,6 +23,8 @@ function SoloScreen({
   isFinished,
   handleStart,
   handleSwipe,
+  canUndo,
+  handleUndo,
   handleRestart,
 }) {
   if (phase === 'settings') {
@@ -66,6 +68,7 @@ function SoloScreen({
         cuisines={deck}
         answers={answers}
         onRestart={handleRestart}
+        restartFirst
         secondaryAction={{ label: 'Back to home', onClick: onExit }}
       />
     )
@@ -79,6 +82,7 @@ function SoloScreen({
         deck={deck}
         index={index}
         onSwipe={handleSwipe}
+        onUndo={canUndo ? handleUndo : null}
         footer={
           <button type="button" className="btn-text swipe-exit" onClick={onExit}>
             Back to home

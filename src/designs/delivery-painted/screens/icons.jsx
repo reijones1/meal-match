@@ -12,6 +12,7 @@ import {
   Share,
   Shuffle,
   Sun,
+  Undo2,
   Volume2,
   VolumeX,
   X,
@@ -36,4 +37,5 @@ export const CheckIcon = ({ size = 24, ...props }) => <Check size={size} {...DEF
 export const ArrowRightIcon = ({ size = 20, ...props }) => <ArrowRight size={size} {...DEFAULTS} {...props} />
 export const ShuffleIcon = ({ size = 20, ...props }) => <Shuffle size={size} {...DEFAULTS} {...props} />
 export const HeartIcon = ({ size = 20, ...props }) => <Heart size={size} {...DEFAULTS} {...props} />
+export const UndoIcon = ({ size = 20, ...props }) => <Undo2 size={size} {...DEFAULTS} {...props} />
 export const BanIcon = ({ size = 20, ...props }) => <Ban size={size} {...DEFAULTS} {...props} />

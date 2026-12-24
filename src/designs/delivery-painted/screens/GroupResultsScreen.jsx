@@ -14,6 +14,7 @@ function GroupResultsScreen({
   resolvedItems,
   winnerItem,
   winnerAnswers,
+  yesCount,
   deciding,
   decideError,
   rematchError,
@@ -41,6 +42,7 @@ function GroupResultsScreen({
         answers={winnerAnswers}
         predeterminedWinner={winnerItem}
         placeVote={placeVote}
+        yesCount={yesCount}
         onRestart={handleBackHome}
         restartLabel="Leave group"
         secondaryAction={playAgain}

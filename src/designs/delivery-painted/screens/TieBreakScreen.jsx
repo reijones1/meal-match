@@ -3,7 +3,7 @@ import CuisineRow from './CuisineRow'
 
 // `onPickRandom` ("Just pick for us") comes from the shared hooks, so every design picks the
 // same way.
-function TieBreakScreen({ cuisines, onPick, onPickRandom, interactive = true, roundLabel = null }) {
+function TieBreakScreen({ cuisines, onPick, onPickRandom, interactive = true, roundLabel = null, randomLabel = 'Just pick for us' }) {
   return (
     <div className="tie-break">
       {roundLabel && <p className="round-label">{roundLabel}</p>}
@@ -21,7 +21,7 @@ function TieBreakScreen({ cuisines, onPick, onPickRandom, interactive = true, ro
       {interactive && (
         <div className="bottom-bar">
           <button type="button" className="btn btn-primary" onClick={onPickRandom}>
-            <ShuffleIcon /> Just pick for us
+            <ShuffleIcon /> {randomLabel}
           </button>
         </div>
       )}

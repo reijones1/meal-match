@@ -19,36 +19,30 @@ function SwipeSettings({ settings, onChange, disabled, twoStep = false }) {
 
   return (
     <div className="swipe-settings">
-      <div className="settings-row">
-        <span className="settings-label" id="settings-cards-label">Cards</span>
-        <p className="settings-hint">What everyone swipes on.</p>
-        <div className="pill-tabs" role="group" aria-labelledby="settings-cards-label">
-          <button
-            type="button"
-            className={`pill-tab${settings.cardType === CARD_TYPES.CUISINES ? ' pill-tab-active' : ''}`}
-            onClick={() => update({ cardType: CARD_TYPES.CUISINES })}
-            aria-pressed={settings.cardType === CARD_TYPES.CUISINES}
-            disabled={disabled}
-          >
-            Cuisines
-          </button>
-          {DISHES_ENABLED ? (
-            <button
-              type="button"
-              className={`pill-tab${settings.cardType === CARD_TYPES.DISHES ? ' pill-tab-active' : ''}`}
-              onClick={() => update({ cardType: CARD_TYPES.DISHES })}
-              aria-pressed={settings.cardType === CARD_TYPES.DISHES}
-              disabled={disabled}
-            >
-              Specific dishes
-            </button>
-          ) : (
-            <button type="button" className="pill-tab" aria-disabled="true">
-              Specific dishes <span className="coming-soon">Coming soon</span>
-            </button>
-          )}
+      {/* A choice only while there's more than one kind of card (lib/features.js). */}
+      {DISHES_ENABLED && (
+        <div className="settings-row">
+          <span className="settings-label" id="settings-cards-label">Cards</span>
+          <p className="settings-hint">What everyone swipes on.</p>
+          <div className="pill-tabs" role="group" aria-labelledby="settings-cards-label">
+            {[
+              ['Cuisines', CARD_TYPES.CUISINES],
+              ['Specific dishes', CARD_TYPES.DISHES],
+            ].map(([label, value]) => (
+              <button
+                key={value}
+                type="button"
+                className={`pill-tab${settings.cardType === value ? ' pill-tab-active' : ''}`}
+                onClick={() => update({ cardType: value })}
+                aria-pressed={settings.cardType === value}
+                disabled={disabled}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
         </div>
-      </div>
+      )}
 
       <div className="settings-row">
         <span className="settings-label" id="settings-size-label">Deck size</span>

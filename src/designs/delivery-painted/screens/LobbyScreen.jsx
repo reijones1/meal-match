@@ -31,6 +31,8 @@ function LobbyScreen({
   handleKickMember,
   handleStartSwiping,
   handleQuickPick,
+  canSeeResult,
+  handleSeeResult,
 }) {
   if (kickedOut) {
     return (
@@ -160,6 +162,11 @@ function LobbyScreen({
           <p className="restaurant-status">Waiting for the host to start swiping…</p>
         )}
         {startError && <p className="form-error">{startError}</p>}
+        {canSeeResult && (
+          <button type="button" className="btn btn-invite" onClick={handleSeeResult} disabled={starting || quickPicking}>
+            Back to the result
+          </button>
+        )}
         <button type="button" className="btn-text" onClick={handleLeaveGroup} disabled={leaving}>
           {leaving ? 'Leaving…' : 'Leave group'}
         </button>

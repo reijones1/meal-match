@@ -41,7 +41,7 @@ const STEPS = [
   },
   {
     title: 'Pick a place',
-    text: 'The most yeses wins, and a draw goes to a quick vote. Then you all vote on the three best places near everyone. (The ones shown here are made up.)',
+    text: 'The most yeses wins, and a draw goes to a quick vote. Then you all vote on the three best places nearby. (The ones shown here are made up.)',
     shot: { name: 'results', alt: 'Results screen saying Thai it is, with a map and a vote between nearby restaurants' },
   },
 ]
@@ -70,8 +70,8 @@ function HowItWorksScreen({ onBack }) {
         How Dishagree works
       </h1>
       <p className="help-intro">
-        Dishagree helps a group decide what to eat. Everyone swipes yes or no on types of food, the app finds what
-        most of you want, then shows good places nearby.
+        Dishagree helps a group decide what to eat. Everyone swipes yes or no on types of food, the
+        one with the most yeses wins, then you get good places nearby.
       </p>
 
       <h2>Step by step</h2>

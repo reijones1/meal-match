@@ -2,12 +2,13 @@ import { useRef } from 'react'
 import SwipeCard from '../../../core/components/SwipeCard'
 import CardFace from './CardFace'
 import DeckProgress from './DeckProgress'
-import { BanIcon, CheckIcon, CloseIcon, HeartIcon } from './icons'
+import { BanIcon, CheckIcon, CloseIcon, HeartIcon, UndoIcon } from './icons'
 import { themeFor } from '../cuisineThemes'
 
 // The current cuisine floating on its colour, with Pass / Yes please underneath. The drag and
 // fling come from the shared SwipeCard; the buttons trigger the same fling through its ref.
-function SwipeDeck({ deck, index, onSwipe, teaseText, topLeft = null, roundLabel = null, footer = null, reactions = false, cravingAvailable = true }) {
+// `onUndo` is null when there's no swipe to take back.
+function SwipeDeck({ deck, index, onSwipe, onUndo = null, teaseText, topLeft = null, roundLabel = null, footer = null, reactions = false, cravingAvailable = true }) {
   const cardRef = useRef(null)
   const current = deck[index]
   const nextImage = deck[index + 1] ? themeFor(deck[index + 1]).image : null
@@ -40,6 +41,16 @@ function SwipeDeck({ deck, index, onSwipe, teaseText, topLeft = null, roundLabel
       {nextImage && <img className="preload" src={nextImage} alt="" aria-hidden="true" />}
 
       <div className="buttons">
+        {onUndo && (
+          <button type="button" className="swipe-btn swipe-btn-undo" onClick={onUndo} aria-label="Undo last swipe">
+            <span className="swipe-circle">
+              <UndoIcon />
+            </span>
+            <span className="swipe-label" aria-hidden="true">
+              Undo
+            </span>
+          </button>
+        )}
         <button type="button" className="swipe-btn swipe-btn-no" onClick={() => cardRef.current?.swipe('left')} aria-label="Pass">
           <span className="swipe-circle">
             <CloseIcon size={28} />

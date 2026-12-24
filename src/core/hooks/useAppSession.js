@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import { checkIn, createGroup, fetchGroup, joinGroupByCode, resetGroupRound, stepAwayBeacon } from '../../lib/groups'
+import { checkIn, createGroup, fetchGroup, joinGroupByCode, leaveGroup, resetGroupRound, stepAwayBeacon } from '../../lib/groups'
 import { fetchGroupTally } from '../../lib/groupTallies'
 import { clearInviteFromAddress, readInviteCode } from '../../lib/invite'
 import { keepTrying } from '../../lib/keepTrying'
 import { clearSession, readSession, saveSession, screenToReturnTo } from '../../lib/savedSession'
 import { supabase } from '../../lib/supabase'
+import { addExtraStep, useBackButton } from './useBackButton'
 import { useCatchUp } from './useCatchUp'
 
 // Which screen the app is on, and the group membership behind it. Shared by every design.
@@ -56,6 +57,7 @@ export function useAppSession() {
   const [isHost, setIsHost] = useState(false)
   const [hostNotice, setHostNotice] = useState(null) // 'gained' or 'lost', for a few seconds after hosting changes
   const [removedFromGroup, setRemovedFromGroup] = useState(false)
+  const [askingToLeave, setAskingToLeave] = useState(false) // after pressing Back in a group
   const [seenTallyId, setSeenTallyId] = useState(undefined) // the last result seen here, for the lobby
   const screenRef = useRef(screen)
   const isHostRef = useRef(isHost)
@@ -229,8 +231,31 @@ export function useAppSession() {
     enterLobby(await joinGroupByCode(roomCode, displayName))
   }
 
+  // The phone's Back button. In a group it asks first, because leaving can't be undone once a round has
+  // started. Pressing Back again closes the question.
+  function handleBack() {
+    if (activeMemberId && !removedFromGroup) {
+      addExtraStep()
+      setAskingToLeave((asking) => !asking)
+    } else if (activeMemberId) {
+      handleLeaveLobby()
+    } else if (screen === 'join') {
+      handleBackFromJoin()
+    } else {
+      setScreen('home')
+    }
+  }
+  useBackButton({ screen: returning ? null : screen, onBack: handleBack })
+
+  function handleLeaveAfterBack() {
+    // Best-effort: this phone goes home either way, and stops checking in, so the group moves on.
+    leaveGroup(activeMemberId).catch((err) => console.error('Could not remove group_members row:', err))
+    handleLeaveLobby()
+  }
+
   function handleLeaveLobby() {
     clearSession()
+    setAskingToLeave(false)
     setRemovedFromGroup(false)
     setActiveGroup(null)
     setActiveMemberId(null)
@@ -275,6 +300,9 @@ export function useAppSession() {
     removedFromGroup,
     seenTallyId,
     inviteCode,
+    askingToLeave,
+    handleStay: () => setAskingToLeave(false),
+    handleLeaveAfterBack,
     handleBackFromJoin,
     handleCreateGroup,
     handleJoinGroup,

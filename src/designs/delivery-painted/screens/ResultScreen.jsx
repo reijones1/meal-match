@@ -3,12 +3,17 @@ import { cuisineStyle } from '../cuisineThemes'
 import TieBreakScreen from './TieBreakScreen'
 import RisoImage from './RisoImage'
 import { ResultsLoading } from './Loading'
+import { listNames } from '../listNames'
 
 // The winner, as a white bottom sheet over the restaurant map. A strip of the winning
 // cuisine's colour and its small image carry the cuisine through. Logic: core/hooks/useResult.
+// `restartFirst`: on your own, trying again is the main thing to do when nothing got a yes.
+// `yesCount` (groups): { yes, of }, how many people said yes to the winner, or null.
 function ResultScreen({
   onRestart,
   restartLabel = 'Restart',
+  restartFirst = false,
+  yesCount = null,
   secondaryAction,
   renderResults,
   phase,
@@ -24,28 +29,33 @@ function ResultScreen({
   pickRandom,
 }) {
   if (phase === 'none-liked') {
+    const restart = { label: restartLabel, onClick: onRestart }
+    const [main, other] = restartFirst ? [restart, secondaryAction] : [secondaryAction, restart]
     return (
       <div className="results">
         <h1>Nothing got a yes.</h1>
         <p className="subline">Try another round.</p>
         <div className="bottom-bar">
-          {secondaryAction && (
-            <button type="button" className="btn btn-primary" onClick={secondaryAction.onClick}>
-              {secondaryAction.label}
+          {main && (
+            <button type="button" className="btn btn-primary" onClick={main.onClick}>
+              {main.label}
             </button>
           )}
-          <button type="button" className="btn-text" onClick={onRestart}>
-            {restartLabel}
-          </button>
+          {other && (
+            <button type="button" className="btn-text" onClick={other.onClick}>
+              {other.label}
+            </button>
+          )}
         </div>
       </div>
     )
   }
 
+  // Only on your own: a group's ties are on GroupResultsScreen.
   if (phase === 'tiebreak') {
     return (
       <div className="results">
-        <TieBreakScreen cuisines={liked} onPick={setSelectedWinner} onPickRandom={pickRandom} />
+        <TieBreakScreen cuisines={liked} onPick={setSelectedWinner} onPickRandom={pickRandom} randomLabel="Just pick for me" />
         <button type="button" className="btn-text" onClick={onRestart}>
           {restartLabel}
         </button>
@@ -66,6 +76,11 @@ function ResultScreen({
         <div className="sheet-head">
           <div aria-live="polite">
             <h1 className="result-headline">{vote?.chosen?.name ?? winner.name} it is.</h1>
+            {yesCount && !vote?.chosen && (
+              <p className="subline">
+                {yesCount.yes} of {yesCount.of} said yes.
+              </p>
+            )}
             {vote ? (
               <p className="subline">{placeVote.message}</p>
             ) : (
@@ -122,8 +137,7 @@ function ResultScreen({
 }
 
 function formatList(names) {
-  const text = names.length <= 1 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
-  return names.length === 1 ? `${text} was` : `${text} were`
+  return `${listNames(names)} ${names.length === 1 ? 'was' : 'were'}`
 }
 
 export default ResultScreen

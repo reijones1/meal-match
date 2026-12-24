@@ -92,4 +92,4 @@ export async function narrowCandidates(groupId, candidateCuisines) {
 }
 
 // The counting rules live in voteRules.js (no database, so they can be tested alone).
-export { computeMajorityResult, CRAVING_WEIGHT, laterTally, rankCuisines } from './voteRules'
+export { computeMajorityResult, countYeses, CRAVING_WEIGHT, laterTally, rankCuisines } from './voteRules'

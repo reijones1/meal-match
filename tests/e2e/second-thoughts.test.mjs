@@ -135,7 +135,7 @@ describe('undoing a swipe', () => {
       await page.getByText('2 of 6').waitFor()
       await undo(page).click()
       assert.equal(await nameOnCard(page), first)
-      await swipeRest(page)
+      for (let i = 0; i < 6; i += 1) await swipe(page, 'Pass') // just the moods: the cuisines follow straight away
       await page.getByText('1 of 10').waitFor(SOON)
       assert.equal(await undo(page).count(), 0, 'the moods are settled once the cuisines are chosen')
       await swipeRest(page)

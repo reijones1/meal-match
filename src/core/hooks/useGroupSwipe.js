@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { moods } from '../../data/moods'
-import { centroidOf } from '../../lib/distance'
+import { startingPointOf } from '../../lib/distance'
 import { CARD_TYPES, resolveDeckItems } from '../../lib/deck'
-import { DEFAULT_RADIUS_MILES, fetchGroup, fetchGroupMembers, fetchLobbyLocations, startCuisineStage, updateMemberLocation } from '../../lib/groups'
+import { DEFAULT_RADIUS_MILES, fetchGroup, fetchGroupMembers, fetchLobbyLocations, startCuisineStage, updateMemberLocation, withLocations } from '../../lib/groups'
 import { unlessSame } from '../../lib/catchUp'
 import { friendlyMessage } from '../../lib/friendlyMessage'
 import { keepTrying } from '../../lib/keepTrying'
@@ -266,7 +266,8 @@ export function useGroupSwipe({ group, memberId, isHost, onAllFinished }) {
       if (!checker) {
         // This browser has no checks yet (the host's tab was reloaded, or the host changed).
         const locations = await fetchLobbyLocations(group.id).catch(() => [])
-        if (locations.length) checker = getNearbyChecker(group.id, { center: centroidOf(locations), radiusMiles: DEFAULT_RADIUS_MILES })
+        const center = startingPointOf(withLocations(members, locations))
+        if (center) checker = getNearbyChecker(group.id, { center, radiusMiles: DEFAULT_RADIUS_MILES })
       }
       if (checker) await Promise.race([checker.ready, new Promise((resolve) => setTimeout(resolve, CHECK_WAIT_MS))])
 

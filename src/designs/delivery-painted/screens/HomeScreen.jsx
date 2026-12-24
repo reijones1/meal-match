@@ -1,11 +1,6 @@
 import londonCurry from '../home-hero.jpg'
+import DishStrip from './DishStrip'
 import ScreenHeading from './ScreenHeading'
-
-// Small copies (224px) of the paintings in ../cuisines, so the strip doesn't slow the first page down.
-const paintings = import.meta.glob('../home-strip/*.jpg', { eager: true, query: '?url', import: 'default' })
-const STRIP = ['Thai', 'Mexican', 'Italian', 'Ramen', 'Lebanese', 'Indian', 'Korean', 'British', 'Greek', 'Ethiopian'].map(
-  (name) => ({ name, image: paintings[`../home-strip/${name.toLowerCase()}.jpg`] }),
-)
 
 // The argument around the bowl, in the order it pops up. The last line is Dishagree settling it,
 // worded like the real results screen; the bowl is a katsu curry, so Japanese wins.
@@ -19,7 +14,7 @@ const CHAT = [
 const STEPS = [
   { title: 'Get everyone in', text: 'Send a link or read out the code. Nothing to download.' },
   { title: 'Swipe on food', text: 'Everyone gets the same cards. “I don’t mind” is not one of them.' },
-  { title: 'Go and eat', text: 'The favourite wins, and you get places near the middle of you all.' },
+  { title: 'Go and eat', text: 'The favourite wins, and you get places to eat nearby.' },
 ]
 
 function HomeScreen({ onCreateGroup, onJoinGroup, onPlaySolo, onHowItWorks }) {
@@ -59,17 +54,7 @@ function HomeScreen({ onCreateGroup, onJoinGroup, onPlaySolo, onHowItWorks }) {
         </div>
       </div>
 
-      {/* Decoration. The list is there twice so the drift can loop without a jump. */}
-      <div className="home-strip" aria-hidden="true">
-        <div className="home-strip-track">
-          {[...STRIP, ...STRIP].map(({ name, image }, i) => (
-            <figure key={i} className="home-dish">
-              <img src={image} alt="" width="224" height="224" loading="lazy" decoding="async" draggable={false} />
-              <figcaption>{name}</figcaption>
-            </figure>
-          ))}
-        </div>
-      </div>
+      <DishStrip />
 
       <section className="home-steps">
         <h2>From “dunno, you pick” to dinner</h2>

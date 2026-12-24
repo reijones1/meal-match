@@ -141,7 +141,7 @@ export function createNearbyChecker({ center, radiusMiles }) {
 // One checker per group, kept in memory for the session so the lobby's free checks are still
 // there when the host's app builds step 2. Replaced when the centre moves well away or the radius changes.
 // Each new one is about 32 searches. They're free, but they count towards Google's daily limit, so a
-// group gets a few at most, however many people join and wherever they are.
+// group gets a few at most, however often the starting point moves.
 const checkers = new Map()
 const checkersMade = new Map() // group id -> how many so far
 const MOVED_MILES = 1

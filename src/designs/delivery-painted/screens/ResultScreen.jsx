@@ -55,7 +55,7 @@ function ResultScreen({
   }
 
   const loadingHeadline = renderResults
-    ? `Everyone's voted. Finding ${winner.name} near the midpoint…`
+    ? `Everyone's voted. Finding ${winner.name} near your group…`
     : `Finding ${winner.name} near you…`
 
   return (

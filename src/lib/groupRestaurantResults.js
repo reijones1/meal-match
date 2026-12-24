@@ -3,7 +3,7 @@ import { fetchDeliveryFlag, searchRestaurantsByCuisine } from './places'
 import { getGroupTravelTimeMatrix } from './distanceMatrix'
 import { withGroupBestScore, sortByBest } from './ranking'
 import { pickTopRestaurants, summariseCandidates } from './tiebreak'
-import { centroidOf, formatGroupTravelLabel, milesBetween, roundPoint } from './distance'
+import { formatGroupTravelLabel, milesBetween, roundPoint, startingPointOf } from './distance'
 import { DELIVERY_ENABLED } from './features'
 import { ErrorForPeople } from './friendlyMessage'
 
@@ -45,10 +45,10 @@ async function upsertGroupRestaurantResults(groupId, { cuisineName, searchCenter
 }
 
 // Resolves the actual search center from the group's chosen mode:
-//  - default: centroid of every participant who shared a location
+//  - default: where the host is (see startingPointOf)
 //  - manual/visual: the stored override coordinates (both are just "a fixed point", the only
 //    difference is which panel produced it)
-//  - anchor: the chosen participant's own location, falling back to the centroid if that
+//  - anchor: the chosen participant's own location, falling back to the default if that
 //    participant somehow has none on file
 function resolveSearchCenter(groupRow, membersWithLocation) {
   if (groupRow.search_mode === 'manual' || groupRow.search_mode === 'visual') {
@@ -62,8 +62,8 @@ function resolveSearchCenter(groupRow, membersWithLocation) {
     if (anchor) return { lat: anchor.lat, lng: anchor.lng, label: groupRow.search_label }
   }
 
-  const centroid = centroidOf(membersWithLocation.map((m) => ({ lat: m.lat, lng: m.lng })))
-  return centroid ? { ...roundPoint(centroid), label: null } : null
+  const start = startingPointOf(membersWithLocation)
+  return start ? { ...roundPoint(start), label: null } : null
 }
 
 // What a search found, narrowed to places that are within the radius, open now (or with no hours

@@ -391,7 +391,7 @@ describe('playing again', () => {
         return oldPlaces.filter((name) => text.includes(name))
       }
       // The line above the list, which is there once a phone has looked for a saved one.
-      const looked = (page) => page.getByText('Searching from the midpoint').waitFor()
+      const looked = (page) => page.getByText('Near your group').waitFor()
 
       await Promise.all(everyone.map((p) => swipeAll(p, [A])))
       for (const p of everyone) {

@@ -209,7 +209,7 @@ export function useSoloRestaurants({ cuisine }) {
   }, [restaurants, sortMode, metricKey])
 
   // VisualTab (shared with group mode) expects a `members` list with lat/lng to show pins
-  // and seed the initial midpoint — a solo session is just "one member": yourself.
+  // and place the search pin — a solo session is just "one member": yourself.
   const soloMembers = coords ? [{ id: 'me', display_name: 'You', lat: coords.lat, lng: coords.lng }] : []
   const selectedRestaurant = sortedRestaurants.find((r) => r.id === activeId) ?? sortedRestaurants[0]
 

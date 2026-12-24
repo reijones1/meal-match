@@ -60,8 +60,8 @@ function GroupRestaurantResults({
   handleShowMore,
 }) {
   const loadingHeadline = isWinnerCuisine
-    ? `Everyone's voted. Finding ${cuisine.name} near the midpoint…`
-    : `Finding ${cuisine.name} near the midpoint…`
+    ? `Everyone's voted. Finding ${cuisine.name} near your group…`
+    : `Finding ${cuisine.name} near your group…`
 
   if (loading || !groupRow) {
     return <ResultsLoading headline={loadingHeadline} />
@@ -101,7 +101,7 @@ function GroupRestaurantResults({
         <>
           <div className="adjust-search-row">
             <p className="radius-label">
-              {areaLabel ?? 'Searching from the midpoint'} · within {currentRadius} mi
+              {areaLabel ?? 'Near your group'} · within {currentRadius} mi
             </p>
             {isHost && (
               <button type="button" className="btn-link" onClick={handleOpenPanel}>

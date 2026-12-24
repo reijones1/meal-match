@@ -1041,7 +1041,7 @@ body:has(.home-screen) {
   }
 }
 
-/* ---------- Lobby map: members as round initials, the midpoint as a label ---------- */
+/* ---------- Lobby map: members as round initials ---------- */
 
 .lobby-map-block {
   display: flex;
@@ -1084,16 +1084,6 @@ body:has(.home-screen) {
 .member-pin-self {
   background: var(--action);
   color: var(--on-action);
-}
-
-.midpoint-pin {
-  padding: 2px var(--space-2);
-  border-radius: var(--radius-chip);
-  background: var(--accent);
-  color: var(--on-accent);
-  font-size: 12px;
-  font-weight: 600;
-  white-space: nowrap;
 }
 
 /* ---------- Draw and tie ---------- */

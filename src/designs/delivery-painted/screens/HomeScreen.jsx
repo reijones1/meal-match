@@ -1,10 +1,5 @@
 import londonCurry from '../home-hero.jpg'
-
-// Small copies (224px) of the paintings in ../cuisines, so the strip doesn't slow the first page down.
-const paintings = import.meta.glob('../home-strip/*.jpg', { eager: true, query: '?url', import: 'default' })
-const STRIP = ['Thai', 'Mexican', 'Italian', 'Ramen', 'Lebanese', 'Indian', 'Korean', 'British', 'Greek', 'Ethiopian'].map(
-  (name) => ({ name, image: paintings[`../home-strip/${name.toLowerCase()}.jpg`] }),
-)
+import DishStrip from './DishStrip'
 
 // The argument around the bowl, in the order it pops up. The last line is Dishagree settling it,
 // worded like the real results screen; the bowl is a katsu curry, so Japanese wins.
@@ -58,17 +53,7 @@ function HomeScreen({ onCreateGroup, onJoinGroup, onPlaySolo, onHowItWorks }) {
         </div>
       </div>
 
-      {/* Decoration. The list is there twice so the drift can loop without a jump. */}
-      <div className="home-strip" aria-hidden="true">
-        <div className="home-strip-track">
-          {[...STRIP, ...STRIP].map(({ name, image }, i) => (
-            <figure key={i} className="home-dish">
-              <img src={image} alt="" width="224" height="224" loading="lazy" decoding="async" draggable={false} />
-              <figcaption>{name}</figcaption>
-            </figure>
-          ))}
-        </div>
-      </div>
+      <DishStrip />
 
       <section className="home-steps">
         <h2>From “dunno, you pick” to dinner</h2>

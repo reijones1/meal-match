@@ -193,12 +193,14 @@ const SwipeCard = forwardRef(function SwipeCard(
 
       <div
         className="badge badge-yes"
+        aria-hidden="true"
         style={{ opacity: yumOpacity, transform: `rotate(10deg) scale(${0.85 + 0.2 * yumOpacity})` }}
       >
         {rightBadgeText}
       </div>
       <div
         className="badge badge-no"
+        aria-hidden="true"
         style={{ opacity: nahOpacity, transform: `rotate(-10deg) scale(${0.85 + 0.2 * nahOpacity})` }}
       >
         {leftBadgeText}

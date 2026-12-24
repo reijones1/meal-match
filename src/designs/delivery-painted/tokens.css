@@ -109,3 +109,8 @@ a {
   outline: 2px solid currentColor;
   outline-offset: 2px;
 }
+
+/* A screen's heading gets the focus so that screen readers say it (ScreenHeading.jsx). It isn't a control. */
+h1[tabindex='-1']:focus {
+  outline: none;
+}

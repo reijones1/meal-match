@@ -35,5 +35,7 @@ export function sendInvite(url, browser) {
 export const INVITE_ERRORS = {
   // Too old, or everyone has left the group. The database doesn't say which, on purpose.
   GROUP_NOT_FOUND: "This invite doesn't work any more. Ask your friends for a new one.",
+  // The link may be fine: this phone has tried too many wrong ones.
+  TOO_MANY_WRONG_CODES: 'Too many codes that didn\'t work. Wait an hour, then open the link again.',
   GROUP_ALREADY_STARTED: "They've already started a round. Try again once the host taps Play again.",
 }

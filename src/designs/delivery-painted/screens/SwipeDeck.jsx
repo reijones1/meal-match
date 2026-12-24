@@ -2,18 +2,26 @@ import { useRef } from 'react'
 import SwipeCard from '../../../core/components/SwipeCard'
 import CardFace from './CardFace'
 import DeckProgress from './DeckProgress'
+import ScreenHeading from './ScreenHeading'
 import { BanIcon, CheckIcon, CloseIcon, HeartIcon } from './icons'
 import { themeFor } from '../cuisineThemes'
 
 // The current cuisine floating on its colour, with Pass / Yes please underneath. The drag and
 // fling come from the shared SwipeCard; the buttons trigger the same fling through its ref.
-function SwipeDeck({ deck, index, onSwipe, teaseText, topLeft = null, roundLabel = null, footer = null, reactions = false, cravingAvailable = true }) {
+function SwipeDeck({ deck, index, onSwipe, teaseText, topLeft = null, roundLabel = null, heading = 'Swipe on cuisines', footer = null, reactions = false, cravingAvailable = true }) {
   const cardRef = useRef(null)
   const current = deck[index]
   const nextImage = deck[index + 1] ? themeFor(deck[index + 1]).image : null
 
   return (
     <div className="card-wrap">
+      <ScreenHeading className="visually-hidden" aria-describedby="card-now">
+        {heading}
+      </ScreenHeading>
+      {/* Says each new card to a screen reader, because after a vote the focus stays on the button. */}
+      <p id="card-now" className="visually-hidden" role="status">
+        {current.name}. {current.tagline ?? current.description}
+      </p>
       <div className="swipe-top">
         {topLeft}
         <DeckProgress total={deck.length} index={index} />

@@ -1,4 +1,5 @@
 import londonCurry from '../home-hero.jpg'
+import ScreenHeading from './ScreenHeading'
 
 // Small copies (224px) of the paintings in ../cuisines, so the strip doesn't slow the first page down.
 const paintings = import.meta.glob('../home-strip/*.jpg', { eager: true, query: '?url', import: 'default' })
@@ -24,9 +25,9 @@ const STEPS = [
 function HomeScreen({ onCreateGroup, onJoinGroup, onPlaySolo, onHowItWorks }) {
   return (
     <div className="screen home-screen">
-      <h1>
+      <ScreenHeading>
         Agree to disagree? <span className="home-pun">Use Dishagree.</span>
-      </h1>
+      </ScreenHeading>
       <p className="subline">Can't decide where to eat? Swipe, and the favourite wins.</p>
 
       <div className="home-hero">

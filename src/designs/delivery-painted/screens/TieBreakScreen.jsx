@@ -1,5 +1,6 @@
 import { ShuffleIcon } from './icons'
 import CuisineRow from './CuisineRow'
+import ScreenHeading from './ScreenHeading'
 
 // `onPickRandom` ("Just pick for us") comes from the shared hooks, so every design picks the
 // same way.
@@ -7,7 +8,7 @@ function TieBreakScreen({ cuisines, onPick, onPickRandom, interactive = true, ro
   return (
     <div className="tie-break">
       {roundLabel && <p className="round-label">{roundLabel}</p>}
-      <h1>It's a tie.</h1>
+      <ScreenHeading>It's a tie.</ScreenHeading>
       <p className="subline">{interactive ? 'Pick one to see restaurants.' : 'Waiting for the host to pick one…'}</p>
 
       <ul className="tie-grid">

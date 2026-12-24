@@ -1,3 +1,5 @@
+import ScreenHeading from './ScreenHeading'
+
 const HOST_NOTICES = {
   gained: "You're now the host.",
   lost: 'Your phone went quiet, so someone else is the host now.',
@@ -16,7 +18,7 @@ function Chrome({ hostNotice }) {
 export function RemovedFromGroup({ onHome }) {
   return (
     <div className="screen">
-      <h1>You're no longer in this group.</h1>
+      <ScreenHeading>You're no longer in this group.</ScreenHeading>
       <p className="subline">The round carried on without you. You can join the next one with the same code.</p>
       <div className="bottom-bar">
         <button type="button" className="btn btn-primary" onClick={onHome}>

@@ -34,7 +34,7 @@ export function AddressSearchTab({ applying, input, setInput, suggestions, error
           ))}
         </ul>
       )}
-      {error && <p className="form-error">{error}</p>}
+      {error && <p className="form-error" role="alert">{error}</p>}
     </div>
   )
 }
@@ -131,7 +131,7 @@ function AdjustSearchAreaPanel({ members, currentAnchorId = null, applying, appl
       )}
       {activeTab === 'visual' && <MapPickerContainer members={members} onApply={onApply} applying={applying} />}
 
-      {applyError && <p className="form-error">{applyError}</p>}
+      {applyError && <p className="form-error" role="alert">{applyError}</p>}
     </Modal>
   )
 }

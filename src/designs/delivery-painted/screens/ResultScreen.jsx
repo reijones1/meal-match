@@ -3,6 +3,7 @@ import { cuisineStyle } from '../cuisineThemes'
 import TieBreakScreen from './TieBreakScreen'
 import RisoImage from './RisoImage'
 import { ResultsLoading } from './Loading'
+import ScreenHeading from './ScreenHeading'
 
 // The winner, as a white bottom sheet over the restaurant map. A strip of the winning
 // cuisine's colour and its small image carry the cuisine through. Logic: core/hooks/useResult.
@@ -26,7 +27,7 @@ function ResultScreen({
   if (phase === 'none-liked') {
     return (
       <div className="results">
-        <h1>Nothing got a yes.</h1>
+        <ScreenHeading>Nothing got a yes.</ScreenHeading>
         <p className="subline">Try another round.</p>
         <div className="bottom-bar">
           {secondaryAction && (
@@ -65,7 +66,7 @@ function ResultScreen({
 
         <div className="sheet-head">
           <div aria-live="polite">
-            <h1 className="result-headline">{vote?.chosen?.name ?? winner.name} it is.</h1>
+            <ScreenHeading className="result-headline">{vote?.chosen?.name ?? winner.name} it is.</ScreenHeading>
             {vote ? (
               <p className="subline">{placeVote.message}</p>
             ) : (

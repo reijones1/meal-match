@@ -81,7 +81,15 @@ describe('asking what a place is like', () => {
     asked = []
     gemini = () => Response.json(shrug)
     assert.deepEqual(await (await tap()).json(), { unavailable: 'none' })
-    assert.equal(asked.length, 3) // the database, then Gemini twice
+    assert.deepEqual(asked.map(({ url }) => url.startsWith('https://db.test') ? 'database' : 'Gemini'), ['database', 'Gemini', 'database', 'Gemini'])
+  })
+
+  test("doesn't ask again when that would be over the daily limit", async () => {
+    const claims = [PLACE, { allowed: false }]
+    database = () => Response.json(claims.shift())
+    gemini = () => Response.json({ steps: [] })
+    assert.deepEqual(await (await tap()).json(), { unavailable: 'none' })
+    assert.equal(asked.filter(({ url }) => !url.startsWith('https://db.test')).length, 1)
   })
 
   test("doesn't pass on Gemini's own error", async () => {

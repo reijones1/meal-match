@@ -139,14 +139,21 @@ export function createNearbyChecker({ center, radiusMiles }) {
 }
 
 // One checker per group, kept in memory for the session so the lobby's free checks are still
-// there when the host's app builds step 2. Replaced when the centre moves or the radius changes.
+// there when the host's app builds step 2. Replaced when the centre moves well away or the radius changes.
+// Each new one is about 32 searches. They're free, but they count towards Google's daily limit, so a
+// group gets a few at most, however many people join and wherever they are.
 const checkers = new Map()
-const MOVED_MILES = 0.25
+const checkersMade = new Map() // group id -> how many so far
+const MOVED_MILES = 1
+const MAX_CHECKERS_PER_GROUP = 4
 
 export function getNearbyChecker(groupId, { center, radiusMiles }) {
   if (!center || !import.meta.env.VITE_GOOGLE_PLACES_API_KEY) return null
   const existing = checkers.get(groupId)
   if (existing && existing.radiusMiles === radiusMiles && milesApart(existing.center, center) < MOVED_MILES) return existing
+  const made = checkersMade.get(groupId) ?? 0
+  if (existing && made >= MAX_CHECKERS_PER_GROUP) return existing
+  checkersMade.set(groupId, made + 1)
   const next = createNearbyChecker({ center, radiusMiles })
   checkers.set(groupId, next)
   return next

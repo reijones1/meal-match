@@ -4,6 +4,7 @@ import { initialOf } from '../../../lib/initials'
 import SwipeSettings from './SwipeSettings'
 import { GearIcon } from './icons'
 import { SkeletonRows } from './Loading'
+import ScreenHeading from './ScreenHeading'
 
 function LobbyScreen({
   group,
@@ -35,7 +36,7 @@ function LobbyScreen({
   if (kickedOut) {
     return (
       <div className="screen">
-        <h1>You've been removed from this group.</h1>
+        <ScreenHeading>You've been removed from this group.</ScreenHeading>
         <div className="bottom-bar">
           <button type="button" className="btn btn-primary" onClick={onLeave}>
             Back to home
@@ -48,7 +49,7 @@ function LobbyScreen({
   const renderMembers = (locationStates) => (
       <section className="member-list-section" aria-label="Members">
         {membersStatus === 'loading' && <SkeletonRows avatars />}
-        {membersStatus === 'error' && <p className="restaurant-status restaurant-error">{membersError}</p>}
+        {membersStatus === 'error' && <p className="restaurant-status restaurant-error" role="alert">{membersError}</p>}
         {membersStatus === 'ready' && members.length === 0 && (
           <p className="restaurant-status">No one has joined yet.</p>
         )}
@@ -80,7 +81,7 @@ function LobbyScreen({
             ))}
           </ul>
         )}
-        {kickError && <p className="form-error">{kickError}</p>}
+        {kickError && <p className="form-error" role="alert">{kickError}</p>}
         <button type="button" className="btn-refresh" onClick={loadMembers} disabled={membersStatus === 'loading'}>
           {membersStatus === 'loading' ? 'Refreshing…' : 'Refresh list'}
         </button>
@@ -102,9 +103,9 @@ function LobbyScreen({
 
       <div>
         <div className="lobby-header">
-          <h1>
+          <ScreenHeading>
             {membersStatus === 'ready' ? `${members.length} ${members.length === 1 ? 'person' : 'people'} here` : 'Your group'}
-          </h1>
+          </ScreenHeading>
           <p className="room-code-display" aria-label={`Join code ${group.room_code.split('').join(' ')}`}>
             {group.room_code}
           </p>
@@ -141,7 +142,7 @@ function LobbyScreen({
               </button>
             ))}
           </div>
-          {quickPickError && <p className="form-error">{quickPickError}</p>}
+          {quickPickError && <p className="form-error" role="alert">{quickPickError}</p>}
         </section>
       )}
 
@@ -159,7 +160,7 @@ function LobbyScreen({
         ) : (
           <p className="restaurant-status">Waiting for the host to start swiping…</p>
         )}
-        {startError && <p className="form-error">{startError}</p>}
+        {startError && <p className="form-error" role="alert">{startError}</p>}
         <button type="button" className="btn-text" onClick={handleLeaveGroup} disabled={leaving}>
           {leaving ? 'Leaving…' : 'Leave group'}
         </button>

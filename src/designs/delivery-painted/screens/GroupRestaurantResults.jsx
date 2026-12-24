@@ -141,8 +141,8 @@ function GroupRestaurantResults({
       {!isWinnerCuisine && areaLabel && <p className="radius-label">{areaLabel}</p>}
 
       {isWinnerCuisine
-        ? computeError && !vote && <p className="restaurant-status restaurant-error">{computeError}</p>
-        : previewError && <p className="restaurant-status restaurant-error">{previewError}</p>}
+        ? computeError && !vote && <p className="restaurant-status restaurant-error" role="alert">{computeError}</p>
+        : previewError && <p className="restaurant-status restaurant-error" role="alert">{previewError}</p>}
 
       {canRetrySearch && (
         <button type="button" className="btn btn-primary" onClick={handleRetrySearch}>

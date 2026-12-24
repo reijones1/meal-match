@@ -12,12 +12,6 @@ function RestaurantCard({ restaurant, index, active, onSelect, userLocation, tra
     onSelect?.(restaurant.id)
   }
 
-  function handleKeyDown(event) {
-    if (event.key !== 'Enter' && event.key !== ' ') return
-    event.preventDefault()
-    handleSelect()
-  }
-
   // Both action buttons stop the click from also selecting the card underneath them.
   function handleDirectionsClick(event) {
     event.stopPropagation()
@@ -31,11 +25,7 @@ function RestaurantCard({ restaurant, index, active, onSelect, userLocation, tra
   return (
     <div
       className={`restaurant-item${index === 0 ? " restaurant-item-featured" : ""}${active ? " restaurant-item-active" : ""}`}
-      role="button"
-      tabIndex={0}
-      aria-pressed={Boolean(active)}
       onClick={handleSelect}
-      onKeyDown={handleKeyDown}
     >
       {index != null && <span className="restaurant-index">{index + 1}</span>}
 
@@ -44,7 +34,11 @@ function RestaurantCard({ restaurant, index, active, onSelect, userLocation, tra
       </div>
 
       <div className="restaurant-info">
-        <span className="restaurant-name">{restaurant.name}</span>
+        {/* The whole card can be tapped. For a keyboard or a screen reader it's the name, a button of its own beside
+            the other two: a button around them would swallow their key presses. Its click is the card's. */}
+        <button type="button" className="restaurant-name restaurant-select" aria-pressed={Boolean(active)}>
+          {restaurant.name}
+        </button>
         <span className="restaurant-meta">{travelAndPrice}</span>
         {ratingAndHours && <span className="restaurant-rating">{ratingAndHours}</span>}
         <span className="restaurant-address">{restaurant.address}</span>

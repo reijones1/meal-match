@@ -74,6 +74,11 @@ function chunk(items, size) {
   return chunks
 }
 
+// The same question within a few minutes gets the same answer, from this page's memory only, like the searches in
+// places.js. Google charges for every pair of places, and tapping between the cuisines asks again each time.
+const MATRIX_CACHE_MS = 15 * 60 * 1000
+const matrixCache = new Map()
+
 // Batched multi-origin/multi-destination lookup — every participant's location as one
 // "origins" list against every candidate restaurant as one "destinations" list, in as few
 // Distance Matrix requests as the API's size limits require (see chunking above), rather than
@@ -81,10 +86,18 @@ function chunk(items, size) {
 // minutes (or null if that pair came back without a valid route).
 export async function getGroupTravelTimeMatrix(origins, destinations, travelMode = 'WALKING') {
   if (origins.length === 0 || destinations.length === 0) return []
-  return withTimeout(
+  const point = ({ lat, lng }) => [lat, lng]
+  const key = JSON.stringify([travelMode, origins.map(point), destinations.map(point)])
+  const hit = matrixCache.get(key)
+  if (hit && Date.now() - hit.at < MATRIX_CACHE_MS) return hit.promise
+  const promise = withTimeout(
     fetchGroupTravelTimeMatrix(origins, destinations, travelMode),
     'Could not calculate travel times right now.',
   )
+  matrixCache.set(key, { at: Date.now(), promise })
+  // One that failed or took too long must not be remembered, or trying again would just fail again.
+  promise.catch(() => matrixCache.delete(key))
+  return promise
 }
 
 async function fetchGroupTravelTimeMatrix(origins, destinations, travelMode) {

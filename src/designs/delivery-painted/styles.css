@@ -121,6 +121,14 @@
   font-weight: 600;
 }
 
+/* These have light text on their own dark colour, so an outline in the text colour can't be seen on the page. */
+.btn-primary:focus-visible,
+.pill-tab-active:focus-visible,
+.btn-vote[aria-pressed='true']:focus-visible,
+.cuisine-row:focus-visible {
+  outline-color: var(--text);
+}
+
 /* Primary bar with a detail on the right ("Get directions … 9 min"). */
 .btn-split {
   justify-content: space-between;
@@ -1499,6 +1507,15 @@ button.cuisine-row {
   font-weight: 600;
 }
 
+.restaurant-select {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
 .restaurant-item-featured .restaurant-name {
   font-family: var(--display);
   font-size: 18px;
@@ -1704,6 +1721,12 @@ body:has(.place-vote) .map-hero .map-expand-hint {
   border: 0;
   background: transparent;
   cursor: pointer;
+}
+
+/* The button is as big as the map, so an outline around it would be cut off. */
+.map-expand-overlay:focus-visible {
+  outline-color: var(--text);
+  outline-offset: -4px;
 }
 
 .map-expand-hint {

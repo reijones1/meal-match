@@ -62,7 +62,7 @@ function GroupResultsScreen({
     return (
       <div className="results">
         <HeadToHead {...headToHead} isHost={isHost} onSkip={handleSkipRematch} />
-        {rematchError && <p className="form-error">{rematchError}</p>}
+        {rematchError && <p className="form-error" role="alert">{rematchError}</p>}
       </div>
     )
   }
@@ -77,8 +77,8 @@ function GroupResultsScreen({
         interactive={isHost}
       />
       {isHost && deciding && <p className="restaurant-status">Saving…</p>}
-      {decideError && <p className="form-error">{decideError}</p>}
-      {rematchError && <p className="form-error">{rematchError}</p>}
+      {decideError && <p className="form-error" role="alert">{decideError}</p>}
+      {rematchError && <p className="form-error" role="alert">{rematchError}</p>}
     </div>
   )
 }

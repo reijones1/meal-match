@@ -92,7 +92,7 @@ function PlaceVote({ vote, listLength, travelMode, origin, sending, error, sent,
       ) : (
         <Choices vote={vote} travelMode={travelMode} sending={sending} handleVote={handleVote} descriptions={descriptions} />
       )}
-      {error && !vote.chosen && <p className="form-error">{error}</p>}
+      {error && !vote.chosen && <p className="form-error" role="alert">{error}</p>}
       <div className="text-actions">
         {vote.canDecide && (
           <button type="button" className="btn-text" onClick={handleDecide} disabled={sending}>

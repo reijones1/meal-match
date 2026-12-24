@@ -7,6 +7,7 @@ import { GearIcon } from './icons'
 import { LoadingBar } from './Loading'
 import CuisineBackdrop from './CuisineBackdrop'
 import { cuisineStyle } from '../cuisineThemes'
+import ScreenHeading from './ScreenHeading'
 
 function SoloScreen({
   onExit,
@@ -38,9 +39,9 @@ function SoloScreen({
           <GearIcon />
         </button>
 
-        <h1>Swipe on your own.</h1>
+        <ScreenHeading>Swipe on your own.</ScreenHeading>
         <p className="subline">Say yes or pass to each cuisine, then see places near you for your favourite.</p>
-        {deckError && <p className="form-error">{deckError}</p>}
+        {deckError && <p className="form-error" role="alert">{deckError}</p>}
 
         <div className="bottom-bar">
           <button type="button" className="btn btn-primary" onClick={handleStart} disabled={building}>

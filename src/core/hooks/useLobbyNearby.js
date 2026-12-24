@@ -8,7 +8,7 @@ const REFRESH_MS = 15000
 // Host only. Works out the group's search centre from the members who've shared a location and
 // starts the free "enough restaurants nearby" checks as soon as there is one, so that step 1 and
 // step 2 can be built with no wait. Re-runs when people join or leave or the centre moves (the
-// checker is only replaced when the centre has moved about a quarter of a mile). The answers
+// checker is only replaced when the centre has moved about a mile, and only a few times). The answers
 // stay in memory (see nearbyCuisines.js); nothing is stored. Location points come from the same
 // database function the lobby map uses, so this makes no extra Google calls beyond the checks.
 export function useLobbyNearby({ groupId, isHost, memberCount }) {

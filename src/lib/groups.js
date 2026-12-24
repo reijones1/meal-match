@@ -17,6 +17,7 @@ const FRIENDLY_ERRORS = {
   INVALID_NAME: 'Please enter a name of up to 40 characters.',
   NO_ROOM_CODE: 'Could not generate a unique room code. Please try again.',
   TOO_MANY_GROUPS: "You're already in several groups. Leave one of them first, then try again.",
+  TOO_MANY_WRONG_CODES: "That's a lot of wrong codes. Wait an hour, then try again.",
   GROUP_FULL: 'This group is full. Ask the host to start a new one.',
 }
 
@@ -42,8 +43,11 @@ export async function joinGroupByCode(roomCode, displayName) {
   await ensureSession()
   const { data, error } = await supabase
     .rpc('join_group', { p_room_code: roomCode, p_display_name: displayName })
-    .single()
+    .maybeSingle()
   if (error) throw friendlyError(error)
+  // A wrong code gets no answer, not an error, so that the database can count it. (Before
+  // 20261223000005_wrong_codes_limit.sql it was the error GROUP_NOT_FOUND.)
+  if (!data) throw friendlyError({ message: 'GROUP_NOT_FOUND' })
   return { group: { id: data.group_id, room_code: data.room_code }, memberId: data.member_id, isHost: data.is_host }
 }
 

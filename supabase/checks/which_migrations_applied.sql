@@ -67,6 +67,9 @@ select * from (values
   ('place_descriptions (20261223000004)',
      to_regclass('private.description_counts') is not null
      and to_regprocedure('public.claim_place_description(uuid,text)') is not null),
+  ('wrong_codes_limit (20261223000005)',
+     to_regclass('private.wrong_codes') is not null
+     and coalesce(pg_get_functiondef(to_regprocedure('public.join_group(text,text)')) like '%TOO_MANY_WRONG_CODES%', false)),
   ('pg_cron switched on',
      exists (select 1 from pg_extension where extname = 'pg_cron'))
 ) as t(what, applied);

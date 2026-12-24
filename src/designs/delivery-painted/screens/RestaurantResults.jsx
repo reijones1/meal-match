@@ -60,7 +60,7 @@ function RestaurantResults({
               onChange={(event) => setManualLocationInput(event.target.value)}
             />
           </label>
-          {manualLocationError && <p className="form-error">{manualLocationError}</p>}
+          {manualLocationError && <p className="form-error" role="alert">{manualLocationError}</p>}
           <button
             type="submit"
             className="btn btn-primary"
@@ -98,7 +98,7 @@ function RestaurantResults({
       )}
 
       {searchStatus === 'searching' && <ResultsLoading headline={`Finding ${cuisine.name} near you…`} />}
-      {searchStatus === 'error' && <p className="restaurant-status restaurant-error">{searchError}</p>}
+      {searchStatus === 'error' && <p className="restaurant-status restaurant-error" role="alert">{searchError}</p>}
       {searchStatus === 'success' && restaurants.length === 0 && allClosedRightNow && (
         <p className="restaurant-status">No matching restaurants are open right now.</p>
       )}

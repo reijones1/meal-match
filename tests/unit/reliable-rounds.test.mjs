@@ -4,7 +4,8 @@ import { describe, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createCatchUp, unlessSame } from '../../src/lib/catchUp.js'
 import { keepTrying } from '../../src/lib/keepTrying.js'
-import { clearSession, MAX_AGE_MS, readSession, saveSession, screenToReturnTo } from '../../src/lib/savedSession.js'
+import { keepLastSwipe, readLastSwipe } from '../../src/lib/lastSwipe.js'
+import { clearSession, clearSolo, MAX_AGE_MS, readSession, readSolo, saveSession, saveSolo, screenToReturnTo } from '../../src/lib/savedSession.js'
 import { shuffleBySeed } from '../../src/lib/shuffle.js'
 import { addVotes, countOtherLikes, hasFinishedDeck, resumeDeck } from '../../src/lib/votes.js'
 
@@ -236,6 +237,20 @@ describe('saved session', () => {
     assert.doesNotThrow(() => saveSession(session, { storage: blocked }))
   })
 
+  test('a round on your own is kept the same way, apart from the group one', () => {
+    const storage = fakeStorage()
+    const round = { stage: 'cuisines', deck: [{ id: 'thai' }], index: 1, answers: { thai: true }, winnerId: null }
+    saveSolo(round, { storage, now: 1000 })
+    const { savedAt: _savedAt, ...back } = readSolo({ storage, now: 2000 })
+    assert.deepEqual(back, round)
+    assert.equal(readSession({ storage, now: 2000 }), null)
+    assert.equal(readSolo({ storage, now: 1000 + MAX_AGE_MS }), null)
+    clearSolo({ storage })
+    assert.equal(readSolo({ storage, now: 2000 }), null)
+    storage.setItem('mealmatch-solo', '{broken')
+    assert.equal(readSolo({ storage }), null)
+  })
+
   test('the screen to return to follows the group, not the screen they left', () => {
     const at = (saved, roundStarted, hasResult) => screenToReturnTo(saved, { roundStarted, hasResult })
     assert.equal(at('lobby', false, false), 'lobby')
@@ -245,5 +260,34 @@ describe('saved session', () => {
     assert.equal(at('results', true, true), 'results')
     assert.equal(at('lobby', true, true), 'lobby', 'back in the lobby after "Play again", before the host')
     assert.equal(at('results', false, true), 'results', 'the host has gone back to the lobby, they have not')
+  })
+})
+
+describe('the swipe that can still be undone', () => {
+  const inMemory = () => {
+    const kept = new Map()
+    return { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v), removeItem: (k) => kept.delete(k) }
+  }
+  const round = { memberId: 'sam', startedAt: '2026-12-24T18:00:00Z' }
+  const swipe = { name: 'Thai', liked: true, reaction: 'craving' }
+
+  test('comes back after a refresh, only for the same person and round', () => {
+    const storage = inMemory()
+    keepLastSwipe({ ...swipe, ...round }, { storage })
+    assert.deepEqual(readLastSwipe(round, { storage }), swipe)
+    assert.equal(readLastSwipe({ ...round, startedAt: 'later' }, { storage }), null)
+    assert.equal(readLastSwipe({ ...round, memberId: 'alex' }, { storage }), null)
+  })
+
+  test('is forgotten once saved or undone, and copes with storage that is blocked or full of rubbish', () => {
+    const storage = inMemory()
+    keepLastSwipe({ ...swipe, ...round }, { storage })
+    keepLastSwipe(null, { storage })
+    assert.equal(readLastSwipe(round, { storage }), null)
+    storage.setItem('mealmatch-last-swipe', 'rubbish')
+    assert.equal(readLastSwipe(round, { storage }), null)
+    const blocked = { getItem: () => { throw new Error('blocked') }, setItem: () => { throw new Error('blocked') } }
+    keepLastSwipe({ ...swipe, ...round }, { storage: blocked })
+    assert.equal(readLastSwipe(round, { storage: blocked }), null)
   })
 })

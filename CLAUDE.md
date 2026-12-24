@@ -51,7 +51,9 @@ Home → Start a group / Join → **Lobby** (room code, host starts) → **Swipe
 - Then restaurants near the host (their app runs the search). The best three go to a vote: only a count is shown, never who voted for what, and every phone ends on the same place ("Basil & Lime it is."). A tie goes to the one higher on the list, and the host can **Decide now**. The host can switch the three between **Best** (rating and travel time) and **Cheapest**, which reorders the saved list and starts the vote again, with no new Google search. **See all places** is the whole list: the ten best, plus the three cheapest if they aren't among them. Under each of the three are three lines from Gemini: every phone asks for its own, and they're never shared or saved (Google's terms).
 - Only the host can change the search area, which starts that vote again; in v3 the distance choice is inside **Adjust search area**.
 
-Rules the code relies on: joining after swiping starts is refused; the host's actions broadcast to everyone through Supabase Realtime (`group_tallies`, `groups`); the restaurant vote is run by the database (`place_vote` migration), not the host's phone; each browser context is a separate anonymous identity (two tabs in one browser are one person).
+**Solo** is the same round for one person, with nothing sent to the database: moods, then cuisines. Liked several: **"You liked 3."** → pick one, or **Just pick for me**. Then the first three places (Best, Cheapest or Closest), pick one, directions or **Send to a friend**. No Craving or Not tonight, and no lines from Gemini, which the database only allows for a group's vote.
+
+Rules the code relies on: joining after swiping starts is refused; each person's latest swipe is held on their phone until the next one so it can be undone (the last card is saved at once), and the database never changes a saved vote; the host's actions broadcast to everyone through Supabase Realtime (`group_tallies`, `groups`); the restaurant vote is run by the database (`place_vote` migration), not the host's phone; each browser context is a separate anonymous identity (two tabs in one browser are one person).
 
 ## Testing
 
@@ -65,7 +67,8 @@ E2E_DEV_DB=yes npm run test:e2e      # terminal 2
 
 - `E2E_DEV_DB=yes` is a deliberate confirmation that you're on dev; the tests refuse to run without it.
 - Optional: `E2E_BASE_URL` (default `http://localhost:5173`), `E2E_DESIGN` (default `meal-match`). Selectors use the `meal-match` design's wording; another design with different labels needs its own run.
-- Not covered yet: solo mode, kicking someone, changing the distance, anchoring to a member, the restaurant list itself (the tests block Google, which costs money per session). `supabase/TEST_CHECKLIST.md` is the manual list for those.
+- `solo.test.mjs` plays solo mode in the live design with a pretend Google, so it costs nothing and creates no rows.
+- Not covered yet: kicking someone, changing the distance, anchoring to a member, the restaurant list itself (the tests block Google, which costs money per session). `supabase/TEST_CHECKLIST.md` is the manual list for those.
 - If a test fails, don't loosen the assertion to make it pass; work out whether the app or the test is wrong, and tell Rei which.
 
 ## Costs and privacy

@@ -22,8 +22,8 @@ function JoinGroupScreen({
       <ScreenHeading>{isJoin ? 'Join a group' : 'Start a group'}</ScreenHeading>
       {inviteCode && (
         <p className="subline">
-          Your friends are deciding where to eat. Everyone swipes yes or no on different foods, and Dishagree finds what
-          most of you fancy.
+          Your friends are deciding where to eat. Everyone swipes yes or no on different foods, and the one
+          with the most yeses wins.
         </p>
       )}
 

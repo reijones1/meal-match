@@ -11,11 +11,15 @@ const CELEBRATION_MS = 1100
 // to decide the winner itself or to prompt a redundant tie-break screen.
 //
 // `placeVote` (groups only, see usePlaceVote): the vote on a restaurant, which takes the list's place.
-export function useResult({ cuisines, answers, predeterminedWinner, placeVote }) {
+//
+// `winnerId` and `onWinner` (solo only): the cuisine picked before a refresh, and where to remember a new one.
+export function useResult({ cuisines, answers, predeterminedWinner, placeVote, winnerId, onWinner }) {
   const liked = cuisines.filter((c) => answers[c.id])
-  const [selectedWinner, setSelectedWinner] = useState(null)
+  const [selectedWinner, setSelectedWinner] = useState(() => liked.find((c) => c.id === winnerId) ?? null)
   const [activeCuisine, setActiveCuisine] = useState(null)
   const [celebrating, setCelebrating] = useState(false)
+  // On your own: the restaurant they've picked, which takes the list's place. (A group votes: see `placeVote`.)
+  const [pickedPlace, setPickedPlace] = useState(null)
 
   const winner = predeterminedWinner ?? (liked.length === 1 ? liked[0] : selectedWinner)
 
@@ -48,9 +52,14 @@ export function useResult({ cuisines, answers, predeterminedWinner, placeVote })
     if (isVoteShown) setActiveCuisine(null)
   }, [isVoteShown])
 
-  // "Just pick for us" on your own: a random one of the cuisines you liked.
+  function pickWinner(cuisine) {
+    setSelectedWinner(cuisine)
+    onWinner?.(cuisine.id)
+  }
+
+  // "Just pick for me" on your own: a random one of the cuisines you liked.
   function pickRandom() {
-    setSelectedWinner(liked[Math.floor(Math.random() * liked.length)])
+    pickWinner(liked[Math.floor(Math.random() * liked.length)])
   }
 
   return {
@@ -62,7 +71,9 @@ export function useResult({ cuisines, answers, predeterminedWinner, placeVote })
     setActiveCuisine,
     vote,
     celebrating,
-    setSelectedWinner,
+    setSelectedWinner: pickWinner,
     pickRandom,
+    pickedPlace,
+    setPickedPlace,
   }
 }

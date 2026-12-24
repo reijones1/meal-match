@@ -6,7 +6,9 @@ import { getTravelPreference } from '../../lib/travelPreference'
 import { geocodeLocationText } from '../../lib/geocode'
 import { searchRestaurantsByCuisine } from '../../lib/places'
 import { getTravelTimes } from '../../lib/distanceMatrix'
-import { sortByBest, sortByCheapest, sortByClosest, withBestScore } from '../../lib/ranking'
+import { placeMessage, sendPlace } from '../../lib/placeVote'
+import { bestAndCheapest, sortByBest, sortByCheapest, sortByClosest, withBestScore } from '../../lib/ranking'
+import { useShare } from './useShare'
 
 export const SORT_OPTIONS = [
   { id: 'best', label: 'Best' },
@@ -23,8 +25,10 @@ export const TRAVEL_MODE_OPTIONS = [
 export const RADIUS_OPTIONS_MILES = [1, 3, 5, 10]
 const DEFAULT_RADIUS_MILES = 3 // ~5km — roughly the "reasonable radius" default asked for
 const MAX_RESULTS = 10
+const SHORTLIST_PLACES = 3 // as many as a group votes on
 
-export function useSoloRestaurants({ cuisine }) {
+// `pickedPlace` and `setPickedPlace` (see useResult): only from designs that let you pick one of the first three.
+export function useSoloRestaurants({ cuisine, pickedPlace: tappedPlace = null, setPickedPlace }) {
   const [coords, setCoords] = useState(null)
   const [locationStatus, setLocationStatus] = useState('locating') // locating | denied | ready
   const [locationErrorMessage, setLocationErrorMessage] = useState('')
@@ -35,6 +39,7 @@ export function useSoloRestaurants({ cuisine }) {
 
   const [searchStatus, setSearchStatus] = useState('idle') // idle | searching | success | error
   const [searchError, setSearchError] = useState('')
+  const [searchAttempt, setSearchAttempt] = useState(0) // goes up with each "Try again"
   const [baseRestaurants, setBaseRestaurants] = useState([])
   const [restaurants, setRestaurants] = useState([])
   const [allClosedRightNow, setAllClosedRightNow] = useState(false)
@@ -47,6 +52,7 @@ export function useSoloRestaurants({ cuisine }) {
   const [radiusMiles, setRadiusMiles] = useState(DEFAULT_RADIUS_MILES)
   const [activeId, setActiveId] = useState(null)
   const [mapExpanded, setMapExpanded] = useState(false)
+  const [browsing, setBrowsing] = useState(false) // looking at the whole list rather than the first three
 
   const [panelOpen, setPanelOpen] = useState(false)
   const [applying, setApplying] = useState(false)
@@ -150,7 +156,7 @@ export function useSoloRestaurants({ cuisine }) {
         const openOnly = withDistance.filter((r) => !r.openStatus.hoursAvailable || r.openStatus.isOpenNow)
         setAllClosedRightNow(withDistance.length > 0 && openOnly.length === 0)
 
-        const capped = sortByBest(withBestScore(openOnly, 'distanceMiles')).slice(0, MAX_RESULTS)
+        const capped = bestAndCheapest(withBestScore(openOnly, 'distanceMiles'), MAX_RESULTS)
         setBaseRestaurants(capped)
         setRestaurants(capped)
         setSearchStatus('success')
@@ -165,7 +171,7 @@ export function useSoloRestaurants({ cuisine }) {
     return () => {
       cancelled = true
     }
-  }, [coords, radiusMiles, cuisine])
+  }, [coords, radiusMiles, cuisine, searchAttempt])
 
   // Enrich with real travel times once the base list (and travel mode) are known. Kept as
   // a separate effect/state from the search above so this can re-run on its own (e.g. the
@@ -208,6 +214,26 @@ export function useSoloRestaurants({ cuisine }) {
     return sortByBest(restaurants)
   }, [restaurants, sortMode, metricKey])
 
+  const shortlist = useMemo(() => sortedRestaurants.slice(0, SHORTLIST_PLACES), [sortedRestaurants])
+  // The newest copy of it: travel times can arrive after the tap.
+  const pickedPlace = tappedPlace && (restaurants.find((r) => r.id === tappedPlace.id) ?? tappedPlace)
+  const mapRestaurants = useMemo(
+    () => (pickedPlace ? [pickedPlace] : browsing ? sortedRestaurants : shortlist),
+    [pickedPlace, browsing, sortedRestaurants, shortlist],
+  )
+
+  // Picking a place, going back and opening the whole list each start at the top.
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [pickedPlace?.id, browsing])
+
+  function handlePick(place) {
+    setActiveId(null)
+    setPickedPlace(place)
+  }
+
+  const { outcome, handleShare } = useShare(() => sendPlace(pickedPlace))
+
   // VisualTab (shared with group mode) expects a `members` list with lat/lng to show pins
   // and place the search pin — a solo session is just "one member": yourself.
   const soloMembers = coords ? [{ id: 'me', display_name: 'You', lat: coords.lat, lng: coords.lng }] : []
@@ -242,8 +268,19 @@ export function useSoloRestaurants({ cuisine }) {
     applyError,
     areaLabel,
     sortedRestaurants,
+    shortlist,
+    pickedPlace,
+    mapRestaurants,
+    browsing,
+    setBrowsing,
     soloMembers,
     selectedRestaurant,
+    handlePick,
+    handleUnpick: () => setPickedPlace(null),
+    handleRetrySearch: () => setSearchAttempt((n) => n + 1),
+    sent: outcome,
+    chatText: pickedPlace ? placeMessage(pickedPlace) : '',
+    handleSend: handleShare,
     handleManualLocationSubmit,
     handleApplySearchArea,
   }

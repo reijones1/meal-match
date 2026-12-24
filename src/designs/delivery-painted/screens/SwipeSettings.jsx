@@ -4,8 +4,9 @@ import { CARD_TYPES, DECK_SIZE_OPTIONS } from '../../../lib/deck'
 import { DISHES_ENABLED } from '../../../lib/features'
 import { MIN_ENABLED_CUISINES, MIN_ENABLED_MOODS } from '../../../lib/moodDeck'
 
-// `twoStep`: group rounds, where everyone swipes six moods first and this sets the cuisine cards after.
-function SwipeSettings({ settings, onChange, disabled, twoStep = false }) {
+// `twoStep`: rounds that start with six moods, where this sets the cuisine cards after. `solo`: there's nobody
+// to outvote, so no Craving or Not tonight.
+function SwipeSettings({ settings, onChange, disabled, twoStep = false, solo = false }) {
   function update(patch) {
     onChange({ ...settings, ...patch })
   }
@@ -19,40 +20,34 @@ function SwipeSettings({ settings, onChange, disabled, twoStep = false }) {
 
   return (
     <div className="swipe-settings">
-      <div className="settings-row">
-        <span className="settings-label" id="settings-cards-label">Cards</span>
-        <p className="settings-hint">What everyone swipes on.</p>
-        <div className="pill-tabs" role="group" aria-labelledby="settings-cards-label">
-          <button
-            type="button"
-            className={`pill-tab${settings.cardType === CARD_TYPES.CUISINES ? ' pill-tab-active' : ''}`}
-            onClick={() => update({ cardType: CARD_TYPES.CUISINES })}
-            aria-pressed={settings.cardType === CARD_TYPES.CUISINES}
-            disabled={disabled}
-          >
-            Cuisines
-          </button>
-          {DISHES_ENABLED ? (
-            <button
-              type="button"
-              className={`pill-tab${settings.cardType === CARD_TYPES.DISHES ? ' pill-tab-active' : ''}`}
-              onClick={() => update({ cardType: CARD_TYPES.DISHES })}
-              aria-pressed={settings.cardType === CARD_TYPES.DISHES}
-              disabled={disabled}
-            >
-              Specific dishes
-            </button>
-          ) : (
-            <button type="button" className="pill-tab" aria-disabled="true">
-              Specific dishes <span className="coming-soon">Coming soon</span>
-            </button>
-          )}
+      {/* A choice only while there's more than one kind of card (lib/features.js). */}
+      {DISHES_ENABLED && (
+        <div className="settings-row">
+          <span className="settings-label" id="settings-cards-label">Cards</span>
+          <p className="settings-hint">{solo ? 'What you swipe on.' : 'What everyone swipes on.'}</p>
+          <div className="pill-tabs" role="group" aria-labelledby="settings-cards-label">
+            {[
+              ['Cuisines', CARD_TYPES.CUISINES],
+              ['Specific dishes', CARD_TYPES.DISHES],
+            ].map(([label, value]) => (
+              <button
+                key={value}
+                type="button"
+                className={`pill-tab${settings.cardType === value ? ' pill-tab-active' : ''}`}
+                onClick={() => update({ cardType: value })}
+                aria-pressed={settings.cardType === value}
+                disabled={disabled}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
         </div>
-      </div>
+      )}
 
       <div className="settings-row">
         <span className="settings-label" id="settings-size-label">Deck size</span>
-        <p className="settings-hint">How many cards each person sees. Fewer cards means a quicker round.</p>
+        <p className="settings-hint">{solo ? 'How many cuisines you see after the moods.' : 'How many cards each person sees.'} Fewer cards means a quicker round.</p>
         <div className="pill-tabs" role="group" aria-labelledby="settings-size-label">
           {DECK_SIZE_OPTIONS.map((size) => (
             <button
@@ -71,29 +66,31 @@ function SwipeSettings({ settings, onChange, disabled, twoStep = false }) {
 
       {twoStep && settings.cardType === CARD_TYPES.CUISINES && (
         <>
-          <div className="settings-row">
-            <span className="settings-label" id="settings-reactions-label">Craving and Not tonight</span>
-            <p className="settings-hint">
-              Extra buttons in step 2. Craving is a strong yes (worth 1½ yeses, one each). Not tonight rules a cuisine out for everyone.
-            </p>
-            <div className="pill-tabs" role="group" aria-labelledby="settings-reactions-label">
-              {[
-                ['On', true],
-                ['Off', false],
-              ].map(([label, value]) => (
-                <button
-                  key={label}
-                  type="button"
-                  className={`pill-tab${Boolean(settings.reactionsOn) === value ? ' pill-tab-active' : ''}`}
-                  onClick={() => update({ reactionsOn: value })}
-                  aria-pressed={Boolean(settings.reactionsOn) === value}
-                  disabled={disabled}
-                >
-                  {label}
-                </button>
-              ))}
+          {!solo && (
+            <div className="settings-row">
+              <span className="settings-label" id="settings-reactions-label">Craving and Not tonight</span>
+              <p className="settings-hint">
+                Extra buttons in step 2. Craving is a strong yes (worth 1½ yeses, one each). Not tonight rules a cuisine out for everyone.
+              </p>
+              <div className="pill-tabs" role="group" aria-labelledby="settings-reactions-label">
+                {[
+                  ['On', true],
+                  ['Off', false],
+                ].map(([label, value]) => (
+                  <button
+                    key={label}
+                    type="button"
+                    className={`pill-tab${Boolean(settings.reactionsOn) === value ? ' pill-tab-active' : ''}`}
+                    onClick={() => update({ reactionsOn: value })}
+                    aria-pressed={Boolean(settings.reactionsOn) === value}
+                    disabled={disabled}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
+          )}
 
           <div className="settings-row">
             <span className="settings-label" id="settings-moods-label">Moods</span>

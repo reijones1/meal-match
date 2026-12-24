@@ -233,6 +233,7 @@ function GroupRestaurantResults({
                       active={r.id === activeId}
                       onSelect={setActiveId}
                       userLocation={myLocation}
+                      origin={myLocation}
                       travelMode={travelMode}
                       groupMode
                     />
@@ -252,7 +253,7 @@ function GroupRestaurantResults({
               )}
 
               <div className="bottom-bar">
-                <DirectionsButton restaurant={selectedRestaurant} origin={myLocation} travelMode={travelMode} />
+                <DirectionsButton restaurant={selectedRestaurant} origin={myLocation} travelMode={travelMode} named />
                 <DeliveryLink cuisine={cuisine} onOpen={() => setActiveTab('delivery')} />
               </div>
             </>

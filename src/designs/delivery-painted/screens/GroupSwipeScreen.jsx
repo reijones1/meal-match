@@ -8,6 +8,8 @@ import MoodBackdrop from './MoodBackdrop'
 import { hasMoodBackdrop } from './moodPictures'
 import { LoadingBar } from './Loading'
 import ScreenHeading from './ScreenHeading'
+import YourYeses from './YourYeses'
+import { listNames } from '../listNames'
 
 function GroupSwipeScreen({
   deck,
@@ -30,6 +32,10 @@ function GroupSwipeScreen({
   quiet,
   handleRetryStep2,
   handleSwipe,
+  canUndo,
+  handleUndo,
+  myYeses,
+  waitingForNames,
 }) {
   if (deckError) {
     return <p className="restaurant-status restaurant-error" role="alert">{deckError}</p>
@@ -95,10 +101,14 @@ function GroupSwipeScreen({
           {votesUnsaved
             ? 'Your last votes are still saving. Check your signal…'
             : waiting > 0
-              ? `Waiting for ${waiting} more ${waiting === 1 ? 'person' : 'people'} to finish…`
+              ? // Two or three names are more use than a number. The circles above already show who's done.
+                waitingForNames.length === waiting && waiting <= 3
+                ? `Waiting for ${listNames(waitingForNames)}…`
+                : `Waiting for ${waiting} more ${waiting === 1 ? 'person' : 'people'} to finish…`
               : 'Counting the votes…'}
         </p>
         <QuietPeople {...quiet} />
+        <YourYeses items={myYeses} />
       </div>
     )
   }
@@ -115,6 +125,7 @@ function GroupSwipeScreen({
         deck={deck}
         index={index}
         onSwipe={handleSwipe}
+        onUndo={canUndo ? handleUndo : null}
         teaseText={teaseText}
         topLeft={avatars}
         roundLabel={roundLabel}

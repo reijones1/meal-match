@@ -32,6 +32,9 @@ export function useLobby({ group, memberId, isHost, seenTallyId, onLeave, onStar
   const tallyIdRef = useRef(seenTallyId)
   const memberChangesRef = useRef(0)
   const [leaving, setLeaving] = useState(false)
+  // Whether there's a result this person can go back to. Without it, a guest who taps "Play again" while the others
+  // are still voting on a restaurant is stuck here and never sees where they're going.
+  const [canSeeResult, setCanSeeResult] = useState(Boolean(seenTallyId))
 
   const [starting, setStarting] = useState(false)
   const [startError, setStartError] = useState('')
@@ -68,6 +71,8 @@ export function useLobby({ group, memberId, isHost, seenTallyId, onLeave, onStar
         startedAtRef.current = row?.started_at ?? null
         tallyIdRef.current ??= tally?.id ?? null
       }
+      // Someone who joined after the round ended (it's reopened by then) never had this result.
+      setCanSeeResult(Boolean(tally) && (Boolean(row?.round_started) || tally.id === seenTallyId))
       // A round with no result yet is being played right now, whenever it started.
       const beingPlayed = row?.round_started && !tally
       if (beingPlayed || (row?.started_at && row.started_at !== startedAtRef.current)) {
@@ -345,5 +350,7 @@ export function useLobby({ group, memberId, isHost, seenTallyId, onLeave, onStar
     handleKickMember,
     handleStartSwiping,
     handleQuickPick,
+    canSeeResult,
+    handleSeeResult: () => onQuickResult(memberId),
   }
 }

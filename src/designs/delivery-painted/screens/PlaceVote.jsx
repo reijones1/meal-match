@@ -4,7 +4,7 @@ import DirectionsButton from './DirectionsButton'
 import PlaceDescription from './PlaceDescription'
 import { ShareIcon } from './icons'
 
-function Photo({ url, className }) {
+export function Photo({ url, className }) {
   const [failed, setFailed] = useState(false)
   const showing = url && !failed
   return (
@@ -14,8 +14,8 @@ function Photo({ url, className }) {
   )
 }
 
-function Facts({ place, travelMode }) {
-  const { travelAndPrice, ratingAndHours } = describeRestaurant(place, { travelMode, groupMode: true })
+export function Facts({ place, travelMode, origin }) {
+  const { travelAndPrice, ratingAndHours } = describeRestaurant(place, { travelMode, groupMode: true, origin })
   return (
     <>
       <span className="restaurant-meta">{travelAndPrice}</span>
@@ -26,7 +26,7 @@ function Facts({ place, travelMode }) {
 
 // One card per place, and one vote each. The line under the headline (see ResultScreen) says how many have
 // voted. Who has, and what for, isn't shown anywhere, so nobody is swayed.
-function Choices({ vote, travelMode, sending, handleVote, descriptions }) {
+function Choices({ vote, travelMode, origin, sending, handleVote, descriptions }) {
   return (
     <ol className="restaurant-list">
       {vote.places.map((place, index) => {
@@ -37,7 +37,7 @@ function Choices({ vote, travelMode, sending, handleVote, descriptions }) {
             <Photo url={place.photoUrl} className="restaurant-photo" />
             <div className="restaurant-info">
               <h2 className="restaurant-name">{place.name}</h2>
-              <Facts place={place} travelMode={travelMode} />
+              <Facts place={place} travelMode={travelMode} origin={origin} />
             </div>
             <PlaceDescription description={descriptions[place.id]} />
             <button
@@ -92,22 +92,24 @@ function OrderSwitch({ isHost, order, ordering, orderError, handleSelectOrder })
   )
 }
 
-// Where everyone is going: the same on every phone. The headline says its name.
-function Answer({ place, travelMode, origin, sent, chatText, handleSend }) {
+// Where everyone is going: the same on every phone. The headline says its name. `solo`: where one person is
+// going, on their own (see RestaurantResults).
+export function Answer({ place, travelMode, origin, sent, chatText, handleSend, solo = false }) {
   return (
     <>
       <Photo url={place.photoUrl} className="place-photo" />
       <div className="restaurant-info">
-        <Facts place={place} travelMode={travelMode} />
+        {/* On your own, `origin` can be a search area picked on the map, which isn't "from you". */}
+        <Facts place={place} travelMode={travelMode} origin={solo ? null : origin} />
         <span className="restaurant-address">{place.address}</span>
       </div>
       <div>
         <DirectionsButton restaurant={place} origin={origin} travelMode={travelMode} />
         <button type="button" className="btn btn-invite" onClick={handleSend}>
-          <ShareIcon /> Send to the chat
+          <ShareIcon /> {solo ? 'Send to a friend' : 'Send to the chat'}
         </button>
         <p className="lobby-hint" role="status">
-          {sent === 'copied' && 'Copied. Paste it into your group chat.'}
+          {sent === 'copied' && (solo ? 'Copied. Paste it into a message.' : 'Copied. Paste it into your group chat.')}
           {sent === 'failed' && (
             <>
               Copy this and send it: <span className="invite-link">{chatText}</span>
@@ -129,7 +131,7 @@ function PlaceVote({ isHost, order, canOrder, ordering, orderError, handleSelect
       {vote.chosen ? (
         <Answer place={vote.chosen} travelMode={travelMode} origin={origin} sent={sent} chatText={chatText} handleSend={handleSend} />
       ) : (
-        <Choices vote={vote} travelMode={travelMode} sending={sending} handleVote={handleVote} descriptions={descriptions} />
+        <Choices vote={vote} travelMode={travelMode} origin={origin} sending={sending} handleVote={handleVote} descriptions={descriptions} />
       )}
       {error && !vote.chosen && <p className="form-error" role="alert">{error}</p>}
       <div className="text-actions">

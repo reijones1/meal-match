@@ -90,7 +90,8 @@ function eligibleCandidates(rawResults, searchCenter, radiusMiles, excludeIds) {
 // field at all, confirmed live) so the Delivery tab can filter this same candidate set instead
 // of running a second search. While it's off, those calls are skipped: they're the biggest
 // Google cost per search, and nothing else uses the flag.
-async function searchAndScoreCandidates({ cuisineName, searchCenter, radiusMiles, excludeIds, origins, travelMode }) {
+async function searchAndScoreCandidates({ cuisineName, searchCenter, radiusMiles, excludeIds, people, travelMode }) {
+  const origins = people.length > 0 ? people : [searchCenter]
   const rawResults = await searchRestaurantsByCuisine(cuisineName, searchCenter, radiusMiles)
   const withLocation = eligibleCandidates(rawResults, searchCenter, radiusMiles, excludeIds)
 
@@ -111,6 +112,7 @@ async function searchAndScoreCandidates({ cuisineName, searchCenter, radiusMiles
       maxMinutes,
       avgMinutes,
       durationText: formatGroupTravelLabel(minMinutes, maxMinutes),
+      timedPeople: people.length > 0 ? times.length : 0, // how many people the minutes cover
       delivery: deliveryFlags[destIndex],
     }
   })
@@ -173,13 +175,12 @@ export async function computeGroupRestaurantResults(
     throw new ErrorForPeople("No one's location is available yet. Use \"Adjust search area\" to enter one manually.")
   }
 
-  const origins = membersWithLocation.length > 0 ? membersWithLocation : [searchCenter]
   const ranked = await searchAndScoreCandidates({
     cuisineName,
     searchCenter,
     radiusMiles,
     excludeIds: new Set(),
-    origins,
+    people: membersWithLocation,
     travelMode,
   })
 
@@ -217,7 +218,6 @@ export async function expandGroupRestaurantResults(
     throw new ErrorForPeople("No one's location is available yet. Use \"Adjust search area\" to enter one manually.")
   }
 
-  const origins = membersWithLocation.length > 0 ? membersWithLocation : [searchCenter]
   const existingRestaurants = existingResultRow?.restaurants ?? []
   const existingIds = new Set(existingRestaurants.map((r) => r.id))
 
@@ -226,7 +226,7 @@ export async function expandGroupRestaurantResults(
     searchCenter,
     radiusMiles,
     excludeIds: existingIds,
-    origins,
+    people: membersWithLocation,
     travelMode,
   })
 
@@ -257,13 +257,12 @@ export async function previewGroupRestaurantResults(
     throw new ErrorForPeople("No one's location is available yet. Use \"Adjust search area\" to enter one manually.")
   }
 
-  const origins = membersWithLocation.length > 0 ? membersWithLocation : [searchCenter]
   const ranked = await searchAndScoreCandidates({
     cuisineName,
     searchCenter,
     radiusMiles,
     excludeIds: new Set(),
-    origins,
+    people: membersWithLocation,
     travelMode,
   })
 

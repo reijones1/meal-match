@@ -46,9 +46,9 @@ function Place({ restaurant }) {
   )
 }
 
-function CuisineCard({ item, preview, travelMode, myVote, voting, onVote, onExpand }) {
+function CuisineCard({ item, preview, startsOpen, travelMode, myVote, voting, onVote, onExpand }) {
   // The restaurants can be folded away to make a long list of cuisines shorter. Folded, the map isn't loaded either.
-  const [open, setOpen] = useState(true)
+  const [open, setOpen] = useState(startsOpen)
   const places = preview?.restaurants ?? []
   const voted = myVote === item.name
   const summary = preview?.status === 'ok' ? formatSummaryLine(preview.summary, travelMode) : ''
@@ -127,6 +127,8 @@ function HeadToHead({ items, voted, total, myVote, tiedCount, travelMode, error,
             <CuisineCard
               item={item}
               preview={preview}
+              // Three or four cuisines with everything open is a very long page to vote from.
+              startsOpen={items.length <= 2}
               travelMode={travelMode}
               myVote={myVote}
               voting={voting}

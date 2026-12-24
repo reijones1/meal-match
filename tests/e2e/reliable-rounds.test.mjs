@@ -37,7 +37,9 @@ const nameOnCard = (page) => card(page).locator('h2').textContent()
 async function pass(page, times) {
   for (let i = 0; i < times; i += 1) {
     const name = await nameOnCard(page)
-    const saved = page.waitForResponse((r) => r.url().includes('/rest/v1/swipes') && r.request().method() === 'POST')
+    // The latest swipe is held on the phone so it can be undone, and saved by the next one (see useGroupSwipe).
+    const held = await page.evaluate(() => sessionStorage.getItem('mealmatch-last-swipe') !== null)
+    const saved = held && page.waitForResponse((r) => r.url().includes('/rest/v1/swipes') && r.request().method() === 'POST')
     await page.getByRole('button', { name: 'Pass', exact: true }).click()
     await page.waitForFunction((prev) => document.querySelector('.card-stack > .card:not(.card-peek) h2')?.textContent !== prev, name)
     await saved

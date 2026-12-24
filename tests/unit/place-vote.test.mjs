@@ -109,10 +109,19 @@ describe('the facts under a place', () => {
   const place = { minMinutes: 9, maxMinutes: 14, durationText: '12 min', distanceMiles: 0.4, priceLevel: 'MODERATE', rating: 4.6, reviewCount: 812 }
   const facts = (changes, options) => describeRestaurant({ ...place, ...changes }, { travelMode: 'WALKING', ...options })
 
-  test('in a group: how long it takes everyone', () => {
+  test('in a group: how long it takes, how, and for how many of them', () => {
     const inGroup = { groupMode: true }
-    assert.deepEqual(facts({}, inGroup), { travelAndPrice: '9–14 min for everyone · ££', ratingAndHours: 'Rated 4.6 (812)' })
-    assert.equal(facts({ minMinutes: 9, maxMinutes: 9 }, inGroup).travelAndPrice, '9 min for everyone · ££')
+    assert.deepEqual(facts({ timedPeople: 3 }, inGroup), { travelAndPrice: '9–14 min walk for 3 of you · ££', ratingAndHours: 'Rated 4.6 (812)' })
+    assert.equal(facts({ minMinutes: 9, maxMinutes: 9, timedPeople: 1 }, inGroup).travelAndPrice, '9 min walk for one of you · ££')
+    assert.equal(facts({ timedPeople: 0 }, inGroup).travelAndPrice, '9–14 min walk from the middle of the search · ££')
+    assert.equal(facts({}, inGroup).travelAndPrice, '9–14 min walk for the group · ££', 'a list saved by an older version')
+  })
+
+  test("in a group: this phone's own distance comes first, if it knows where it is", () => {
+    const options = { groupMode: true, origin: { lat: 51.508, lng: -0.128 } }
+    const location = { lat: 51.5142, lng: -0.1187 }
+    assert.equal(facts({ timedPeople: 3, location }, options).travelAndPrice, '0.6 mi from you · 9–14 min walk for 3 of you · ££')
+    assert.equal(facts({ location }, { origin: options.origin }).travelAndPrice, '12 min walk · ££', 'not on your own')
   })
 
   test('on your own: how long it takes you', () => {

@@ -3,10 +3,12 @@ import { directionsUrl, placeMapsUrl } from '../../../lib/mapsUrl'
 import { describeRestaurant } from '../../../lib/restaurantFacts'
 import { DirectionsIcon, MapPinIcon } from './icons'
 
-function RestaurantCard({ restaurant, index, active, onSelect, userLocation, travelMode, groupMode = false }) {
+// `userLocation` is where directions start, which on the big group map is the middle of the search. `origin` is this
+// phone's own location, for "0.4 mi from you"; leave it out where that isn't known.
+function RestaurantCard({ restaurant, index, active, onSelect, userLocation, origin = null, travelMode, groupMode = false }) {
   const [imageFailed, setImageFailed] = useState(false)
   const showPhoto = restaurant.photoUrl && !imageFailed
-  const { travelAndPrice, ratingAndHours } = describeRestaurant(restaurant, { travelMode, groupMode })
+  const { travelAndPrice, ratingAndHours } = describeRestaurant(restaurant, { travelMode, groupMode, origin })
 
   function handleSelect() {
     onSelect?.(restaurant.id)

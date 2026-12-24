@@ -14,8 +14,8 @@ export function Photo({ url, className }) {
   )
 }
 
-export function Facts({ place, travelMode }) {
-  const { travelAndPrice, ratingAndHours } = describeRestaurant(place, { travelMode, groupMode: true })
+export function Facts({ place, travelMode, origin }) {
+  const { travelAndPrice, ratingAndHours } = describeRestaurant(place, { travelMode, groupMode: true, origin })
   return (
     <>
       <span className="restaurant-meta">{travelAndPrice}</span>
@@ -26,7 +26,7 @@ export function Facts({ place, travelMode }) {
 
 // One card per place, and one vote each. The line under the headline (see ResultScreen) says how many have
 // voted. Who has, and what for, isn't shown anywhere, so nobody is swayed.
-function Choices({ vote, travelMode, sending, handleVote, descriptions }) {
+function Choices({ vote, travelMode, origin, sending, handleVote, descriptions }) {
   return (
     <ol className="restaurant-list">
       {vote.places.map((place, index) => {
@@ -37,7 +37,7 @@ function Choices({ vote, travelMode, sending, handleVote, descriptions }) {
             <Photo url={place.photoUrl} className="restaurant-photo" />
             <div className="restaurant-info">
               <h2 className="restaurant-name">{place.name}</h2>
-              <Facts place={place} travelMode={travelMode} />
+              <Facts place={place} travelMode={travelMode} origin={origin} />
             </div>
             <PlaceDescription description={descriptions[place.id]} />
             <button
@@ -99,7 +99,8 @@ export function Answer({ place, travelMode, origin, sent, chatText, handleSend, 
     <>
       <Photo url={place.photoUrl} className="place-photo" />
       <div className="restaurant-info">
-        <Facts place={place} travelMode={travelMode} />
+        {/* On your own, `origin` can be a search area picked on the map, which isn't "from you". */}
+        <Facts place={place} travelMode={travelMode} origin={solo ? null : origin} />
         <span className="restaurant-address">{place.address}</span>
       </div>
       <div>
@@ -130,7 +131,7 @@ function PlaceVote({ isHost, order, canOrder, ordering, orderError, handleSelect
       {vote.chosen ? (
         <Answer place={vote.chosen} travelMode={travelMode} origin={origin} sent={sent} chatText={chatText} handleSend={handleSend} />
       ) : (
-        <Choices vote={vote} travelMode={travelMode} sending={sending} handleVote={handleVote} descriptions={descriptions} />
+        <Choices vote={vote} travelMode={travelMode} origin={origin} sending={sending} handleVote={handleVote} descriptions={descriptions} />
       )}
       {error && !vote.chosen && <p className="form-error">{error}</p>}
       <div className="text-actions">

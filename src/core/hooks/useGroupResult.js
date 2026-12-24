@@ -8,6 +8,7 @@ import { fetchGroupSwipes } from '../../lib/swipes'
 import { recordSessionResult } from '../../lib/sessionResults'
 import {
   computeMajorityResult,
+  countYeses,
   createGroupTally,
   fetchGroupTally,
   laterTally,
@@ -470,15 +471,19 @@ export function useGroupResult({ group, memberId, isHost, onLeave, onPlayAgain, 
   // Once there's a winner, the other cuisines that got yeses (and weren't vetoed) are listed as
   // runners-up, best first. Worked out from the votes, which everyone in the group can read.
   const [winnerItems, setWinnerItems] = useState(null)
+  const [yesCount, setYesCount] = useState(null) // { yes, of }: how many said yes to the winner
   const winnerName = tally?.winning_cuisine ?? null
   useEffect(() => {
     setWinnerItems(null)
+    setYesCount(null)
     if (!winnerName || !groupRow) return undefined
     let cancelled = false
     async function load() {
       try {
         const rows = await fetchGroupSwipes(group.id)
         const { ranked } = rankCuisines(rows, groupRow.deck_items)
+        // A past winner picked again in the lobby wasn't voted on: the votes still there are from the round before.
+        if (!cancelled && groupRow.round_started) setYesCount(countYeses(rows, winnerName, groupRow.deck_items))
         const names = [winnerName, ...ranked.filter((name) => name !== winnerName)]
         const items = await resolveDeckItems(cardType, names)
         if (!cancelled) setWinnerItems(names.map((name) => items.find((item) => item.name === name)).filter(Boolean))
@@ -522,6 +527,7 @@ export function useGroupResult({ group, memberId, isHost, onLeave, onPlayAgain, 
     winnerItem,
     winnerAnswers,
     winnerItems,
+    yesCount,
     deciding,
     decideError,
     headToHead,

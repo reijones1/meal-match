@@ -53,7 +53,7 @@ Home → Start a group / Join → **Lobby** (room code, host starts) → **Swipe
 
 **Solo** is the same round for one person, with nothing sent to the database: moods, then cuisines. Liked several: **"You liked 3."** → pick one, or **Just pick for me**. Then the first three places (Best, Cheapest or Closest), pick one, directions or **Send to a friend**. No Craving or Not tonight, and no lines from Gemini, which the database only allows for a group's vote.
 
-Rules the code relies on: joining after swiping starts is refused; the host's actions broadcast to everyone through Supabase Realtime (`group_tallies`, `groups`); the restaurant vote is run by the database (`place_vote` migration), not the host's phone; each browser context is a separate anonymous identity (two tabs in one browser are one person).
+Rules the code relies on: joining after swiping starts is refused; each person's latest swipe is held on their phone until the next one so it can be undone (the last card is saved at once), and the database never changes a saved vote; the host's actions broadcast to everyone through Supabase Realtime (`group_tallies`, `groups`); the restaurant vote is run by the database (`place_vote` migration), not the host's phone; each browser context is a separate anonymous identity (two tabs in one browser are one person).
 
 ## Testing
 

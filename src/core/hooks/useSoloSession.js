@@ -130,6 +130,13 @@ export function useSoloSession() {
     setIndex((prev) => prev + 1)
   }
 
+  function handleUndo() {
+    const last = deck[index - 1]
+    if (!last) return
+    setAnswers(({ [last.id]: _undone, ...rest }) => rest)
+    setIndex(index - 1)
+  }
+
   function handleRestart() {
     setPhase('settings')
   }
@@ -152,6 +159,8 @@ export function useSoloSession() {
     setWinnerId,
     handleStart,
     handleSwipe,
+    canUndo: index > 0 && !isFinished,
+    handleUndo,
     handleRestart,
   }
 }

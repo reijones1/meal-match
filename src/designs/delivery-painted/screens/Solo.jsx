@@ -29,6 +29,8 @@ function SoloScreen({
   setWinnerId,
   handleStart,
   handleSwipe,
+  canUndo,
+  handleUndo,
   handleRestart,
 }) {
   if (phase === 'settings') {
@@ -74,6 +76,7 @@ function SoloScreen({
         winnerId={winnerId}
         onWinner={setWinnerId}
         onRestart={handleRestart}
+        restartFirst
         secondaryAction={{ label: 'Back to home', onClick: onExit }}
       />
     )
@@ -101,6 +104,7 @@ function SoloScreen({
         deck={deck}
         index={index}
         onSwipe={handleSwipe}
+        onUndo={canUndo ? handleUndo : null}
         footer={
           <>
             {step === 1 && <p className="swipe-footer">Pick the moods you fancy. Next, cuisines to match.</p>}

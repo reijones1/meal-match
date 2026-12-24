@@ -46,6 +46,13 @@ export function rankCuisines(swipeRows, deckNames = null) {
   return { ranked, topNames, vetoed, softened, winningCuisine: topNames.length === 1 ? topNames[0] : null }
 }
 
+// How many people said yes to `name`, out of everyone who voted on this deck: { yes, of }. null if nobody did.
+export function countYeses(swipeRows, name, deckNames) {
+  const rows = swipeRows.filter((row) => deckNames?.includes(row.cuisine_name))
+  const yes = new Set(rows.filter((row) => row.liked && row.cuisine_name === name).map((row) => row.member_id)).size
+  return yes > 0 ? { yes, of: new Set(rows.map((row) => row.member_id)).size } : null
+}
+
 // Copies of the group's result reach a browser by several routes (the answer to its own save, a live
 // update, a fresh read), and not always in order. A result only ever moves forwards: the cuisines that
 // tied, then perhaps fewer of them, then the host's pick, then a winner. This keeps whichever copy is

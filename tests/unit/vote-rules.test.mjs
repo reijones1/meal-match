@@ -2,7 +2,7 @@
 // Run with:  npm run test:unit
 import { describe, test } from 'node:test'
 import assert from 'node:assert/strict'
-import { computeMajorityResult, CRAVING_WEIGHT, laterTally, rankCuisines } from '../../src/lib/voteRules.js'
+import { computeMajorityResult, countYeses, CRAVING_WEIGHT, laterTally, rankCuisines } from '../../src/lib/voteRules.js'
 import { chooseVisibleMoods, buildCuisineDeck } from '../../src/lib/moodDeck.js'
 import { cuisines } from '../../src/data/cuisines.js'
 import { moods } from '../../src/data/moods.js'
@@ -121,5 +121,19 @@ describe('copies of the result arriving out of order', () => {
     assert.equal(laterTally(tied, null), tied)
     assert.equal(laterTally(null, null), null)
     assert.equal(laterTally(tied, structuredClone(tied)), tied)
+  })
+})
+
+describe('how many said yes to the winner', () => {
+  test('out of everyone who voted on this deck, however they said yes', () => {
+    const rows = [yes(1, 'A'), craving(2, 'A'), no(3, 'A'), no(4, 'A'), yes(4, 'B')]
+    assert.deepEqual(countYeses(rows, 'A', ['A', 'B']), { yes: 2, of: 4 })
+  })
+  test('left-over votes from another deck are not counted', () => {
+    assert.deepEqual(countYeses([yes(1, 'A'), yes(2, 'Spicy & bold')], 'A', ['A']), { yes: 1, of: 1 })
+  })
+  test('nothing to say if nobody voted for it here', () => {
+    assert.equal(countYeses([yes(1, 'B')], 'A', ['B']), null)
+    assert.equal(countYeses([], 'A', null), null)
   })
 })

@@ -1,6 +1,7 @@
 import { Suspense } from 'react'
 import { useDesign } from './designContext'
 import { useAppSession } from './hooks/useAppSession'
+import LeaveGroupDialog from './components/LeaveGroupDialog'
 import {
   GroupResultContainer,
   GroupSwipeContainer,
@@ -25,6 +26,9 @@ function Router() {
     removedFromGroup,
     seenTallyId,
     inviteCode,
+    askingToLeave,
+    handleStay,
+    handleLeaveAfterBack,
     handleBackFromJoin,
     handleCreateGroup,
     handleJoinGroup,
@@ -112,6 +116,7 @@ function Router() {
           onStart={handleStartSwiping}
         />
       )}
+      {askingToLeave && inGroup && <LeaveGroupDialog onStay={handleStay} onLeave={handleLeaveAfterBack} />}
     </div>
   )
 }

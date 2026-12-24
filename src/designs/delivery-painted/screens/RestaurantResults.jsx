@@ -244,7 +244,7 @@ function RestaurantResults({
               </ol>
 
               <div className="bottom-bar">
-                <DirectionsButton restaurant={selectedRestaurant} origin={coords} travelMode={travelMode} />
+                <DirectionsButton restaurant={selectedRestaurant} origin={coords} travelMode={travelMode} named />
               </div>
             </>
           )}

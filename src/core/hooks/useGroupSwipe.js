@@ -9,6 +9,7 @@ import { keepTrying } from '../../lib/keepTrying'
 import { buildCuisineDeck, chooseKeptMoods, getOffCuisines, getStep2Size, resolveMoodItems } from '../../lib/moodDeck'
 import { getNearbyChecker, peekNearbyChecker } from '../../lib/nearbyCuisines'
 import { fetchGroupSwipes, REACTIONS, recordSwipe } from '../../lib/swipes'
+import { keepLastSwipe, readLastSwipe } from '../../lib/lastSwipe'
 import { getCurrentPosition } from '../../lib/geolocation'
 import { shuffleBySeed } from '../../lib/shuffle'
 import { supabase } from '../../lib/supabase'
@@ -57,6 +58,16 @@ export function useGroupSwipe({ group, memberId, isHost, onAllFinished }) {
   // Each person gets one Craving per round.
   const [cravingUsed, setCravingUsed] = useState(false)
   const [reactionsOn, setReactionsOn] = useState(true) // the host's setting
+  // The last swipe, held here until the next one so that it can be undone: the database keeps a vote for good
+  // once it's saved. The last card is saved straight away, because the whole group may be waiting for it.
+  const heldRef = useRef(null) // { name, liked, reaction }
+  const [canUndo, setCanUndo] = useState(false)
+
+  function hold(swipe) {
+    heldRef.current = swipe
+    setCanUndo(swipe !== null)
+    keepLastSwipe(swipe && { ...swipe, memberId, startedAt: startedAtRef.current })
+  }
 
   useEffect(() => {
     let cancelled = false
@@ -80,9 +91,17 @@ export function useGroupSwipe({ group, memberId, isHost, onAllFinished }) {
         setIsRematch(Boolean(groupRow?.is_rematch))
         // Everyone has their own order, and gets the same one again if they refresh.
         const ordered = shuffleBySeed(resolved, `${memberId} ${groupRow?.started_at}`, (item) => item.name)
-        const carryOn = resumeDeck(ordered, addVotes({}, voteRows), memberId)
+        // A swipe that was still being held when the page was refreshed.
+        const held = readLastSwipe({ memberId, startedAt: startedAtRef.current })
+        const heldRows = held && ordered.some((item) => item.name === held.name) ? [{ member_id: memberId, cuisine_name: held.name, liked: held.liked }] : []
+        const carryOn = resumeDeck(ordered, addVotes({}, [...voteRows, ...heldRows]), memberId)
+        heldRef.current = heldRows.length > 0 ? held : null
+        setCanUndo(heldRows.length > 0)
         setVotes((prev) => addVotes(prev, voteRows))
-        setCravingUsed(voteRows.some((row) => row.member_id === memberId && row.reaction === REACTIONS.CRAVING))
+        setCravingUsed(
+          heldRef.current?.reaction === REACTIONS.CRAVING ||
+            voteRows.some((row) => row.member_id === memberId && row.reaction === REACTIONS.CRAVING),
+        )
         setDeck(carryOn.deck)
         setIndex(carryOn.index)
       } catch (err) {
@@ -106,6 +125,9 @@ export function useGroupSwipe({ group, memberId, isHost, onAllFinished }) {
   // step 1's votes and progress, then reload.
   function moveToRound(startedAt) {
     startedAtRef.current = startedAt
+    heldRef.current = null
+    setCanUndo(false)
+    keepLastSwipe(null)
     setDeck(null)
     setIndex(0)
     setVotes({})
@@ -333,14 +355,32 @@ export function useGroupSwipe({ group, memberId, isHost, onAllFinished }) {
       if (cravingUsed) known = null // only one per round; this one is just a yes
       else setCravingUsed(true)
     }
-    // Swiping carries on straight away while this saves in the background.
-    const liked = direction === 'right'
+    const swipe = { name: item.name, liked: direction === 'right', reaction: known }
+    if (heldRef.current) save(heldRef.current)
+    if (index < deck.length - 1) {
+      hold(swipe)
+    } else {
+      hold(null)
+      save(swipe)
+    }
+  }
+
+  // Swiping carries on straight away while this saves in the background.
+  function save({ name, liked, reaction }) {
     const signal = roundSignalRef.current
-    recordSwipe(group.id, memberId, item.name, liked, known, { signal, onTrouble: () => setSavingTrouble(true) }).then((saved) => {
+    recordSwipe(group.id, memberId, name, liked, reaction, { signal, onTrouble: () => setSavingTrouble(true) }).then((saved) => {
       if (signal.aborted) return
-      if (saved) setVotes((prev) => addVotes(prev, [{ member_id: memberId, cuisine_name: item.name, liked }]))
+      if (saved) setVotes((prev) => addVotes(prev, [{ member_id: memberId, cuisine_name: name, liked }]))
       else catchUp() // refused, so the round has probably moved on without this screen noticing
     })
+  }
+
+  function handleUndo() {
+    const undone = heldRef.current
+    if (!undone) return
+    if (undone.reaction === REACTIONS.CRAVING) setCravingUsed(false)
+    hold(null)
+    setIndex((prev) => prev - 1)
   }
 
   // Whether a member has already voted on the cuisine on screen (decks are shuffled per person).
@@ -376,5 +416,10 @@ export function useGroupSwipe({ group, memberId, isHost, onAllFinished }) {
     buildError,
     handleRetryStep2,
     handleSwipe,
+    canUndo: canUndo && !isFinished,
+    handleUndo,
+    // For the wait at the end: what this person said yes to, and who the group is waiting for.
+    myYeses: (deck ?? []).filter((item) => votes[memberId]?.[item.name]),
+    waitingForNames: (members ?? []).filter((m) => waitingFor.includes(m.id)).map((m) => m.display_name),
   }
 }

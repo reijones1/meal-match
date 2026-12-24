@@ -1,5 +1,6 @@
 import londonCurry from '../home-hero.jpg'
 import DishStrip from './DishStrip'
+import ScreenHeading from './ScreenHeading'
 
 // The argument around the bowl, in the order it pops up. The last line is Dishagree settling it,
 // worded like the real results screen; the bowl is a katsu curry, so Japanese wins.
@@ -19,9 +20,9 @@ const STEPS = [
 function HomeScreen({ onCreateGroup, onJoinGroup, onPlaySolo, onHowItWorks }) {
   return (
     <div className="screen home-screen">
-      <h1>
+      <ScreenHeading>
         Agree to disagree? <span className="home-pun">Use Dishagree.</span>
-      </h1>
+      </ScreenHeading>
       <p className="subline">Can't decide where to eat? Swipe, and the favourite wins.</p>
 
       <div className="home-hero">

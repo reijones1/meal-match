@@ -87,7 +87,7 @@ function OrderSwitch({ isHost, order, ordering, orderError, handleSelectOrder })
           </button>
         ))}
       </div>
-      {orderError && <p className="form-error">{orderError}</p>}
+      {orderError && <p className="form-error" role="alert">{orderError}</p>}
     </div>
   )
 }
@@ -133,7 +133,7 @@ function PlaceVote({ isHost, order, canOrder, ordering, orderError, handleSelect
       ) : (
         <Choices vote={vote} travelMode={travelMode} origin={origin} sending={sending} handleVote={handleVote} descriptions={descriptions} />
       )}
-      {error && !vote.chosen && <p className="form-error">{error}</p>}
+      {error && !vote.chosen && <p className="form-error" role="alert">{error}</p>}
       <div className="text-actions">
         {vote.canDecide && (
           <button type="button" className="btn-text" onClick={handleDecide} disabled={sending}>

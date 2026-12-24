@@ -182,6 +182,13 @@ also needs an https address, so do the phone checks on the live site.)
 - [ ] During the vote the host taps **Cheapest**: both phones show three places with the lowest prices, and "Here are some new places". The other phone says "The cheapest nearby."
 - [ ] **Best** brings back the first three. The browser's network tab shows no new Google search for either tap.
 
+**Wrong join codes** (needs `20261223000005_wrong_codes_limit.sql` on dev. Undo: `rollback/undo_wrong_codes_limit.sql`)
+
+- [ ] In B, type a wrong code 10 times. Each time: "No group found with that code."
+- [ ] An 11th time, and then with A's real code: "That's a lot of wrong codes. Wait an hour, then try again."
+- [ ] C, who hasn't got any wrong, can still join A's group.
+- [ ] To let B in again straight away, run on **dev**: `delete from private.wrong_codes;`
+
 **What each place is like** (needs `20261223000004_place_descriptions.sql`, the `describe-place` function and the secret `GEMINI_API_KEY` on dev. Undo: `rollback/undo_place_descriptions.sql`, and delete the function. Uses Gemini.)
 - [ ] When the vote opens, three short lines (what it is, popular dishes, the mood) appear under each place without a tap, then "From Google Maps", which opens to show links to the right restaurant, and the right branch of a chain. The vote buttons don't move when they arrive.
 - [ ] Going to **See all 10 places** and back doesn't fetch them again.

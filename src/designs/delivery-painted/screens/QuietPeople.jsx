@@ -11,7 +11,7 @@ function QuietPeople({ quietPeople, droppingId, dropError, handleCarryOn }) {
           </button>
         </section>
       ))}
-      {dropError && <p className="form-error">{dropError}</p>}
+      {dropError && <p className="form-error" role="alert">{dropError}</p>}
     </>
   )
 }

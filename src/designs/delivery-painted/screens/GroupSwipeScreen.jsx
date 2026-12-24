@@ -7,6 +7,7 @@ import CuisineBackdrop from './CuisineBackdrop'
 import MoodBackdrop from './MoodBackdrop'
 import { hasMoodBackdrop } from './moodPictures'
 import { LoadingBar } from './Loading'
+import ScreenHeading from './ScreenHeading'
 import YourYeses from './YourYeses'
 import { listNames } from '../listNames'
 
@@ -37,7 +38,7 @@ function GroupSwipeScreen({
   waitingForNames,
 }) {
   if (deckError) {
-    return <p className="restaurant-status restaurant-error">{deckError}</p>
+    return <p className="restaurant-status restaurant-error" role="alert">{deckError}</p>
   }
 
   if (deck == null) {
@@ -75,11 +76,11 @@ function GroupSwipeScreen({
       <div className="swipe-screen">
         <div className="swipe-top">{avatars}</div>
         <p className="round-label">{roundLabel}</p>
-        <h1>Choosing what's on the menu…</h1>
+        <ScreenHeading>Choosing what's on the menu…</ScreenHeading>
         <p className="subline">Everyone's voted. Picking the cuisines that fit your moods.</p>
         {buildError && isHost && (
           <>
-            <p className="form-error">{buildError}</p>
+            <p className="form-error" role="alert">{buildError}</p>
             <button type="button" className="btn btn-primary" onClick={handleRetryStep2}>
               Try again
             </button>
@@ -95,8 +96,8 @@ function GroupSwipeScreen({
       <div className="swipe-screen">
         <div className="swipe-top">{avatars}</div>
         <p className="round-label">{roundLabel}</p>
-        <h1>You're done.</h1>
-        <p className="subline">
+        <ScreenHeading>You're done.</ScreenHeading>
+        <p className="subline" role="status">
           {votesUnsaved
             ? 'Your last votes are still saving. Check your signal…'
             : waiting > 0
@@ -128,6 +129,7 @@ function GroupSwipeScreen({
         teaseText={teaseText}
         topLeft={avatars}
         roundLabel={roundLabel}
+        heading={step === 1 ? 'Swipe on moods' : 'Swipe on cuisines'}
         reactions={reactionsEnabled}
         cravingAvailable={cravingAvailable}
         footer={

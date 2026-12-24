@@ -3,6 +3,7 @@ import { cuisineStyle } from '../cuisineThemes'
 import TieBreakScreen from './TieBreakScreen'
 import RisoImage from './RisoImage'
 import { ResultsLoading } from './Loading'
+import ScreenHeading from './ScreenHeading'
 import { listNames } from '../listNames'
 
 // The winner, as a white bottom sheet over the restaurant map. A strip of the winning
@@ -35,7 +36,7 @@ function ResultScreen({
     const [main, other] = restartFirst ? [restart, secondaryAction] : [secondaryAction, restart]
     return (
       <div className="results">
-        <h1>Nothing got a yes.</h1>
+        <ScreenHeading>Nothing got a yes.</ScreenHeading>
         <p className="subline">Try another round.</p>
         <div className="bottom-bar">
           {main && (
@@ -77,7 +78,7 @@ function ResultScreen({
 
         <div className="sheet-head">
           <div aria-live="polite">
-            <h1 className="result-headline">{vote?.chosen?.name ?? pickedPlace?.name ?? winner.name} it is.</h1>
+            <ScreenHeading className="result-headline">{vote?.chosen?.name ?? pickedPlace?.name ?? winner.name} it is.</ScreenHeading>
             {yesCount && !vote?.chosen && (
               <p className="subline">
                 {yesCount.yes} of {yesCount.of} said yes.

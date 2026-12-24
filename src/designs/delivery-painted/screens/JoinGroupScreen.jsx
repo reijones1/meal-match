@@ -1,3 +1,5 @@
+import ScreenHeading from './ScreenHeading'
+
 // Start a group / Join a group. Form state and submitting live in core/hooks/useJoinForm.
 // `inviteCode` is set when they came through an invite link, and so haven't seen the start page.
 
@@ -17,7 +19,7 @@ function JoinGroupScreen({
   return (
     <div className="screen">
       {checking && <div className="loading-bar" role="progressbar" aria-label={isJoin ? 'Joining the group' : 'Starting the group'} />}
-      <h1>{isJoin ? 'Join a group' : 'Start a group'}</h1>
+      <ScreenHeading>{isJoin ? 'Join a group' : 'Start a group'}</ScreenHeading>
       {inviteCode && (
         <p className="subline">
           Your friends are deciding where to eat. Everyone swipes yes or no on different foods, and the one
@@ -54,7 +56,7 @@ function JoinGroupScreen({
           </label>
         )}
 
-        {error && <p className="form-error">{error}</p>}
+        {error && <p className="form-error" role="alert">{error}</p>}
 
         <div className="bottom-bar">
           <button type="submit" className="btn btn-primary" disabled={checking || !canSubmit}>

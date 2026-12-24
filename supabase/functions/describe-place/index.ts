@@ -112,6 +112,8 @@ export async function handle(request) {
 
     const signal = AbortSignal.timeout(TIMEOUT_MS)
     for (let tries = 0; tries < 2; tries++) {
+      // Asking again costs money too, so it counts as another question, and isn't done if that's over the limit.
+      if (tries > 0 && !(await claim(request, { groupId, placeId }))?.allowed) break
       const answer = readAnswer(await askGemini(place, signal))
       if (answer && !SHRUG.test(answer.text)) return reply(answer)
     }

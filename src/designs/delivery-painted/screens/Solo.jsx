@@ -9,6 +9,7 @@ import CuisineBackdrop from './CuisineBackdrop'
 import MoodBackdrop from './MoodBackdrop'
 import { hasMoodBackdrop } from './moodPictures'
 import { cuisineStyle } from '../cuisineThemes'
+import ScreenHeading from './ScreenHeading'
 
 function SoloScreen({
   onExit,
@@ -46,9 +47,9 @@ function SoloScreen({
           <GearIcon />
         </button>
 
-        <h1>Swipe on your own.</h1>
+        <ScreenHeading>Swipe on your own.</ScreenHeading>
         <p className="subline">Pick the moods you fancy, then the cuisines. You'll get the best three places near you.</p>
-        {deckError && <p className="form-error">{deckError}</p>}
+        {deckError && <p className="form-error" role="alert">{deckError}</p>}
 
         <div className="bottom-bar">
           <button type="button" className="btn btn-primary" onClick={handleStart} disabled={building}>
@@ -86,7 +87,7 @@ function SoloScreen({
     return (
       <div className="swipe-screen">
         <LoadingBar label="Choosing your cuisines" />
-        <h1>Choosing what's on the menu…</h1>
+        <ScreenHeading>Choosing what's on the menu…</ScreenHeading>
         <p className="subline">Picking the cuisines that fit your moods.</p>
       </div>
     )
@@ -103,6 +104,7 @@ function SoloScreen({
       <SwipeDeck
         deck={deck}
         index={index}
+        heading={step === 1 ? 'Swipe on moods' : 'Swipe on cuisines'}
         onSwipe={handleSwipe}
         onUndo={canUndo ? handleUndo : null}
         footer={

@@ -6,6 +6,7 @@ import { formatPrice } from '../../../lib/priceLevel'
 import { formatSummaryLine } from '../../../lib/tiebreak'
 import CuisineRow from './CuisineRow'
 import QuietPeople from './QuietPeople'
+import ScreenHeading from './ScreenHeading'
 
 // Loads the map only once its card is on screen: every map is a billed Google load, and with four
 // cuisines tied most of them start off screen.
@@ -111,7 +112,7 @@ function HeadToHead({ items, voted, total, myVote, tiedCount, travelMode, error,
   return (
     <div className="tie-break head-to-head">
       <p className="round-label">After round 1</p>
-      <h1>It's a draw.</h1>
+      <ScreenHeading>It's a draw.</ScreenHeading>
       <p className="subline" role="status">{countLine}</p>
       <QuietPeople {...quiet} />
       {tiedCount > items.length && (
@@ -138,7 +139,7 @@ function HeadToHead({ items, voted, total, myVote, tiedCount, travelMode, error,
         ))}
       </ul>
 
-      {error && <p className="form-error">{error}</p>}
+      {error && <p className="form-error" role="alert">{error}</p>}
       {isHost && (
         <div className="bottom-bar">
           {error && (

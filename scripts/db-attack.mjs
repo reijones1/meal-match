@@ -96,6 +96,8 @@ function record(area, who, attack, verdict, got) {
   const tag = verdict === 'safe' ? '  ok    ' : verdict === 'FINDING' ? '  FOUND ' : '  info  '
   console.log(`${tag}[${who}] ${attack}\n          -> ${got}`)
 }
+// A wrong code is answered with no rows, so that the database can count it.
+const joinAnswer = ({ data, error }) => error?.message ?? (data?.length ? 'joined' : 'GROUP_NOT_FOUND')
 const errText = (e) => (e ? `refused: ${e.code ?? ''} ${String(e.message).slice(0, 90)}`.trim() : null)
 // For writes: an RLS refusal on update/delete is "no error, 0 rows", so always count rows.
 function writeOutcome({ data, error }) {
@@ -256,7 +258,8 @@ section('4. Outsider (signed in, not in the group)')
 
   const started = await c.rpc('join_group', { p_room_code: g.room_code, p_display_name: 'Late' })
   const wrong = await c.rpc('join_group', { p_room_code: '00000', p_display_name: 'Late' })
-  record('room codes', 'outsider', 'tell a real (started) code from a wrong one', started.error?.message !== wrong.error?.message ? 'FINDING' : 'safe', `real code -> "${started.error?.message}", wrong code -> "${wrong.error?.message}"`)
+  // After a run in the last hour this person is still blocked, and hears that for both.
+  record('room codes', 'outsider', 'tell a real (started) code from a wrong one', joinAnswer(started) !== joinAnswer(wrong) ? 'FINDING' : 'safe', `real code -> "${joinAnswer(started)}", wrong code -> "${joinAnswer(wrong)}"`)
 }
 
 // ---------------------------------------------------------------------------------------
@@ -456,17 +459,18 @@ section('9. Functions, room codes and the API surface')
   }
   record('junk', 'outsider', 'create 5 more groups as one person, with invisible control characters in the name', made.length ? 'FINDING' : 'safe', `${made.length} of 5 created; this person is now in ${made.length + 1} groups at once`)
   const codes = made.map((m) => m.room_code)
-  record('room codes', 'outsider', 'shape of generated room codes', 'info', `${codes.length} sample codes are 5 characters from a 31-letter alphabet: ${31 ** 5} possible codes`)
+  const codeLength = codes[0]?.length ?? 6
+  record('room codes', 'outsider', 'shape of generated room codes', 'info', `${codes.length} sample codes are ${codeLength} characters from a 31-letter alphabet: ${31 ** codeLength} possible codes`)
 
   // Guessing speed. These codes use 0, 1, I, L and O, which no real code contains, so none can hit a real group.
   const fake = Array.from({ length: 200 }, (_, i) => `0O1${'IL'[i % 2]}${'01OIL'[i % 5]}`)
   const t0 = Date.now()
   const outcomes = await Promise.all(fake.map((code) => c.rpc('join_group', { p_room_code: code, p_display_name: 'x' })))
   const secs = (Date.now() - t0) / 1000
-  const notFound = outcomes.filter((o) => o.error?.message === 'GROUP_NOT_FOUND').length
-  const limited = outcomes.filter((o) => o.error && o.error.message !== 'GROUP_NOT_FOUND').length
+  const notFound = outcomes.filter((o) => joinAnswer(o) === 'GROUP_NOT_FOUND').length
+  const limited = outcomes.filter((o) => joinAnswer(o) === 'TOO_MANY_WRONG_CODES').length
   const rate = Math.round(200 / secs)
-  record('room codes', 'outsider', 'guess 200 room codes as fast as possible', limited === 0 ? 'FINDING' : 'safe', `${notFound} answered "GROUP_NOT_FOUND", ${limited} blocked or rate limited, in ${secs.toFixed(1)} s (about ${rate} guesses a second from one connection). With 100 open groups, one would be hit in about ${Math.round(31 ** 5 / 100 / rate / 60)} minutes at this speed.`)
+  record('room codes', 'outsider', 'guess 200 room codes as fast as possible', notFound > 10 ? 'FINDING' : 'safe', `${notFound} answered "GROUP_NOT_FOUND", ${limited} blocked or rate limited, in ${secs.toFixed(1)} s (about ${rate} guesses a second from one connection). With 100 open groups, one would be hit in about ${Math.round(31 ** codeLength / 100 / rate / 3600)} hours at this speed if nothing were blocked.`)
 
   for (const m of made) await c.from('group_members').delete().eq('id', m.member_id)
 

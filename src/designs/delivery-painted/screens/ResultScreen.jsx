@@ -27,6 +27,8 @@ function ResultScreen({
   celebrating,
   setSelectedWinner,
   pickRandom,
+  pickedPlace,
+  setPickedPlace,
 }) {
   if (phase === 'none-liked') {
     const restart = { label: restartLabel, onClick: onRestart }
@@ -55,7 +57,7 @@ function ResultScreen({
   if (phase === 'tiebreak') {
     return (
       <div className="results">
-        <TieBreakScreen cuisines={liked} onPick={setSelectedWinner} onPickRandom={pickRandom} randomLabel="Just pick for me" />
+        <TieBreakScreen cuisines={liked} onPick={setSelectedWinner} onPickRandom={pickRandom} solo />
         <button type="button" className="btn-text" onClick={onRestart}>
           {restartLabel}
         </button>
@@ -75,7 +77,7 @@ function ResultScreen({
 
         <div className="sheet-head">
           <div aria-live="polite">
-            <h1 className="result-headline">{vote?.chosen?.name ?? winner.name} it is.</h1>
+            <h1 className="result-headline">{vote?.chosen?.name ?? pickedPlace?.name ?? winner.name} it is.</h1>
             {yesCount && !vote?.chosen && (
               <p className="subline">
                 {yesCount.yes} of {yesCount.of} said yes.
@@ -83,6 +85,8 @@ function ResultScreen({
             )}
             {vote ? (
               <p className="subline">{placeVote.message}</p>
+            ) : pickedPlace ? (
+              <p className="subline">This is the place.</p>
             ) : (
               others.length > 0 && <p className="subline">{formatList(others.map((c) => c.name))} also in the running.</p>
             )}
@@ -90,7 +94,7 @@ function ResultScreen({
           <RisoImage cuisine={winner} size="thumb" />
         </div>
 
-        {others.length > 0 && !celebrating && !vote && (
+        {others.length > 0 && !celebrating && !vote && !pickedPlace && (
           <div className="also-liked">
             <p className="settings-label" id="see-restaurants-for">
               See restaurants for
@@ -117,7 +121,7 @@ function ResultScreen({
           ) : renderResults ? (
             renderResults(displayedCuisine)
           ) : (
-            <SoloRestaurantsContainer cuisine={displayedCuisine} />
+            <SoloRestaurantsContainer cuisine={displayedCuisine} pickedPlace={pickedPlace} setPickedPlace={setPickedPlace} />
           )}
         </section>
 

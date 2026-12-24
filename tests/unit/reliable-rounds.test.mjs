@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import { createCatchUp, unlessSame } from '../../src/lib/catchUp.js'
 import { keepTrying } from '../../src/lib/keepTrying.js'
 import { keepLastSwipe, readLastSwipe } from '../../src/lib/lastSwipe.js'
-import { clearSession, MAX_AGE_MS, readSession, saveSession, screenToReturnTo } from '../../src/lib/savedSession.js'
+import { clearSession, clearSolo, MAX_AGE_MS, readSession, readSolo, saveSession, saveSolo, screenToReturnTo } from '../../src/lib/savedSession.js'
 import { shuffleBySeed } from '../../src/lib/shuffle.js'
 import { addVotes, countOtherLikes, hasFinishedDeck, resumeDeck } from '../../src/lib/votes.js'
 
@@ -235,6 +235,20 @@ describe('saved session', () => {
     const blocked = { getItem: () => { throw new Error('blocked') }, setItem: () => { throw new Error('blocked') } }
     assert.equal(readSession({ storage: blocked }), null)
     assert.doesNotThrow(() => saveSession(session, { storage: blocked }))
+  })
+
+  test('a round on your own is kept the same way, apart from the group one', () => {
+    const storage = fakeStorage()
+    const round = { stage: 'cuisines', deck: [{ id: 'thai' }], index: 1, answers: { thai: true }, winnerId: null }
+    saveSolo(round, { storage, now: 1000 })
+    const { savedAt: _savedAt, ...back } = readSolo({ storage, now: 2000 })
+    assert.deepEqual(back, round)
+    assert.equal(readSession({ storage, now: 2000 }), null)
+    assert.equal(readSolo({ storage, now: 1000 + MAX_AGE_MS }), null)
+    clearSolo({ storage })
+    assert.equal(readSolo({ storage, now: 2000 }), null)
+    storage.setItem('mealmatch-solo', '{broken')
+    assert.equal(readSolo({ storage }), null)
   })
 
   test('the screen to return to follows the group, not the screen they left', () => {

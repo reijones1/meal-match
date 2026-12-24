@@ -178,6 +178,10 @@ also needs an https address, so do the phone checks on the live site.)
 - [ ] Cloud Console > Billing: a round costs the same as before the vote (one Places search and its travel
       times, and one map per person).
 
+**Best / Cheapest** (no database change. The automatic tests use made-up prices, so this is for real ones.)
+- [ ] During the vote the host taps **Cheapest**: both phones show three places with the lowest prices, and "Here are some new places". The other phone says "The cheapest nearby."
+- [ ] **Best** brings back the first three. The browser's network tab shows no new Google search for either tap.
+
 **What each place is like** (needs `20261223000004_place_descriptions.sql`, the `describe-place` function and the secret `GEMINI_API_KEY` on dev. Undo: `rollback/undo_place_descriptions.sql`, and delete the function. Uses Gemini.)
 - [ ] When the vote opens, three short lines (what it is, popular dishes, the mood) appear under each place without a tap, then "From Google Maps", which opens to show links to the right restaurant, and the right branch of a chain. The vote buttons don't move when they arrive.
 - [ ] Going to **See all 10 places** and back doesn't fetch them again.

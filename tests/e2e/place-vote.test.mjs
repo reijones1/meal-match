@@ -152,6 +152,43 @@ describe('the vote on a restaurant', { concurrency: 4 }, () => {
       }),
     ))
 
+  test('the host switches to the cheapest: the vote starts again on every phone, and Best brings the first three back', (t) =>
+    ifItHasTheVote(t, () =>
+      withGroup(['Sam'], async ({ host, guests: [sam], everyone }) => {
+        const [a, b, c, d, e] = LIST
+        const priced = [{ ...a, priceLevel: 'EXPENSIVE' }, b, { ...c, priceLevel: null }, { ...d, priceLevel: 'INEXPENSIVE' }, { ...e, priceLevel: 'INEXPENSIVE', rating: 4.8 }]
+        await pickCuisine(host)
+        for (const p of everyone) await headline(p, `${CUISINE} it is.`).waitFor(SOON)
+        await saveList(host, priced)
+        for (const p of everyone) await line(p, 'Pick where to go. 0 of 2 have voted.').waitFor(SOON)
+        await line(sam, 'The best nearby. The host can switch to the cheapest.').waitFor()
+        assert.equal(await sam.getByRole('button', { name: 'Cheapest' }).count(), 0)
+        await vote(sam, FIRST)
+
+        await host.getByRole('button', { name: 'Cheapest' }).click()
+        for (const p of everyone) {
+          await line(p, 'Here are some new places. Pick where to go. 0 of 2 have voted.').waitFor(SOON)
+          assert.deepEqual(await namesOn(p), ['Little Mekong', 'Chilli Garden', SECOND])
+        }
+        await line(sam, 'The cheapest nearby. The host can switch to the best.').waitFor(SOON)
+
+        // The whole list is in the same order, and a refresh keeps it.
+        await seeAll(host, LIST.length).click()
+        assert.equal((await namesOn(host))[0], 'Little Mekong')
+        await host.getByRole('button', { name: 'Back to the vote' }).click()
+        await refresh(host)
+        await voteButton(host, 'Little Mekong').waitFor(SOON)
+        assert.equal(await host.getByRole('button', { name: 'Cheapest' }).getAttribute('aria-pressed'), 'true')
+
+        await host.getByRole('button', { name: 'Best', exact: true }).click()
+        for (const p of everyone) await voteButton(p, FIRST).waitFor(SOON)
+        assert.deepEqual(await namesOn(sam), [FIRST, SECOND, THIRD])
+        await vote(sam, SECOND)
+        await voteButton(host, SECOND).click() // the last vote closes it straight away
+        await everyoneGets(everyone, SECOND, "Everyone's voted. This is the place.")
+        assert.equal(await host.getByRole('button', { name: 'Cheapest' }).count(), 0)
+      })))
+
   test('what each place is like: there without a tap, asked once each, and the vote carries on without one', (t) =>
     ifItHasTheVote(t, () =>
       withGroup(['Sam'], async ({ host, guests: [sam] }) => {

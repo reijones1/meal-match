@@ -1,10 +1,4 @@
-const PRICE_LEVEL_ORDER = {
-  FREE: 0,
-  INEXPENSIVE: 1,
-  MODERATE: 2,
-  EXPENSIVE: 3,
-  VERY_EXPENSIVE: 4,
-}
+import { priceRank } from './priceLevel.js'
 
 // `metricKey` is whichever "closeness" field is available — travel minutes once the
 // Distance Matrix call resolves, straight-line miles as the fallback while that's still
@@ -36,13 +30,42 @@ export function sortByBest(restaurants) {
   return [...restaurants].sort((a, b) => b.bestScore - a.bestScore)
 }
 
+// Cheapest first, the better rated first at the same price, and places without a price last.
 export function sortByCheapest(restaurants) {
   return [...restaurants].sort((a, b) => {
-    const priceA = PRICE_LEVEL_ORDER[a.priceLevel] ?? Infinity
-    const priceB = PRICE_LEVEL_ORDER[b.priceLevel] ?? Infinity
+    const priceA = priceRank(a) ?? Infinity
+    const priceB = priceRank(b) ?? Infinity
     if (priceA !== priceB) return priceA - priceB
     return (b.rating ?? 0) - (a.rating ?? 0)
   })
+}
+
+const VOTE_PLACES = 3
+
+// One batch for the group's list: the best `count`, best first, then any of the three cheapest that aren't among
+// them. Without those, a cheap place further down is gone before anyone can ask for it.
+export function bestAndCheapest(restaurants, count) {
+  const best = sortByBest(restaurants).slice(0, count)
+  const cheapest = sortByCheapest(restaurants.filter((r) => priceRank(r) !== null)).slice(0, VOTE_PLACES)
+  return [...best, ...cheapest.filter((r) => !best.includes(r))]
+}
+
+// The group's list is saved in order, and its first three places go to the vote, so the order is what the host's
+// Best / Cheapest switch changes. Each place on a list in price order says so (`order`), which is how the other
+// phones know, and remembers where it was (`bestRank`), which is how it gets back.
+export function orderOf(restaurants) {
+  return restaurants?.[0]?.order ?? 'best'
+}
+
+export function putInOrder(restaurants, order) {
+  const ranked = restaurants.map((r, index) => ({ ...r, bestRank: r.bestRank ?? index }))
+  if (order === 'cheapest') return sortByCheapest(ranked).map((r) => ({ ...r, order }))
+  return ranked.sort((a, b) => a.bestRank - b.bestRank).map(({ bestRank: _bestRank, order: _order, ...r }) => r)
+}
+
+// Whether the switch would do anything: there are more places than the vote shows, and some have a price.
+export function canOrderByPrice(restaurants) {
+  return restaurants.length > VOTE_PLACES && restaurants.some((r) => priceRank(r) !== null)
 }
 
 // Group version of withBestScore: "closeness" is itself a blend of the group's average

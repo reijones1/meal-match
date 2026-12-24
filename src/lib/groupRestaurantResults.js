@@ -1,7 +1,7 @@
 import { supabase } from './supabase'
 import { fetchDeliveryFlag, searchRestaurantsByCuisine } from './places'
 import { getGroupTravelTimeMatrix } from './distanceMatrix'
-import { withGroupBestScore, sortByBest } from './ranking'
+import { bestAndCheapest, putInOrder, withGroupBestScore } from './ranking'
 import { pickTopRestaurants, summariseCandidates } from './tiebreak'
 import { centroidOf, formatGroupTravelLabel, milesBetween, roundPoint } from './distance'
 import { DELIVERY_ENABLED } from './features'
@@ -115,7 +115,7 @@ async function searchAndScoreCandidates({ cuisineName, searchCenter, radiusMiles
     }
   })
 
-  return sortByBest(withGroupBestScore(withGroupTimes)).slice(0, MAX_RESULTS_PER_BATCH)
+  return bestAndCheapest(withGroupBestScore(withGroupTimes), MAX_RESULTS_PER_BATCH)
 }
 
 // One tied cuisine's head-to-head preview: a single search (the same one the results screen would run
@@ -164,7 +164,7 @@ export async function computeTiebreakPreview({ cuisineName, groupRow, members, t
 // should replace the list outright (travel mode change, or picking a *smaller* radius).
 export async function computeGroupRestaurantResults(
   groupId,
-  { cuisineName, groupRow, members, travelMode = 'WALKING', radiusMiles = 5 },
+  { cuisineName, groupRow, members, travelMode = 'WALKING', radiusMiles = 5, order = 'best' },
 ) {
   const membersWithLocation = members.filter((m) => m.lat != null && m.lng != null)
   const searchCenter = resolveSearchCenter(groupRow, membersWithLocation)
@@ -183,7 +183,23 @@ export async function computeGroupRestaurantResults(
     travelMode,
   })
 
-  return upsertGroupRestaurantResults(groupId, { cuisineName, searchCenter, restaurants: ranked, radiusMiles })
+  return upsertGroupRestaurantResults(groupId, {
+    cuisineName,
+    searchCenter,
+    restaurants: putInOrder(ranked, order),
+    radiusMiles,
+  })
+}
+
+// The host's Best / Cheapest switch: the same places in another order, so it asks Google for nothing. The database
+// starts the vote again if that puts different places first.
+export function reorderGroupRestaurantResults(groupId, resultRow, order) {
+  return upsertGroupRestaurantResults(groupId, {
+    cuisineName: resultRow.cuisine_name,
+    searchCenter: resultRow.search_center,
+    restaurants: putInOrder(resultRow.restaurants, order),
+    radiusMiles: resultRow.radius_miles,
+  })
 }
 
 // "Show more" / picking a *larger* radius than what's already shown: re-searches at the

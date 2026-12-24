@@ -43,9 +43,9 @@ const STEPS = [
   },
   {
     title: 'Wait in the lobby',
-    text: "The lobby shows the join code, who's joined and a map of where everyone is, with the midpoint. Everyone in the group can see roughly where you are (about a kilometre; only the host sees closer). If someone's location is off, it says so by their name. The host can open settings with the gear icon, then taps Start swiping when everyone's in.",
+    text: "The lobby shows the join code, who's joined and a map of where everyone is. Everyone in the group can see roughly where you are (about a kilometre; only the host sees closer). If someone's location is off, it says so by their name. The host can open settings with the gear icon, then taps Start swiping when everyone's in.",
     shots: [
-      { name: 'lobby', alt: 'Lobby showing the join code, a map of the group with a midpoint, and three members, with the host marked' },
+      { name: 'lobby', alt: 'Lobby showing the join code, a map of the group, and three members, with the host marked' },
       { name: 'settings', alt: 'Settings with card type, deck size and appearance' },
     ],
   },
@@ -69,7 +69,7 @@ const THINGS_TO_KNOW = [
   'If the host leaves, the next person to have joined becomes host.',
   'Invite links and join codes work for 24 hours, and not once a round has started.',
   "To let new people in after a round, the host taps Play again. That reopens the group.",
-  'The app asks for your location to find restaurants near the group, and to check which cuisines have enough places open nearby. The host can search from one member’s location instead.',
+  'The app asks for your location to find restaurants near the group, and to check which cuisines have enough places open nearby. The search starts from where the host is, and they can change that.',
   'Each browser counts as one person. To try it with several people, use different browsers or devices, not several private windows.',
 ]
 

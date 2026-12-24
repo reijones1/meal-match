@@ -116,7 +116,7 @@ export function useLobby({ group, memberId, isHost, seenTallyId, onLeave, onStar
       .catch((err) => console.error('Could not load group history:', err))
   }, [group.id, isHost])
 
-  useLobbyNearby({ groupId: group.id, isHost, memberCount: members.length })
+  useLobbyNearby({ groupId: group.id, isHost, members })
 
   async function loadMembers() {
     setMembersStatus('loading')

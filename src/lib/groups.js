@@ -67,7 +67,12 @@ export async function fetchGroupMembersWithLocations(groupId) {
   ])
   if (locationsResult.error) throw locationsResult.error
 
-  const byMember = new Map(locationsResult.data.map((row) => [row.member_id, row]))
+  return withLocations(members, locationsResult.data)
+}
+
+// Everyone in the group, with `lat` and `lng` from fetchLobbyLocations for those who shared a location.
+export function withLocations(members, locations) {
+  const byMember = new Map(locations.map((row) => [row.member_id, row]))
   return members.map((m) => ({ ...m, lat: byMember.get(m.id)?.lat ?? null, lng: byMember.get(m.id)?.lng ?? null }))
 }
 
@@ -109,7 +114,7 @@ export async function startSwipeSession(groupId, { cardType, deckItemNames, trav
       // Locks the join screen out from this point on — see resetGroupRound, which is
       // what reopens it once the group is back in the lobby for another round.
       round_started: true,
-      // A brand new game starts back at the default (GPS + travel-time midpoint) search
+      // A brand new game starts back at the default (near the host) search
       // area — a manual/anchor/visual override from a previous round shouldn't quietly
       // carry over to a cuisine nobody's picked yet.
       search_mode: 'default',

@@ -1,19 +1,19 @@
 import { useEffect, useRef, useState } from 'react'
-import { centroidOf } from '../../lib/distance'
+import { startingPointOf } from '../../lib/distance'
 import { useDesign } from '../designContext'
 
 function getToken(name) {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim()
 }
 
-// "Adjust search area" on a map: members as dots, a draggable search point starting at their
-// midpoint. Returns the ref for the map's container. Map colours and the pin icon come from
+// "Adjust search area" on a map: members as dots, a draggable search point starting where
+// the host is. Returns the ref for the map's container. Map colours and the pin icon come from
 // the selected design (designs/<id>/map.js).
 export function useMapPicker({ members, onApply }) {
   const { map: designMap } = useDesign()
   const mapDivRef = useRef(null)
   const mapRef = useRef(null)
-  const midpointMarkerRef = useRef(null)
+  const searchMarkerRef = useRef(null)
   const [pendingPosition, setPendingPosition] = useState(null)
 
   useEffect(() => {
@@ -27,7 +27,7 @@ export function useMapPicker({ members, onApply }) {
       if (cancelled || !mapDivRef.current) return
 
       const withLocation = members.filter((m) => m.lat != null && m.lng != null)
-      const initial = centroidOf(withLocation.map((m) => ({ lat: m.lat, lng: m.lng }))) ?? { lat: 0, lng: 0 }
+      const initial = startingPointOf(withLocation) ?? { lat: 0, lng: 0 }
 
       const map = new Map(mapDivRef.current, {
         center: initial,
@@ -59,21 +59,21 @@ export function useMapPicker({ members, onApply }) {
       })
 
       const pin = designMap.pickerPin(getToken)
-      const midpointMarker = new Marker({
+      const searchMarker = new Marker({
         map,
         position: initial,
         draggable: true,
-        title: 'Suggested midpoint — drag to adjust',
+        title: 'Drag to choose where to search from',
         icon: {
           url: pin.url,
           scaledSize: new window.google.maps.Size(pin.width, pin.height),
           anchor: new window.google.maps.Point(pin.anchorX, pin.anchorY),
         },
       })
-      midpointMarker.addListener('dragend', (event) => {
+      searchMarker.addListener('dragend', (event) => {
         setPendingPosition({ lat: event.latLng.lat(), lng: event.latLng.lng() })
       })
-      midpointMarkerRef.current = midpointMarker
+      searchMarkerRef.current = searchMarker
       setPendingPosition(initial)
     }
 
